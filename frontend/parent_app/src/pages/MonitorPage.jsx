@@ -108,15 +108,13 @@ export default function MonitorPage() {
 
   async function loadConnectionStatus() {
     setStatusState('loading');
-    try {
-      const motor = await apiFetch('/api/motor/status');
-      const wifi = await getWifiStatus().catch(() => null);
-      setMotorStatus(motor || null);
-      setWifiStatus(wifi || null);
-      setStatusState(motor ? 'data' : 'error');
-    } catch {
-      setStatusState('error');
-    }
+    // apiFetch() resolves to null on any failure (401/network/non-2xx) rather than
+    // throwing — same contract loadEvents() above relies on, no try/catch needed.
+    const motor = await apiFetch('/api/motor/status');
+    const wifi = await getWifiStatus();
+    setMotorStatus(motor);
+    setWifiStatus(wifi);
+    setStatusState(motor ? 'data' : 'error');
   }
 
   const token = getToken();
