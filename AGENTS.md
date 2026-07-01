@@ -77,7 +77,7 @@ Do not install packages, download tools, edit `.env`, or run global installers w
 - UI work: read relevant frontend files and Robot Bi design rules before editing.
 - UI design skills routing:
   - `ui-ux-pro-max` is the base for ALL UI work (accessibility, touch targets, responsive, charts, stack-specific correctness), including dashboards and data tables.
-  - `taste-skill` (`design-taste-frontend`) is an aesthetic/anti-generic layer scoped to landing/marketing/onboarding/redesign surfaces ONLY. By the skill's own scope it is **not** for dashboards, data tables, or multi-step product UI — do not apply its hard rules there.
+  - `taste-skill` (`design-taste-frontend`) is an aesthetic/anti-generic layer used together with `ui-ux-pro-max` wherever it fits — not limited to landing/marketing/onboarding/redesign. Apply its anti-generic judgment on any surface (including dashboards) when it improves the result; where its hard rules (single accent, low density, etc.) would conflict with dashboard/data-table correctness, `ui-ux-pro-max` wins.
   - Children-facing Robot Display (`frontend/robot_display/`) keeps Robot Bi's playful, colorful design rules; do NOT apply `taste-skill`'s minimalist / single-accent / low-saturation rules to it.
   - Robot Bi design rules and existing frontend conventions override any generic skill rule.
 - Docs/audit-only: do not run tests unless code changed.
