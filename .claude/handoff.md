@@ -87,8 +87,15 @@
   placeholder "Lịch sử di chuyển" là đúng), `events.type` là enum đóng 8 giá trị dùng làm badge màu.
   `Joystick.jsx` (component mới) thiết kế bằng Pointer Events + `setPointerCapture` + interval ~150ms,
   tái dùng nguyên `sendMotor` không sửa công thức. 7 lát L1-L7 trong plan.md.
-  NEXT: `/speckit-tasks`. Frontend WIP (learning components + Tailwind wiring) vẫn cố ý để dirty, chưa
-  đụng — xem các bullet phía trên.
+  **`/speckit-tasks` DONE (2026-07-01, commit `91bef13`)**: tạo `tasks.md` — 21 task (T001-T021) qua
+  7 phase: Setup (2) → Foundational (2) → US1 visual rebuild (5) → US2 joystick (3) → US3 dock+status
+  (3) → US4 placeholder (3) → Polish (3). Quyết định chốt thêm: `EVENT_TYPE_META` inline trong
+  `MonitorPage.jsx` (không tách file — chỉ 1 trang dùng); joystick interval 150ms + dead-zone ~8%; icon
+  `Home`/`Square`/`Bell`+`AlertTriangle` đỏ cho cảnh báo. MVP đề xuất = US1+US2 (cả 2 P1). Song song thật
+  duy nhất: `Joystick.jsx` (T010, file riêng) với phần còn lại (hầu hết cùng sửa `MonitorPage.jsx` nên
+  tuần tự). `python tests/run_tests.py` chỉ chạy 1 lần cuối (T020) vì feature không đụng backend.
+  NEXT: `/speckit-implement` (chưa chạy) — bắt đầu từ Phase 1 (T001). Frontend WIP (learning components
+  + Tailwind wiring) vẫn cố ý để dirty, chưa đụng — xem các bullet phía trên.
 - **Q&A ONLY (2026-06-27)**: giải thích "train AI", train qua API, custom giọng AI trẻ con/TTS, và cân nhắc thuê GPU NVIDIA.
   Không sửa code, không chạy test. Next nếu triển khai: ưu tiên RAG/knowledge/memory/eval trước fine-tuning;
   với giọng nói nên prototype TTS API/voice có sẵn trước, chỉ train local khi đã có dữ liệu giọng hợp pháp + checklist consent/privacy.
