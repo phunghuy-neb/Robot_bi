@@ -69,8 +69,15 @@
   `/speckit-plan` khi đồng ý.
 - **Active spec**: `.specify/specs/008-monitor-page-redesign/` — Redesign `MonitorPage.jsx` theo mockup
   `08-giam-sat.png`, dưới `.specify/memory/constitution.md` v1.0.0 (Parent App redesign). `spec.md` +
-  `checklists/requirements.md` ✅ DONE (2026-07-01, UNCOMMITTED — xem bullet ngay trên). NEXT:
-  `/speckit-plan` (hoặc `/speckit-clarify` nếu user muốn duyệt lại Assumptions trước).
+  `checklists/requirements.md` ✅ DONE + **committed `660699f`**.
+  **Clarify round DONE (2026-07-01, commit `3a0dc5c`)**: user trả lời 3 điểm Assumption đã flag —
+  (1) bỏ hẳn "Camera phụ" (không placeholder), giữ "Lịch sử di chuyển" + "Thời gian online" làm
+  placeholder; (2) **đổi d-pad sang joystick**: giữ/kéo = chạy liên tục, về giữa/thả/bấm nút Dừng = dừng
+  ngay — đã verify `src/motion/motor_controller.py` có watchdog firmware 500ms (an toàn nếu FE lỡ không
+  gửi lệnh dừng), FR-003 yêu cầu FE gửi lệnh lặp lại nhanh hơn mốc đó; (3) sidebar/nav ngoài phạm vi —
+  xác nhận giữ nguyên. US2 (P1, joystick) mới thêm, US3/US4 renumber. Checklist vẫn xanh toàn bộ.
+  NEXT: `/speckit-plan`. Frontend WIP (learning components + Tailwind wiring) vẫn cố ý để dirty, chưa
+  đụng — xem các bullet phía trên.
 - **Q&A ONLY (2026-06-27)**: giải thích "train AI", train qua API, custom giọng AI trẻ con/TTS, và cân nhắc thuê GPU NVIDIA.
   Không sửa code, không chạy test. Next nếu triển khai: ưu tiên RAG/knowledge/memory/eval trước fine-tuning;
   với giọng nói nên prototype TTS API/voice có sẵn trước, chỉ train local khi đã có dữ liệu giọng hợp pháp + checklist consent/privacy.
