@@ -41,6 +41,36 @@
   `/speckit-implement` cần dùng tới.
   Next: user chạy `/speckit-specify` cho đợt redesign này khi sẵn sàng (spec mới, có thể đánh số
   008); nhớ bổ sung `reference-mockups/` trước đó.
+  **(cập nhật cùng phiên)**: user tiếp tục tự sửa song song ngay trong lúc mình ghi handoff — dirty
+  set nay có thêm `frontend/parent_app/{package.json,package-lock.json,vite.config.js}` (Tailwind
+  wiring, khớp Nguyên tắc V) + thư mục mới `frontend/parent_app/assets/` và
+  `frontend/parent_app/src/assets/` (asset có vẻ đã dọn về đúng vị trí trong package FE, thay vì
+  `src/assets/robot/` gốc repo như phát hiện lúc trước). Đúng như đã báo: đây là user chủ động làm,
+  không phải bug. Mình KHÔNG re-audit chi tiết từng file mỗi lượt — chỉ giữ hook Rule 9 không chặn;
+  nội dung/cấu trúc thật để dành cho `/speckit-specify` lúc user xong.
+- ✅ **SPEC KIT: /speckit-specify "008-monitor-page-redesign" (2026-07-01, UNCOMMITTED)**: user chạy
+  `/speckit.specify` — redesign `MonitorPage.jsx` theo `reference-mockups/08-giam-sat.png` (12 ảnh nay
+  đã có đủ trong `reference-mockups/`, TODO trước đó đã hết). Tạo `.specify/specs/008-monitor-page-redesign/`
+  (`spec.md` + `checklists/requirements.md`), cập nhật `.specify/feature.json` trỏ sang feature này (007
+  đổi thành "(cũ) Active spec 007" — xem dòng "Active spec" bên dưới).
+  **Phát hiện quan trọng lúc viết spec**: mockup có vài phần tử KHÔNG có logic/API nào trong
+  `MonitorPage.jsx` hiện tại (nút "Về đế sạc", panel "Thiết bị & kết nối", "Camera phụ", "Lịch sử di
+  chuyển") — đã tra `src/api/routers/motor_router.py` thay vì đoán: **`POST /api/motor/home`** (go home
+  to charging dock) và **`GET /api/motor/status`** ĐÃ CÓ SẴN trên backend (chưa được FE dùng) → 2 cái
+  này được đưa vào scope (US2, wire handler mới gọi endpoint có sẵn, không đụng `api.js`/backend).
+  "Camera phụ" + "Lịch sử di chuyển" + "Thời gian online hôm nay" KHÔNG có backend nào → xử lý bằng
+  placeholder "chưa hỗ trợ" trung thực, không bịa dữ liệu (US3). Hold-to-move (mockup ghi "giữ nút để
+  di chuyển liên tục") bị HOÃN — giữ hành vi click-1-lần-1-lệnh hiện tại vì đổi sang giữ-nút là đổi
+  logic xử lý sự kiện, không phải thuần JSX.
+  **Không có [NEEDS CLARIFICATION]** — mọi ambiguity ở trên được giải bằng cách tra code thật + ghi rõ
+  lý do vào mục "Assumptions" của spec.md thay vì hỏi lại user; đã báo rõ trong response để user override
+  nếu assumption sai. Checklist requirements.md: tất cả mục PASS ngay lần đầu.
+  Next: user xem lại spec.md (đặc biệt mục Assumptions), rồi chạy `/speckit-clarify` (tuỳ chọn) hoặc
+  `/speckit-plan` khi đồng ý.
+- **Active spec**: `.specify/specs/008-monitor-page-redesign/` — Redesign `MonitorPage.jsx` theo mockup
+  `08-giam-sat.png`, dưới `.specify/memory/constitution.md` v1.0.0 (Parent App redesign). `spec.md` +
+  `checklists/requirements.md` ✅ DONE (2026-07-01, UNCOMMITTED — xem bullet ngay trên). NEXT:
+  `/speckit-plan` (hoặc `/speckit-clarify` nếu user muốn duyệt lại Assumptions trước).
 - **Q&A ONLY (2026-06-27)**: giải thích "train AI", train qua API, custom giọng AI trẻ con/TTS, và cân nhắc thuê GPU NVIDIA.
   Không sửa code, không chạy test. Next nếu triển khai: ưu tiên RAG/knowledge/memory/eval trước fine-tuning;
   với giọng nói nên prototype TTS API/voice có sẵn trước, chỉ train local khi đã có dữ liệu giọng hợp pháp + checklist consent/privacy.
@@ -406,7 +436,7 @@
     (redirect `_CHANNELS_PATH` sang temp để KHÔNG đụng file thật), fetch merge family khi global rỗng.
     Suite **674/674 PASS** (trước 669). SYSTEM_MAP cập nhật.
 - **Active branch**: `main` (local ahead `origin/main`; spec 006 work đang làm trực tiếp trên main local).
-- **Active spec**: `.specify/specs/007-learning-hub/` — **Thiết kế lại tab Học tập** (module lớn nhất).
+- **(cũ) Active spec 007**: `.specify/specs/007-learning-hub/` — **Thiết kế lại tab Học tập** (module lớn nhất; HOÀN TẤT, xem 🎉 LỚP 1 spec 007 HOÀN TẤT bên trên — không còn active, giữ lại vì lịch sử).
   spec.md + checklist ✅ DONE (2026-06-28, UNCOMMITTED). Subject-first: lưới môn nhóm danh mục+search →
   trang môn (thẻ chế độ + Sổ lỗi + Chủ đề yếu + mastery accordion) → chế độ Học/Luyện-bài/Luyện-đề/
   HSG-Chuyển-cấp(Bộ GD)/Nâng-cao + timer tùy chọn. Lớp gia sư: Sổ lỗi, Mastery theo chủ đề (SmartScore),
