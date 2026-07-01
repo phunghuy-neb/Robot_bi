@@ -76,7 +76,18 @@
   ngay — đã verify `src/motion/motor_controller.py` có watchdog firmware 500ms (an toàn nếu FE lỡ không
   gửi lệnh dừng), FR-003 yêu cầu FE gửi lệnh lặp lại nhanh hơn mốc đó; (3) sidebar/nav ngoài phạm vi —
   xác nhận giữ nguyên. US2 (P1, joystick) mới thêm, US3/US4 renumber. Checklist vẫn xanh toàn bộ.
-  NEXT: `/speckit-plan`. Frontend WIP (learning components + Tailwind wiring) vẫn cố ý để dirty, chưa
+  **`/speckit-plan` DONE (2026-07-01, commit `c79fad1`)**: tạo `plan.md` (convention gọn như 004-007,
+  không tách research/data-model/contracts/quickstart). Technical Context xác nhận qua đọc source (không
+  đoán): `lucide-react` CHƯA cài (cần thêm — user đã pre-approve exception này) và Tailwind utility CHƯA
+  được dùng thật ở bất kỳ đâu trong repo (trang này sẽ là trang đầu tiên); `CollapsibleSection`/
+  `SectionState` dùng chung ≥9 file khác nên MonitorPage ngưng import thay vì sửa; 9 asset robot xác nhận
+  đủ, dùng `desk.png` (hero) + `logo.png` (icon nhỏ); backend xác nhận `POST /api/motor/home`,
+  `GET /api/motor/status` (dữ liệu THẬT cho panel "Thiết bị & kết nối" — không phải placeholder),
+  `GET /api/robot/location` chỉ lưu 1 snapshot hiện tại (không phải lịch sử — xác nhận lại quyết định
+  placeholder "Lịch sử di chuyển" là đúng), `events.type` là enum đóng 8 giá trị dùng làm badge màu.
+  `Joystick.jsx` (component mới) thiết kế bằng Pointer Events + `setPointerCapture` + interval ~150ms,
+  tái dùng nguyên `sendMotor` không sửa công thức. 7 lát L1-L7 trong plan.md.
+  NEXT: `/speckit-tasks`. Frontend WIP (learning components + Tailwind wiring) vẫn cố ý để dirty, chưa
   đụng — xem các bullet phía trên.
 - **Q&A ONLY (2026-06-27)**: giải thích "train AI", train qua API, custom giọng AI trẻ con/TTS, và cân nhắc thuê GPU NVIDIA.
   Không sửa code, không chạy test. Next nếu triển khai: ưu tiên RAG/knowledge/memory/eval trước fine-tuning;
