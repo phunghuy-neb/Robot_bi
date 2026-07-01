@@ -94,8 +94,34 @@
   `Home`/`Square`/`Bell`+`AlertTriangle` đỏ cho cảnh báo. MVP đề xuất = US1+US2 (cả 2 P1). Song song thật
   duy nhất: `Joystick.jsx` (T010, file riêng) với phần còn lại (hầu hết cùng sửa `MonitorPage.jsx` nên
   tuần tự). `python tests/run_tests.py` chỉ chạy 1 lần cuối (T020) vì feature không đụng backend.
-  NEXT: `/speckit-implement` (chưa chạy) — bắt đầu từ Phase 1 (T001). Frontend WIP (learning components
-  + Tailwind wiring) vẫn cố ý để dirty, chưa đụng — xem các bullet phía trên.
+  **`/speckit-implement` DONE (2026-07-01)**: cả 21 task T001-T020 xong (T021 = chính bullet này). Commit theo
+  thứ tự: `201bc91` chore Tailwind CSS v4 wiring (`package.json`/`package-lock.json`/`vite.config.js`) +
+  lucide-react — xem "Phát hiện quan trọng" dưới; `5ca387e` `Joystick.jsx` mới; `31371c9` `MonitorPage.jsx`
+  viết lại hoàn toàn (Tailwind, giữ nguyên 100% state/hooks/handler cũ); `c23a238` fix nhỏ (bỏ try/catch thừa
+  trong `loadConnectionStatus` — `apiFetch()` vốn không bao giờ throw); `4a7de18` tasks.md checkbox +
+  execution notes. `npm run build` xanh (1835 module, có lucide-react + Tailwind), **`python tests/run_tests.py`
+  = 740/740 PASS** (dùng `.venv/bin/python`, không phải `python3` hệ thống — thiếu `chromadb`/`edge_tts`/...).
+  **Phát hiện quan trọng (đổi kế hoạch giữa chừng)**: dự định ban đầu stash riêng `package.json`/`package-lock.json`
+  để tách khỏi Tailwind WIP (theo AskUserQuestion trước đó) — KHÔNG khả thi vì `vite.config.js` (cũng dirty)
+  import `@tailwindcss/vite`, nên Tailwind toolchain là hard prerequisite để 008 build được, không tách nổi
+  "chỉ phần tôi cần" khỏi "WIP người dùng". Đã hỏi lại user (AskUserQuestion lần 2) → được duyệt commit CHUNG
+  Tailwind wiring + lucide-react vào 1 commit `chore` tách biệt khỏi commit feature. `styles.css` +
+  `learning/*.jsx` + `ASSET/` + `.claude/settings.local.json` vẫn để dirty nguyên, KHÔNG đụng (không có lý do
+  kỹ thuật buộc phải đụng).
+  **Giới hạn xác minh (quan trọng, đã báo user)**: môi trường này KHÔNG có browser/screenshot tool (đã
+  `ToolSearch` xác nhận), và `MonitorPage` nằm sau auth gate của `App.jsx` (cần token thật) nên không dựng được
+  qua headless Chrome mà không chạy backend + đăng nhập (bị coi là quá mức so với phạm vi 1 trang FE). Đã thay
+  bằng: so sánh từng dòng state/handler mới-cũ (xác nhận giữ nguyên văn), trace tay từng nhánh joystick
+  (pointer capture/forceStop/dead-zone/multi-touch), verify field name API thật qua đọc source BE
+  (`motor_router.py`, `motor_controller.py`, `wifi_router.py` — phát hiện `wifi_router.py` trả `ssid/rssi/...`
+  LUÔN `None` nên KHÔNG render những field đó), review class Tailwind cho responsive 320px. **CHƯA có ai xem
+  qua browser thật** — user nên tự `npm run dev` + đăng nhập kiểm tra bằng mắt trước khi coi feature này
+  "xong" hoàn toàn, đặc biệt cảm giác kéo joystick (không thể đánh giá "cảm giác" qua code review).
+  NEXT: user tự kiểm tra bằng mắt (`cd frontend/parent_app && npm run dev`, đăng nhập, vào tab Giám sát) — đặc
+  biệt joystick (giữ/kéo/thả trong-ngoài/nút Dừng) và nút "Về đế sạc"/panel "Thiết bị & kết nối" cần robot
+  thật hoặc simulation mode để thấy dữ liệu khác rỗng. Nếu ổn, `/speckit-analyze` (tuỳ chọn) hoặc coi feature
+  008 hoàn tất. Frontend WIP khác (learning components + phần còn lại của Tailwind setup gốc) vẫn cố ý để
+  dirty, chưa đụng — xem các bullet phía trên.
 - **Q&A ONLY (2026-06-27)**: giải thích "train AI", train qua API, custom giọng AI trẻ con/TTS, và cân nhắc thuê GPU NVIDIA.
   Không sửa code, không chạy test. Next nếu triển khai: ưu tiên RAG/knowledge/memory/eval trước fine-tuning;
   với giọng nói nên prototype TTS API/voice có sẵn trước, chỉ train local khi đã có dữ liệu giọng hợp pháp + checklist consent/privacy.
