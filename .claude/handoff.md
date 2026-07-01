@@ -14,6 +14,15 @@
 - ✅ **GIT PUSH DONE (2026-06-28)**: đã push toàn bộ commit hiện có trên `main` lên `origin/main`.
   Remote verify trước dòng handoff này: `origin/main` = `cc6a2e826288cca2d4e28bb466899064b232946e`.
   Next: không có tác vụ git pending; `.claude/settings.local.json` còn dirty local và không push vì là user config.
+- ✅ **DOCS: kết hợp ui-ux-pro-max + taste-skill (2026-07-01, commit `5969842`)**: theo yêu cầu user,
+  sửa mục "UI design skills routing" trong `PROJECT.md` — bỏ giới hạn taste-skill CHỈ dùng cho
+  landing/marketing/onboarding/redesign; nay taste-skill (anti-generic aesthetic) dùng BỔ SUNG ở bất kỳ
+  surface nào (kể cả dashboard) khi phù hợp, còn ui-ux-pro-max vẫn là nền bắt buộc cho tính đúng kỹ
+  thuật (accessibility, dashboard/data table) và THẮNG khi hard rule của taste-skill (single accent,
+  mật độ thấp...) đụng độ. Robot Display exception (giữ playful/colorful, không áp minimalist của
+  taste-skill) và "Robot Bi design rules override generic skill rule" giữ nguyên. Đã `python3 sync.py`
+  → CLAUDE.md/AGENTS.md khớp. Docs-only, không đụng code nên không chạy test (rule 6).
+  Next: không có — quay lại spec 007 (Learning Hub, xem "Active spec" cuối file) khi cần.
 - **Q&A ONLY (2026-06-27)**: giải thích "train AI", train qua API, custom giọng AI trẻ con/TTS, và cân nhắc thuê GPU NVIDIA.
   Không sửa code, không chạy test. Next nếu triển khai: ưu tiên RAG/knowledge/memory/eval trước fine-tuning;
   với giọng nói nên prototype TTS API/voice có sẵn trước, chỉ train local khi đã có dữ liệu giọng hợp pháp + checklist consent/privacy.
@@ -26,11 +35,17 @@
 - **Q&A ONLY (2026-06-28)**: liệt kê toàn bộ chức năng/tab **Học tập** hiện có trong Parent App:
   LearningHub subject-first, lộ trình en/math/science, luyện câu, sổ lỗi, mastery, đề thi/track, TOEIC S&W,
   tạo/tách đề, danh sách môn từ `resources/learning`. Không sửa code, không chạy test.
-- ▶️ **FE+BE RUNNING (2026-06-28)**: để test frontend có DB nhưng không chạy STT/TTS.
-  DB schema đã init OK. Backend API-only đang chạy trong Codex session `52211` bằng
+- **Q&A ONLY (2026-06-30)**: mô tả tổng quan hiện trạng Robot Bi, mục tiêu tương lai, web Parent/Admin/Robot Display khi hoàn thiện,
+  và soạn prompt cho Claude chấm điểm website. Không sửa code, không chạy test.
+- **Q&A ONLY (2026-07-01)**: mô tả toàn bộ web theo từng tab/trang để tạo asset UI cho Parent App, Settings,
+  Child Mode, Admin App và Robot Display. Không sửa code, không chạy test.
+- **Q&A ONLY (2026-07-01)**: mở rộng mô tả chi tiết chỉ riêng Parent App theo từng tab, từng khu vực và hành vi khi bấm,
+  để đưa cho AI tạo ảnh giao diện. Không sửa code, không chạy test.
+- ▶️ **FE+BE RUNNING (2026-06-30)**: để test Parent App có DB nhưng không chạy STT/TTS.
+  Backend API-only đang chạy trong Codex session `75092` bằng
   `.venv/bin/python -m uvicorn src.api.server:app --host 0.0.0.0 --port 8443 --ssl-certfile ssl/cert.pem --ssl-keyfile ssl/key.pem`;
-  health OK: `https://127.0.0.1:8443/health` → `{"status":"ok"}`. Frontend Vite đang chạy trong session `85708`
-  bằng `npm run dev -- --host 0.0.0.0`; URL local `http://localhost:5173/`, network `http://192.168.100.4:5173/`.
+  health OK: `https://127.0.0.1:8443/health` → `{"status":"ok"}`. Frontend Vite đang chạy trong session `76617`
+  bằng `npm run dev -- --host 0.0.0.0`; URL local `http://localhost:5173/`, network `http://192.168.100.31:5173/`.
 - 🔐 **TEST LOGIN (2026-06-27)**: tài khoản runtime để test đã tạo/reset OK qua DB helper:
   username `robotbi_test`, password `TestRobotBi2026!`, family `test-family`, role `owner`.
   Verify `POST /auth/login/v2` OK, có access+refresh token. Runtime admin khác vẫn được seed từ `.env`
