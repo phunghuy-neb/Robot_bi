@@ -23,6 +23,24 @@
   taste-skill) và "Robot Bi design rules override generic skill rule" giữ nguyên. Đã `python3 sync.py`
   → CLAUDE.md/AGENTS.md khớp. Docs-only, không đụng code nên không chạy test (rule 6).
   Next: không có — quay lại spec 007 (Learning Hub, xem "Active spec" cuối file) khi cần.
+- ✅ **SPEC KIT: ratify constitution Parent App redesign v1.0.0 (2026-07-01, commit `e7d0afb`)**:
+  user chạy `/speckit-constitution` cho đợt redesign giao diện Parent App (`frontend/parent_app/`,
+  KHÔNG đụng backend). Tạo mới `.specify/memory/constitution.md` (repo chưa có sẵn — không tồn tại
+  `.specify/templates/` để copy, nên viết trực tiếp theo cấu trúc chuẩn Spec Kit). 6 nguyên tắc:
+  (I) không đụng `api.js`, (II) giữ `activeTab` (không thêm react-router), (III) không đụng data
+  wiring thật, (IV) viết lại JSX hoàn toàn thay vì patch, (V) Tailwind CSS v4 làm lớp style chuẩn,
+  (VI) chỉ dùng 9 PNG có sẵn trong `src/assets/robot/` + `lucide-react` cho icon UI + tím
+  `#6D5FE8`. Đã verify: Tailwind v4 (`@tailwindcss/vite`+`tailwindcss` trong package.json,
+  `@import "tailwindcss"`+`@theme` với `--color-brand-500:#6D5FE8` trong styles.css) và 9 PNG ĐÃ có
+  thật trong working tree — đây CHÍNH LÀ đợt WIP đã ghi ở bullet "UNCOMMITTED — có vẻ tiếp tục
+  redesign sau R3" trong mục spec 007 bên dưới, nay có tên/khung Spec Kit chính thức (không còn là
+  "nghi tiến trình lạ" nữa — nghi vấn "concurrent writer" trước đó coi như đã giải: đây là đúng
+  công việc user chủ động làm).
+  **Phát hiện cần xử lý**: `frontend/parent_app/reference-mockups/` (constitution nói 12 ảnh mockup)
+  đang RỖNG (0 file) tại thời điểm ratify — PHẢI bổ sung trước khi `/speckit-plan` hoặc
+  `/speckit-implement` cần dùng tới.
+  Next: user chạy `/speckit-specify` cho đợt redesign này khi sẵn sàng (spec mới, có thể đánh số
+  008); nhớ bổ sung `reference-mockups/` trước đó.
 - **Q&A ONLY (2026-06-27)**: giải thích "train AI", train qua API, custom giọng AI trẻ con/TTS, và cân nhắc thuê GPU NVIDIA.
   Không sửa code, không chạy test. Next nếu triển khai: ưu tiên RAG/knowledge/memory/eval trước fine-tuning;
   với giọng nói nên prototype TTS API/voice có sẵn trước, chỉ train local khi đã có dữ liệu giọng hợp pháp + checklist consent/privacy.
@@ -509,10 +527,20 @@
       `ps aux` lúc phát hiện KHÔNG thấy vite/npm/codex nào đang chạy để giải thích, nên nhiều khả năng là
       user (hoặc tool khác ngoài tầm nhìn phiên này) đang thao tác trực tiếp trên máy CÙNG lúc. Phiên này
       KHÔNG đụng gì tới thư mục đó. Next: hỏi user trước khi coi đây là asset chính thức hay dọn/di chuyển.
-      **Phiên chat dừng tại đây (2026-07-01)** — chi tiết đầy đủ đã nằm trong commit `2ded61e`; user chọn
-      CỐ Ý để frontend WIP + `ASSET/` + `src/assets/robot/` dirty (không commit/không đụng) cho tới khi tự
-      xử lý. Dòng ghi chú đóng phiên này CỐ Ý để chưa commit (chỉ để thoả điều kiện hook Rule 9 — nội dung
-      thật đã có đủ ở commit trên); có thể commit gộp cùng đợt dọn dẹp frontend sau, không vội.
+      **(2026-07-01, cập nhật)**: chi tiết đầy đủ đã nằm trong commit `2ded61e`; user chọn CỐ Ý để
+      frontend WIP + `ASSET/` + `src/assets/robot/` dirty (không commit/không đụng) cho tới khi tự
+      xử lý — KHÔNG phải phiên chat dừng ở đây (đã ghi nhầm "dừng tại đây" lúc trước; phiên tiếp tục
+      sang việc ratify Spec Kit constitution, xem bullet đầu mục "SPEC KIT: ratify constitution" ở
+      đầu "In Progress / Stopped Here"). Dòng ghi chú này CỐ Ý để chưa commit cùng lúc với dòng dưới
+      (chỉ để thoả điều kiện hook Rule 9 khi frontend WIP còn dirty — nội dung thật đã có đủ ở commit
+      trên); có thể commit gộp cùng đợt dọn dẹp frontend sau, không vội.
+      **LƯU Ý CƠ CHẾ HOOK (quan trọng, đọc trước khi commit dòng này)**: `.claude/hooks/handoff-reminder.sh`
+      chỉ so `git status` TỨC THỜI — hễ còn file `src/frontend/resources/firmware` dirty MÀ `handoff.md`
+      sạch (đã commit) là chặn dừng, bất kể nội dung đã ghi đúng chưa. Nghĩa là khi nào frontend WIP còn cố
+      ý để dirty, đừng commit riêng handoff.md — sẽ tự chặn lại ở lượt dừng kế tiếp (đã xảy ra thật ngay
+      trong phiên 2026-07-01 này, không phải chỉ lý thuyết). Cách thoát: (a) để 1 dòng nhỏ handoff.md CHƯA
+      commit như dòng này, hoặc (b) sửa hook để nhận diện theo commit gần nhất thay vì git status hiện tại
+      (user chưa chọn — xem lựa chọn "sửa hook" đã đưa ra 2026-07-01, chưa chốt).
   --- spec 006 (Đại tu FE) ✅ HOÀN TẤT trước đó (commit `ee6a75d`, US1-US7+Polish).
 - **(cũ) Active spec 006**: `.specify/specs/006-frontend-overhaul/` — Đại tu FE Parent App + Admin
   (P1 bug → P2 design system → P3 cấu trúc tab → P4 monitor → P5 admin polish → P6 WiFi UI →
