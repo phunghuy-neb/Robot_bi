@@ -486,6 +486,29 @@
       (textarea + upload .txt + "🤖 Bi tách đề") → nạp vào list câu để **xem lại/sửa** → lưu qua `createCustomExam` cũ (không đổi schema, không thêm đường lưu).
       Test **Group 106** (2). **740/740 PASS**. Docs SYSTEM_MAP+STATUS_MAP cập nhật. Protected Fixes nguyên (family isolation, SafetyFilter pre-child, 5-LLM, schema).
     - **Còn (tùy chọn, nếu user muốn)**: xem lại R2 trên máy thật để chỉnh tinh; OCR ảnh/PDF cho "Tải đề" (đã chốt làm bản dán-văn-bản trước).
+    - ⚠️ **UNCOMMITTED — có vẻ tiếp tục redesign sau R3 (phát hiện ở phiên 2026-07-01, KHÔNG phải do phiên này làm)**:
+      working tree đang có thay đổi CHƯA COMMIT trong `frontend/parent_app/src/components/learning/`
+      (`ErrorBook.jsx`, `MasteryByTopic.jsx`, `ModeCard.jsx`, `QuestionRunner.jsx`, `SubjectCard.jsx`,
+      `SubjectDetail.jsx`, `SubjectGrid.jsx` — 729 dòng thêm/201 xoá) + `LearningHubPage.jsx` (314 dòng đổi)
+      + `styles.css` (+396 dòng), cùng 3 component MỚI đã wire vào cây (`BiTip.jsx`, `LearningHero.jsx`,
+      `QuizSidePanel.jsx` — tham chiếu từ `SubjectDetail`/`SubjectGrid`/`LearningHubPage`, không phải code
+      mồ côi). Có thư mục `ASSET/` mới (43 file, KHÔNG track git) chứa ảnh mockup UI theo tab
+      (`TrangChu/GiamSat/Hoctap/TheoDoiHocTap/NhatKy/CaiDat/Them` + 8 ảnh rời timestamp 2026-07-01 17:27-18:07)
+      — khớp 2 mục Q&A "mô tả web để tạo asset UI" (2026-07-01) ở trên, nhiều khả năng dùng làm tham chiếu
+      cho đợt redesign này.
+      **Verify của phiên hiện tại (chỉ kiểm tra, KHÔNG sửa code)**: `npm run build` → **OK, 76 modules**
+      (R3 trước đó là 73 modules) — cây build được, nhưng KHÔNG rõ đã hoàn thiện theo ý user chưa. CHƯA chạy
+      `tests/run_tests.py` (đổi thuần FE nên có thể bỏ qua theo rule 6, nhưng nên chạy trước khi commit thật).
+      **Next**: phiên sau cần xem nội dung 3 component mới + đối chiếu `ASSET/` để biết đây có phải "R4"
+      của đợt đẹp giao diện hay việc dang dở của user/phiên khác; HỎI USER trước khi commit hoặc sửa tiếp
+      (chưa rõ đã xong hay còn đang làm).
+      **⚠️ PHÁT HIỆN THÊM (nghi có tiến trình khác đang ghi file SONG SONG lúc phiên này chạy)**: thư mục
+      MỚI `src/assets/robot/` (9 ảnh PNG: logo/wave/trophy/flag/desk/room/pin/reading/writing.png) xuất
+      hiện lúc 18:37 hôm nay — **lưu ý vị trí là `src/assets/` ở gốc repo (thư mục Python), KHÔNG phải
+      `frontend/parent_app/src/assets/`**, và CHƯA component nào import (`grep assets/robot` = 0 kết quả).
+      `ps aux` lúc phát hiện KHÔNG thấy vite/npm/codex nào đang chạy để giải thích, nên nhiều khả năng là
+      user (hoặc tool khác ngoài tầm nhìn phiên này) đang thao tác trực tiếp trên máy CÙNG lúc. Phiên này
+      KHÔNG đụng gì tới thư mục đó. Next: hỏi user trước khi coi đây là asset chính thức hay dọn/di chuyển.
   --- spec 006 (Đại tu FE) ✅ HOÀN TẤT trước đó (commit `ee6a75d`, US1-US7+Polish).
 - **(cũ) Active spec 006**: `.specify/specs/006-frontend-overhaul/` — Đại tu FE Parent App + Admin
   (P1 bug → P2 design system → P3 cấu trúc tab → P4 monitor → P5 admin polish → P6 WiFi UI →
