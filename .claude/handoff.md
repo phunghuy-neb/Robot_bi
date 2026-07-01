@@ -509,6 +509,10 @@
       `ps aux` lúc phát hiện KHÔNG thấy vite/npm/codex nào đang chạy để giải thích, nên nhiều khả năng là
       user (hoặc tool khác ngoài tầm nhìn phiên này) đang thao tác trực tiếp trên máy CÙNG lúc. Phiên này
       KHÔNG đụng gì tới thư mục đó. Next: hỏi user trước khi coi đây là asset chính thức hay dọn/di chuyển.
+      **Phiên chat dừng tại đây (2026-07-01)** — chi tiết đầy đủ đã nằm trong commit `2ded61e`; user chọn
+      CỐ Ý để frontend WIP + `ASSET/` + `src/assets/robot/` dirty (không commit/không đụng) cho tới khi tự
+      xử lý. Dòng ghi chú đóng phiên này CỐ Ý để chưa commit (chỉ để thoả điều kiện hook Rule 9 — nội dung
+      thật đã có đủ ở commit trên); có thể commit gộp cùng đợt dọn dẹp frontend sau, không vội.
   --- spec 006 (Đại tu FE) ✅ HOÀN TẤT trước đó (commit `ee6a75d`, US1-US7+Polish).
 - **(cũ) Active spec 006**: `.specify/specs/006-frontend-overhaul/` — Đại tu FE Parent App + Admin
   (P1 bug → P2 design system → P3 cấu trúc tab → P4 monitor → P5 admin polish → P6 WiFi UI →
