@@ -19,6 +19,7 @@ import NhipSinhHoatPage from '../pages/NhipSinhHoatPage.jsx';
 import TaiKhoanPage from '../pages/TaiKhoanPage.jsx';
 import BanBePage from '../pages/BanBePage.jsx';
 import NhanDePage from '../pages/NhanDePage.jsx';
+import CachHocPage from '../pages/cachhoc/CachHocPage.jsx';
 
 // Trang chủ là màn của phụ huynh — tài khoản con vào thẳng Học tập.
 function HomeGate() {
@@ -66,6 +67,7 @@ export default function App() {
             <Route index element={<HomeGate />} />
             <Route path="hoc-tap/*" element={<HocTapPage />} />
             <Route path="theo-doi/*" element={<TheoDoiPage />} />
+            <Route path="cach-hoc" element={<CachHocPage />} />
             <Route path="giam-sat" element={<GiamSatPage />} />
             <Route path="nhat-ky" element={<NhatKyPage />} />
             <Route path="nhip-sinh-hoat" element={<NhipSinhHoatPage />} />

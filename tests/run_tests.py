@@ -10403,6 +10403,125 @@ test("112.2 US11: freeze giữ chuỗi + mục tiêu ngày + badge mốc",      
 test("112.3 US12: ôn giãn cách 1→3→7 + câu đến hạn xếp đầu practice",     test_112_3_review_queue_and_practice_priority)
 test("112.4 US13: report 7 ngày + Bi tóm tắt offline ghi event idempotent", test_112_4_report_and_offline_summary_event)
 
+# == GROUP 113: V1 Cách học cá nhân hóa =====================================
+print("\n[Group 113] V1 Cách học cá nhân hóa")
+
+
+def test_113_1_method_settings_crud_and_permissions():
+    """Setup cách học: mặc định an toàn, PUT lưu/merge, con bị 403 PUT nhưng GET được,
+    child_id khác family → 404."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+
+    fam = f"ms-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("ms", fam, False)
+    _, h_other = _admin_mk_user("msoth", f"ms-o-{_uuid.uuid4().hex[:6]}", False)
+    client = TestClient(app)
+
+    d = client.get("/api/learning/method-settings", headers=h).json()["settings"]
+    assert d["session_size"] == 10 and d["study_mode"] == "can_bang" and d["mastery_gate"] == 0
+
+    saved = client.put(
+        "/api/learning/method-settings",
+        json={"study_mode": "cham_chac", "mastery_gate": True, "apply_method": "mastery_learning"},
+        headers=h,
+    )
+    assert saved.status_code == 200, saved.text
+    s = saved.json()["settings"]
+    assert s["study_mode"] == "cham_chac"
+    assert s["session_size"] == 5, "đổi mode cham_chac phải gợi ý cỡ phiên 5"
+    assert s["mastery_gate"] == 1
+    assert "mastery_learning" in s["applied_methods"]
+
+    bad_mode = client.put("/api/learning/method-settings", json={"study_mode": "hack"}, headers=h)
+    assert bad_mode.status_code == 422
+
+    # Con: GET được (phiên học cần đọc), PUT bị 403
+    kid_h = _110_mk_child_account(fam)
+    assert client.get("/api/learning/method-settings", headers=kid_h).status_code == 200
+    denied = client.put("/api/learning/method-settings", json={"mastery_gate": False}, headers=kid_h)
+    assert denied.status_code == 403, "con không được tự tắt gate"
+
+    # child_id nhà khác → 404
+    child_b = _107_mk_child(client, h_other, "BeKhac")
+    stolen = client.put(
+        "/api/learning/method-settings", json={"child_id": child_b, "session_size": 3}, headers=h
+    )
+    assert stolen.status_code == 404
+
+
+def test_113_2_method_advice_rules():
+    """Gợi ý rule-based: đúng >=90% → tăng độ khó; <60% → chậm mà chắc; mặc định → ổn định."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+
+    client = TestClient(app)
+
+    def family_with_accuracy(prefix, correct):
+        fam = f"{prefix}-{_uuid.uuid4().hex[:6]}"
+        _, h = _admin_mk_user(prefix, fam, False)
+        paper = client.post(
+            "/api/learning/exams/custom",
+            json={"title": "Đề advice", "subject": "math",
+                  "questions": [{"question": "1+6=?", "options": ["6", "7"], "answer": "7"}]},
+            headers=h,
+        ).json()["paper_id"]
+        answers = {}
+        # lấy question_id từ đề để trả lời đúng/sai chủ động
+        detail = client.get(f"/api/learning/exams/{paper}", headers=h).json()
+        qid = detail["questions"][0]["question_id"]
+        answers[qid] = "7" if correct else "6"
+        client.post(f"/api/learning/exams/{paper}/submit",
+                    json={"answers": answers, "time_spent_seconds": 5}, headers=h)
+        return h
+
+    h_good = family_with_accuracy("advgood", correct=True)
+    rules_good = {a["rule_key"] for a in client.get("/api/learning/method-advice", headers=h_good).json()["advice"]}
+    assert "tang_do_kho" in rules_good, rules_good
+
+    h_weak = family_with_accuracy("advweak", correct=False)
+    rules_weak = {a["rule_key"] for a in client.get("/api/learning/method-advice", headers=h_weak).json()["advice"]}
+    assert "cham_ma_chac" in rules_weak, rules_weak
+
+    fam = f"advnew-{_uuid.uuid4().hex[:6]}"
+    _, h_new = _admin_mk_user("advnew", fam, False)
+    rules_new = [a["rule_key"] for a in client.get("/api/learning/method-advice", headers=h_new).json()["advice"]]
+    assert rules_new == ["on_dinh"], rules_new
+
+
+def test_113_3_mastery_gate_locks_lessons():
+    """Bật mastery_gate: bài 2 bị chặn 409 khi bài 1 chưa xong; xong bài 1 thì mở."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+
+    fam = f"gate-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("gate", fam, False)
+    client = TestClient(app)
+    client.put("/api/learning/method-settings", json={"mastery_gate": True}, headers=h)
+
+    mods = client.get("/api/learning/modules", headers=h).json()["modules"]
+    colors = next(m for m in mods if m["module"] == "colors")
+    lesson1, lesson2 = colors["lessons"][0], colors["lessons"][1]
+
+    blocked = client.get(f"/api/learning/lessons/{lesson2['lesson_id']}", headers=h)
+    assert blocked.status_code == 409, f"bài 2 phải khóa khi chưa xong bài 1, got {blocked.status_code}"
+
+    l1 = client.get(f"/api/learning/lessons/{lesson1['lesson_id']}", headers=h).json()
+    answers = [item["question"] for item in l1["items"]]  # đáp án = question (contract lộ trình)
+    done = client.post(
+        f"/api/learning/lessons/{lesson1['lesson_id']}/submit",
+        json={"answers": answers}, headers=h,
+    )
+    assert done.status_code == 200 and done.json()["completed"], done.text
+
+    opened = client.get(f"/api/learning/lessons/{lesson2['lesson_id']}", headers=h)
+    assert opened.status_code == 200, "xong bài 1 phải mở được bài 2"
+
+
+test("113.1 setup cách học: default/merge/422 + con 403 PUT + isolation",  test_113_1_method_settings_crud_and_permissions)
+test("113.2 gợi ý rule-based: >90% thử thách, <60% chậm chắc, mới → ổn",  test_113_2_method_advice_rules)
+test("113.3 mastery gate: bài 2 khóa 409 → xong bài 1 thì mở",            test_113_3_mastery_gate_locks_lessons)
+
 # == RESULTS ================================================================
 print("\n" + "=" * 60)
 total = len(passed) + len(failed)

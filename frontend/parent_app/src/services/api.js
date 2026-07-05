@@ -1201,3 +1201,22 @@ export async function requestLearningSummary(childId = '') {
     body: JSON.stringify({ child_id: childId }),
   });
 }
+
+// —— V1 Cách học cá nhân hóa (IDEA_BACKLOG 2026-07-06) ——
+export async function getMethodSettings(childId = '') {
+  const q = childId ? `?child_id=${encodeURIComponent(childId)}` : '';
+  return apiFetch(`/api/learning/method-settings${q}`);
+}
+
+export async function saveMethodSettings(payload) {
+  // payload: {child_id?, session_size?, session_minutes?, review_ratio?, mastery_gate?, study_mode?, apply_method?}
+  return apiFetch('/api/learning/method-settings', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getMethodAdvice(childId = '') {
+  const q = childId ? `?child_id=${encodeURIComponent(childId)}` : '';
+  return apiFetch(`/api/learning/method-advice${q}`);
+}

@@ -1912,6 +1912,25 @@ def init_db() -> None:
                 )
                 '''
             )
+            # ── Setup cách học per-child (V1 cách học cá nhân hóa — IDEA_BACKLOG 2026-07-06) ──
+            # study_mode: 'can_bang' | 'cham_chac' (ít câu, giải thích kỹ) | 'thu_thach' (nhiều câu, tính giờ)
+            # applied_methods_json: list key phương pháp phụ huynh đã bấm "Áp dụng" từ thư viện.
+            conn.execute(
+                '''
+                CREATE TABLE IF NOT EXISTS learning_method_settings (
+                    family_id TEXT NOT NULL,
+                    child_id TEXT NOT NULL DEFAULT '',
+                    session_size INTEGER NOT NULL DEFAULT 10,
+                    session_minutes INTEGER NOT NULL DEFAULT 15,
+                    review_ratio INTEGER NOT NULL DEFAULT 30,
+                    mastery_gate INTEGER NOT NULL DEFAULT 0,
+                    study_mode TEXT NOT NULL DEFAULT 'can_bang',
+                    applied_methods_json TEXT NOT NULL DEFAULT '[]',
+                    updated_at TEXT NOT NULL,
+                    PRIMARY KEY (family_id, child_id)
+                )
+                '''
+            )
             # ── Hàng chờ admin duyệt đề hay → promote vào kho global (Phase 3 — cụm E) ──
             conn.execute(
                 '''

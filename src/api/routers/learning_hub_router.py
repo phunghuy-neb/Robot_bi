@@ -273,6 +273,30 @@ async def get_learning_modules(
     }
 
 
+def _check_mastery_gate(conn, family_id: str, cid: str, lesson) -> None:
+    """V1 mastery gate (kiểu Khan Academy): bật thì chưa xong bài TRƯỚC trong module
+    chưa được mở bài sau. 409 kèm tên bài cần hoàn thành."""
+    settings = get_method_settings(conn, family_id, cid)
+    if not settings.get("mastery_gate"):
+        return
+    prev = conn.execute(
+        """SELECT l.lesson_id, l.title FROM learning_lessons l
+           WHERE l.module = ? AND l.order_index < ?
+             AND NOT EXISTS (
+               SELECT 1 FROM learning_progress p
+               WHERE p.family_id = ? AND p.child_id = ? AND p.lesson_id = l.lesson_id
+                 AND p.completed = 1
+             )
+           ORDER BY l.order_index LIMIT 1""",
+        (lesson["module"], lesson["order_index"], family_id, cid),
+    ).fetchone()
+    if prev:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Hoàn thành bài '{prev['title']}' trước đã nhé (chế độ học chắc từng bài)",
+        )
+
+
 @router.get("/api/learning/lessons/{lesson_id}")
 async def get_lesson(
     lesson_id: str,
@@ -287,6 +311,7 @@ async def get_lesson(
         ).fetchone()
         if not lesson:
             raise HTTPException(status_code=404, detail="Lesson not found")
+        _check_mastery_gate(conn, family_id, cid, lesson)
         items = conn.execute(
             "SELECT * FROM learning_items WHERE lesson_id = ? ORDER BY order_index",
             (lesson_id,),
@@ -334,6 +359,7 @@ async def submit_lesson(
         ).fetchone()
         if not lesson:
             raise HTTPException(status_code=404, detail="Lesson not found")
+        _check_mastery_gate(conn, family_id, cid, lesson)
 
         items = conn.execute(
             "SELECT item_id, answer FROM learning_items WHERE lesson_id = ? ORDER BY order_index",
@@ -480,15 +506,20 @@ class PracticeGradeIn(BaseModel):
 async def practice_questions(
     subject: str = Query(..., max_length=40),
     topic: Optional[str] = Query(default=None, max_length=80),
-    limit: int = Query(default=10, ge=1, le=50),
+    limit: int = Query(default=0, ge=0, le=50),
     child_id: Optional[str] = Query(default=None, max_length=64),
     current_user: dict = Depends(get_current_user),
 ):
     """Câu hỏi luyện theo bài cho 1 môn (family-scoped, chỉ MCQ). KHÔNG trả đáp án.
-    US12: câu ĐẾN HẠN ôn (review_queue) của bé xếp TRƯỚC, còn lại random."""
+    US12: câu ĐẾN HẠN ôn (review_queue) xếp TRƯỚC nhưng bị CAP theo review_ratio
+    của setup cách học (để bé vẫn gặp bài mới). limit=0 → dùng session_size của bé."""
     family_id = _require_family(current_user)
     with get_db_connection() as conn:
         cid = resolve_child_id(conn, current_user, child_id)
+        settings = get_method_settings(conn, family_id, cid)
+        if limit <= 0:
+            limit = settings["session_size"]
+        review_cap = max(0, round(limit * settings["review_ratio"] / 100))
         params = [family_id, cid, _utc_now(), subject, family_id]
         topic_clause = ""
         if topic:
@@ -504,9 +535,17 @@ async def practice_questions(
                  AND rq.child_id = ? AND rq.due_at <= ?
                 WHERE q.subject = ? AND q.status = 'published' AND q.question_type = 'mcq'
                   AND (q.family_id IS NULL OR q.family_id = ?){topic_clause}
-                ORDER BY due_rank, RANDOM() LIMIT {int(limit)}""",
+                ORDER BY due_rank, RANDOM() LIMIT {int(limit) + 50}""",
             tuple(params),
         ).fetchall()
+        # Cap số câu ôn theo review_ratio — phần còn lại là câu mới/random.
+        all_due = [r for r in rows if r["due_rank"] == 0]
+        new_rows = [r for r in rows if r["due_rank"] == 1]
+        picked = all_due[:review_cap] + new_rows
+        if len(picked) < int(limit):
+            # Không đủ câu mới → bù bằng câu ôn vượt cap (vẫn hơn là phiên thiếu câu).
+            picked += all_due[review_cap:]
+        rows = picked[:int(limit)]
     questions = []
     for r in rows:
         try:
@@ -761,9 +800,11 @@ def _llm_explain(question: str, child_answer: str, correct_answer: str) -> str:
     try:
         from src.ai.ai_engine import stream_chat
         sys_ctx = (
-            "Bạn là Bi — gia sư thân thiện cho trẻ 5-12 tuổi. Giải thích vì sao câu trả lời của bé "
+            "Bạn là Bi — gia sư thân thiện cho trẻ em. Giải thích vì sao câu trả lời của bé "
             "chưa đúng theo kiểu GỢI MỞ (Socratic): đặt câu hỏi dẫn dắt, chỉ hướng suy nghĩ, "
-            "TUYỆT ĐỐI không nói thẳng đáp án. Tiếng Việt đơn giản, ấm áp, NGẮN 2-3 câu."
+            "TUYỆT ĐỐI không nói thẳng đáp án. Tiếng Việt đơn giản, ấm áp, NGẮN 2-3 câu. "
+            "Khen theo growth mindset: khen NỖ LỰC và CÁCH LÀM ('con đã thử cách hay đấy'), "
+            "không khen 'thông minh', không chê bé; sai là cơ hội học."
         )
         user_prompt = (
             f"Câu hỏi: {question}\n"
@@ -1052,7 +1093,8 @@ async def daily_learning_summary(body: SummaryIn, current_user: dict = Depends(g
                 [{"role": "user", "content": facts}],
                 system_context=(
                     "Bạn là Bi — robot gia sư thân thiện. Viết 2-3 câu tiếng Việt tóm tắt "
-                    "ngày học cho PHỤ HUYNH đọc, ấm áp, dựa ĐÚNG số liệu được đưa, không bịa thêm."
+                    "ngày học cho PHỤ HUYNH đọc, ấm áp, dựa ĐÚNG số liệu được đưa, không bịa thêm. "
+                    "Giọng growth mindset: ghi nhận NỖ LỰC và tiến bộ, không dán nhãn năng lực."
                 ),
                 role="teacher",
             ))
@@ -1083,3 +1125,210 @@ async def daily_learning_summary(body: SummaryIn, current_user: dict = Depends(g
             )
         conn.commit()
     return {"ok": True, "summary": summary}
+
+
+# ── V1 Cách học cá nhân hóa (IDEA_BACKLOG 2026-07-06, user duyệt "làm V1 đi") ────
+
+_STUDY_MODES = ("can_bang", "cham_chac", "thu_thach")
+_MODE_DEFAULT_SIZE = {"cham_chac": 5, "can_bang": 10, "thu_thach": 20}
+
+
+def get_method_settings(conn, family_id: str, child_id: str = "") -> dict:
+    """Setup cách học của 1 bé (mặc định an toàn nếu chưa cấu hình)."""
+    row = conn.execute(
+        "SELECT * FROM learning_method_settings WHERE family_id = ? AND child_id = ?",
+        (family_id, child_id),
+    ).fetchone()
+    if row:
+        out = dict(row)
+        out["applied_methods"] = json.loads(out.pop("applied_methods_json") or "[]")
+        return out
+    return {
+        "family_id": family_id, "child_id": child_id,
+        "session_size": 10, "session_minutes": 15, "review_ratio": 30,
+        "mastery_gate": 0, "study_mode": "can_bang", "applied_methods": [],
+    }
+
+
+@router.get("/api/learning/method-settings")
+async def method_settings_get(
+    child_id: Optional[str] = Query(default=None, max_length=64),
+    current_user: dict = Depends(get_current_user),
+):
+    family_id = _require_family(current_user)
+    with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, child_id)
+        return {"settings": get_method_settings(conn, family_id, cid)}
+
+
+class MethodSettingsIn(BaseModel):
+    child_id: str = ""
+    session_size: int | None = None       # 3-50 câu/phiên
+    session_minutes: int | None = None    # 5-60 phút (pomodoro trẻ em)
+    review_ratio: int | None = None       # 0-100 % câu ôn trong phiên
+    mastery_gate: bool | None = None      # chưa xong bài trước chưa mở bài sau
+    study_mode: str | None = None         # can_bang | cham_chac | thu_thach
+    apply_method: str = ""                # key thẻ phương pháp vừa bấm "Áp dụng" (ghi vết)
+
+
+@router.put("/api/learning/method-settings")
+async def method_settings_put(body: MethodSettingsIn, current_user: dict = Depends(get_current_user)):
+    """Phụ huynh chỉnh cách học cho bé (con không tự chỉnh — tránh bé tự tắt gate)."""
+    family_id = _require_family(current_user)
+    if current_user.get("role") == "child":
+        raise HTTPException(status_code=403, detail="Cách học do bố mẹ cài đặt")
+    with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, body.child_id)
+        cur = get_method_settings(conn, family_id, cid)
+        if body.session_size is not None:
+            cur["session_size"] = max(3, min(50, body.session_size))
+        if body.session_minutes is not None:
+            cur["session_minutes"] = max(5, min(60, body.session_minutes))
+        if body.review_ratio is not None:
+            cur["review_ratio"] = max(0, min(100, body.review_ratio))
+        if body.mastery_gate is not None:
+            cur["mastery_gate"] = 1 if body.mastery_gate else 0
+        if body.study_mode is not None:
+            if body.study_mode not in _STUDY_MODES:
+                raise HTTPException(status_code=422, detail="study_mode không hợp lệ")
+            cur["study_mode"] = body.study_mode
+            # Đổi chế độ → gợi ý cỡ phiên tương ứng nếu client không tự đặt
+            if body.session_size is None:
+                cur["session_size"] = _MODE_DEFAULT_SIZE[body.study_mode]
+        applied = list(cur.get("applied_methods") or [])
+        if body.apply_method and body.apply_method not in applied:
+            applied.append(body.apply_method[:40])
+        conn.execute(
+            """INSERT INTO learning_method_settings
+               (family_id, child_id, session_size, session_minutes, review_ratio,
+                mastery_gate, study_mode, applied_methods_json, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(family_id, child_id) DO UPDATE SET
+                 session_size = excluded.session_size,
+                 session_minutes = excluded.session_minutes,
+                 review_ratio = excluded.review_ratio,
+                 mastery_gate = excluded.mastery_gate,
+                 study_mode = excluded.study_mode,
+                 applied_methods_json = excluded.applied_methods_json,
+                 updated_at = excluded.updated_at""",
+            (family_id, cid, cur["session_size"], cur["session_minutes"],
+             cur["review_ratio"], cur["mastery_gate"], cur["study_mode"],
+             json.dumps(applied, ensure_ascii=False), _utc_now()),
+        )
+        conn.commit()
+        return {"ok": True, "settings": get_method_settings(conn, family_id, cid)}
+
+
+@router.get("/api/learning/method-advice")
+async def method_advice(
+    child_id: Optional[str] = Query(default=None, max_length=64),
+    current_user: dict = Depends(get_current_user),
+):
+    """Gợi ý cách học RULE-BASED từ dữ liệu thật của bé (LLM không quyết định gì ở đây).
+    Mỗi gợi ý: rule_key + title + detail + method_key (thẻ thư viện liên quan)."""
+    family_id = _require_family(current_user)
+    advice = []
+    with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, child_id)
+        child_clause = " AND child_id = ?" if cid else ""
+        child_params = (cid,) if cid else ()
+
+        mastery = _mastery_topics(conn, family_id, cid)
+        overall = mastery["overall"]
+        topics = mastery["topics"]
+
+        overdue = conn.execute(
+            f"""SELECT COUNT(*) AS n FROM review_queue
+               WHERE family_id = ? AND due_at <= ?{child_clause}""",
+            (family_id, _utc_now(), *child_params),
+        ).fetchone()["n"]
+
+        # Sức bền phiên: so accuracy nửa đầu vs nửa sau các đề gần đây (suy từ order_index).
+        sessions = conn.execute(
+            f"""SELECT answers_json FROM exam_sessions
+               WHERE family_id = ? AND status = 'completed'{child_clause}
+               ORDER BY completed_at DESC LIMIT 10""",
+            (family_id, *child_params),
+        ).fetchall()
+        first_half = [0, 0]  # [đúng, tổng]
+        second_half = [0, 0]
+        for s in sessions:
+            try:
+                ans = json.loads(s["answers_json"] or "{}")
+            except Exception:
+                continue
+            if len(ans) < 6:
+                continue
+            qids = list(ans.keys())
+            rows = conn.execute(
+                f"""SELECT question_id, answer FROM question_bank
+                    WHERE question_id IN ({','.join('?' for _ in qids)})""",
+                tuple(qids),
+            ).fetchall()
+            answer_map = {r["question_id"]: (r["answer"] or "").strip() for r in rows}
+            half = len(qids) // 2
+            for i, qid in enumerate(qids):
+                if qid not in answer_map:
+                    continue
+                ok = str(ans[qid]).strip() == answer_map[qid]
+                cell = first_half if i < half else second_half
+                cell[1] += 1
+                if ok:
+                    cell[0] += 1
+
+        streak = _get_or_create_streak(conn, family_id, cid)
+        conn.commit()
+
+    if overdue >= 5:
+        advice.append({
+            "rule_key": "on_giaon_cach", "method_key": "spaced_repetition",
+            "title": f"Có {overdue} câu đến hạn ôn lại",
+            "detail": "Trí nhớ rơi nhanh nếu không ôn đúng lúc (đường quên Ebbinghaus). "
+                      "Mở Luyện theo bài — các câu đến hạn đã được xếp lên đầu.",
+        })
+    if first_half[1] >= 10 and second_half[1] >= 10:
+        acc1 = first_half[0] / first_half[1]
+        acc2 = second_half[0] / second_half[1]
+        if acc1 - acc2 >= 0.2:
+            advice.append({
+                "rule_key": "suc_ben_phien", "method_key": "pomodoro",
+                "title": "Cuối phiên bé đuối sức rõ rệt",
+                "detail": f"Nửa đầu phiên đúng {round(acc1*100)}%, nửa sau còn {round(acc2*100)}%. "
+                          "Thử phiên NGẮN hơn + nghỉ giữa chừng kiểu Pomodoro trẻ em (10–15 phút).",
+            })
+    if topics and overall >= 90:
+        advice.append({
+            "rule_key": "tang_do_kho", "method_key": "deliberate_practice",
+            "title": f"Bé đang đúng {overall}% — hơi dễ rồi",
+            "detail": "Học hiệu quả nhất khi đúng khoảng 80–85%. Thử chế độ 'Thử thách' "
+                      "hoặc đề khó hơn để bé luyện ở rìa năng lực (deliberate practice).",
+        })
+    if topics and overall < 60:
+        advice.append({
+            "rule_key": "cham_ma_chac", "method_key": "cham_chac",
+            "title": f"Tỷ lệ đúng đang {overall}% — nên chậm lại",
+            "detail": "Bật chế độ 'Chậm mà chắc': phiên 5 câu, đọc kỹ giải thích từng câu, "
+                      "dùng nút Bi-đọc-đề. Vững rồi mới tăng tốc.",
+        })
+    if topics and topics[0]["accuracy"] < 60:
+        weak = topics[0]
+        advice.append({
+            "rule_key": "chu_de_yeu", "method_key": "deliberate_practice",
+            "title": f"Chủ đề yếu nhất: {weak['topic']} ({weak['accuracy']}%)",
+            "detail": "Luyện tập có chủ đích: tập trung đúng chủ đề này vài phiên ngắn, "
+                      "kèm 'Hỏi Bi vì sao' ở mỗi câu sai, thay vì luyện tràn lan.",
+        })
+    if streak["longest_streak"] >= 3 and streak["current_streak"] == 0:
+        advice.append({
+            "rule_key": "thoi_quen", "method_key": "habit_stacking",
+            "title": "Chuỗi ngày học hay bị đứt",
+            "detail": "Gắn giờ học vào một thói quen sẵn có (VD: sau bữa tối 10 phút) — "
+                      "thói quen nhỏ đều đặn thắng phiên dài thất thường (Atomic Habits).",
+        })
+    if not advice:
+        advice.append({
+            "rule_key": "on_dinh", "method_key": "",
+            "title": "Nhịp học đang ổn 👍",
+            "detail": "Chưa có gì cần chỉnh — duy trì đều đặn và giữ mục tiêu XP mỗi ngày là tốt nhất.",
+        })
+    return {"advice": advice}

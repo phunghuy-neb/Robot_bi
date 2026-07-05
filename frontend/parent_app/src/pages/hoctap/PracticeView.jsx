@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import StateBox from '../../ui/StateBox.jsx';
 import { activeChildId } from '../../app/activeChild.js';
 import {
   getPracticeQuestions,
   gradePractice,
+  getMethodSettings,
   askBiExplain,
   uploadQuestionsText,
   showToast,
@@ -114,6 +115,18 @@ export function QuestionRunner({ subject, title, providedQuestions, onExit, uplo
   const hasProvided = Array.isArray(providedQuestions) && providedQuestions.length > 0;
   const [step, setStep] = useState(hasProvided ? 'playing' : 'config'); // config | loading | playing | done
   const [count, setCount] = useState(10);
+  const [suggested, setSuggested] = useState(null); // theo setup cách học của bé
+
+  useEffect(() => {
+    if (hasProvided) return;
+    getMethodSettings(activeChildId()).then((d) => {
+      const n = d?.settings?.session_size;
+      if (n) {
+        setSuggested(n);
+        setCount(n);
+      }
+    });
+  }, [hasProvided]);
   const [questions, setQuestions] = useState(hasProvided ? providedQuestions : []);
   const [idx, setIdx] = useState(0);
   const [answer, setAnswer] = useState('');
@@ -174,7 +187,7 @@ export function QuestionRunner({ subject, title, providedQuestions, onExit, uplo
             <div className="rounded-3xl bg-surface p-5 shadow-c-sm">
               <p className="mb-2 font-display text-base font-bold">Bé muốn luyện mấy câu?</p>
               <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Chọn số câu">
-                {[5, 10, 20].map((n) => (
+                {[...new Set([5, 10, 20, ...(suggested ? [suggested] : [])])].sort((a, b) => a - b).map((n) => (
                   <button
                     key={n}
                     type="button"
@@ -184,10 +197,15 @@ export function QuestionRunner({ subject, title, providedQuestions, onExit, uplo
                       count === n ? 'bg-brand text-on-brand' : 'bg-surface-2 text-ink-2'
                     }`}
                   >
-                    {n} câu
+                    {n} câu{suggested === n ? ' ✨' : ''}
                   </button>
                 ))}
               </div>
+              {suggested && (
+                <p className="mb-3 text-xs text-muted">
+                  ✨ = theo cách học bố mẹ đã cài cho bé ({suggested} câu/phiên).
+                </p>
+              )}
               <button type="button" onClick={start} className={kidBtnCls}>
                 🚀 Bắt đầu
               </button>
@@ -276,6 +294,13 @@ export function QuestionRunner({ subject, title, providedQuestions, onExit, uplo
             </span>
             <p className="tabular font-display text-2xl font-bold">
               {score}/{questions.length} câu đúng
+            </p>
+            <p className="text-sm text-muted">
+              {score === questions.length
+                ? 'Con làm cẩn thận từng câu — cách làm rất tốt! Thử mức khó hơn nhé?'
+                : score >= questions.length * 0.6
+                  ? 'Con đã kiên trì hết phiên — mấy câu CHƯA đúng là chỗ mình sẽ học thêm.'
+                  : 'Hôm nay khó ha! Con vẫn làm hết là điều đáng khen — mai mình thử lại cách khác nhé.'}
             </p>
             <div className="flex w-full max-w-xs gap-2">
               <button
