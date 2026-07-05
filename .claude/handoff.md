@@ -134,10 +134,16 @@
     10s), toast 402 qua event bi:quota, AdminApp thêm section 'Thanh toán' 💳.
     Test nhóm 109 (3). **750/750 PASS**, build PASS.
     ⚠ Chưa verify QR bằng app ngân hàng thật (img.vietqr.io cần đúng BIN/STK user điền).
-  - NEXT (theo plan §8): Slice C — social kết bạn/chat/share đề (WS qua notifier sẵn có,
-    child 403 toàn bộ, share = COPY đề, share-link /de/{token}) + FE /ban-be →
-    E admin queue duyệt đề + AdminApp section 'Duyệt đề' → F US11-14 (gamification per-child,
-    ôn giãn cách SM-2, báo cáo + Bi tóm tắt ngày, seed lộ trình vietnamese+logic).
+  - **SLICE C (social) XONG — commit `962a57c`**: social_router + 3 bảng, con 403 toàn bộ,
+    kết bạn username chính xác (404 chung chống dò), chat 1-1 + unread + tín hiệu WS không
+    kèm nội dung, share đề = COPY (nhân bản câu family), share link /de/{token} claim/revoke;
+    FE BanBePage + NhanDePage + nút Link2 ở danh sách đề. Test nhóm 110 (3). **753/753 PASS**,
+    build PASS. ⚠ Chat WS realtime chưa verify 2 browser thật (đã có poll 10s fallback).
+  - NEXT (theo plan §8): Slice E — admin_exam_queue (ghi khi tạo đề custom) + API admin
+    queue/preview/promote/dismiss + AdminApp section 'Duyệt đề' → F US11-14 (gamification
+    per-child: streak freeze/daily goal/badges/leaderboard gia đình; ôn giãn cách SM-2
+    bảng review_queue + adaptive practice; báo cáo /api/learning/report + Bi tóm tắt ngày
+    qua SafetyFilter ghi events type learning; seed lộ trình vietnamese + logic).
     Sửa backend xong PHẢI chạy .venv/bin/python tests/run_tests.py (python3 hệ thống thiếu deps).
     (3) Theo dõi học tập (per-child cần BE mới → stub phần thiếu); (4) các màn còn lại; (5) teardown
     file cũ (App.jsx/pages/components cũ không còn import) kèm danh sách file; các màn độc lập có thể
