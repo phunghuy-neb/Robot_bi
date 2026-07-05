@@ -11,6 +11,17 @@
 > If a Spec Kit feature is active, the **Active spec** line below points to its folder —
 > reading this file then leads straight to `tasks.md` (the real progress tracker).
 
+- ✅ **CONFIG ONLY (2026-07-06, Codex)**: reset Claude Code local về kiểu mặc định, không còn profile split.
+  Đã xóa `~/.claude-profiles` hoàn toàn; xóa wrapper/loop artifacts trong `~/bin` (`claude-personal`,
+  `claude-work*`, `claude-review-loop-account`, `claude-deep-review-loop`, charter/pycache liên quan);
+  xóa `.bash_aliases` account-isolation và block `claude()` trong `.bashrc`; xóa installed user units
+  `claude-ai-train-loop.service`, `claude-deep-review-loop.service*`, rồi `systemctl --user daemon-reload`.
+  URL handler `~/.local/share/applications/claude-code-url-handler.desktop` trỏ lại binary gốc
+  `/home/huyphung/.nvm/versions/node/v22.19.0/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe --handle-uri %u`.
+  Verify: `~/.claude-profiles` missing, `~/bin` không còn file `claude*`, `bash -ic 'type -a claude'` =
+  `/home/huyphung/.nvm/versions/node/v22.19.0/bin/claude`, `claude --version` = `2.1.201 (Claude Code)`,
+  `systemctl --user list-unit-files 'claude*'` = 0 unit. Đây chỉ là xóa local profile/credential/artifact,
+  không xóa account Anthropic server. Source code không đổi, không chạy test.
 - 🚧 **FE REBUILD + BE ALIGNMENT — PHASE 0 DISCOVERY XONG, CHỜ USER DUYỆT (2026-07-05, Fable 5)**: user ra directive
   4 phase (Phase 0 đọc toàn bộ .md + hỏi làm rõ + đề xuất BE → Phase 1 design system → Phase 2 đập bỏ FE viết lại
   → Phase 3 BE alignment, trong đó tab Học tập cả "luyện đề" lẫn "luyện bài" phải cho phụ huynh upload đề/bài).
@@ -62,16 +73,44 @@
     khóa max-h/max-w theo yêu cầu user (không phình card desktop); ui/Joystick.jsx; AppShell thêm
     ToastHost + stopCamera/stopMomMic khi đổi route.
   - Workflow ultracode `wf_e2f08e14-a10` KẾT THÚC 2/4: NhatKyPage + NhiemVuPage xong, đã copy về repo,
-    wire route, build PASS, commit `cb5e54f` — nhưng CHƯA review sâu nội dung 2 file (agent tự viết,
-    cần soát: token đúng DS v2, endpoint đúng, a11y). KhamPhaPage + CaiDatPage FAIL (hết session limit
-    7:50pm 2026-07-05) — CHƯA có file, cần viết lại (spec chi tiết từng trang nằm trong script
-    workflow: ~/.claude-profiles/personal/projects/-home-huyphung-Robot-bi-frontend-parent-app/
-    c8574e99.../workflows/scripts/fe-rebuild-4pages-wf_e2f08e14-a10.js).
-  - ⛔ SESSION NÀY DỪNG VÌ HẾT TOKEN (limit reset 7:50pm). Báo cáo + prompt bàn giao cho tài khoản
-    khác đã gửi user trong chat.
-  - NEXT (thứ tự): (1) review 2 trang cb5e54f; (2) viết KhamPhaPage (mood kid: video/radio/game
-    word-quiz modal/tri thức) + CaiDatPage (sections hồ sơ trẻ/giờ ngủ/an toàn/WiFi, role-aware child
-    chỉ WiFi) — spec trong script workflow ở trên; (3) tab Học tập (màn lớn nhất, mood kid);
+    wire route, build PASS, commit `cb5e54f`. **Review 2 trang này XONG (2026-07-06, commit `7b78853`)**:
+    token DS v2 + contract endpoint (control_router/task_manager/special-memories) đối chiếu KHỚP;
+    sửa 3 lỗi — NhiemVuPage bỏ h1 trùng topbar AppShell + nút Tải lại 36px→44px, NhatKyPage tablist
+    thiếu keyboard nav → role=group + aria-pressed. Build PASS.
+  - ⚠ Script spec workflow cũ (fe-rebuild-4pages-wf_e2f08e14-a10.js) ĐÃ MẤT — nằm trong
+    `~/.claude-profiles` bị xóa sạch ở đợt CONFIG ONLY 2026-07-06 (bullet đầu). Làm tiếp theo spec
+    cô đọng trong prompt bàn giao của user: KhamPha lấy contract API từ MorePage.jsx cũ (không copy UI),
+    CaiDat lấy contract từ SettingsOverlay.jsx cũ.
+  - Commit `a25a406`: lát Khám phá + Cài đặt XONG — KhamPhaPage (mood kid: video + YouTube allowlist
+    quản-lý-chỉ-phụ-huynh, nhạc robot + radio, Word Quiz modal + Voice Quiz gõ đáp án, truyện
+    story_router, tri thức 8 nguồn) + CaiDatPage (5 section, role child chỉ WiFi + avatar/tên sắp có);
+    api.js chỉ THÊM hàm (story/music). Commit `2de6999`: fix vùng chạm nút Tải lại TrangChu 36→44px.
+    Build PASS cả hai.
+  - Commit `73267cc`: tab HỌC TẬP XONG (src/pages/hoctap/ — 8 file): lưới môn 5 danh mục →
+    trang môn (gating Lộ trình/HSG/Chuyển cấp/Thi thử) + Sổ lỗi + Mastery; Lộ trình modules/lessons;
+    Luyện theo bài + Hỏi Bi + Bi đọc đề; ExamRunner MCQ + TOEIC S&W ghi âm + timer + resume
+    sessionStorage; tạo đề dán text, upload file = placeholder Phase 3. Build PASS.
+  - Commit `8d17fec`: Theo dõi học tập (bộ chọn bé dựng sẵn, banner per-child chờ Phase 3).
+    Commit `909edef`: Gia đình (family_router thật: thành viên/vai trò/tài khoản con PIN/7 quyền).
+    Commit `d8fb958`: Nhịp sinh hoạt (UI dựng sẵn 5 mode theo PLAN_BACKEND_V1 5.6-5.8, mọi nút
+    placeholder — user chọn phương án A). /ban-be + /tai-khoan GIỮ STUB theo user chọn (phương án B,
+    chờ Phase 3 chốt nghiệp vụ social/quota mới dựng UI thật). User đã duyệt qua chat 2026-07-06:
+    "làm theo những gì bạn khuyên" (1 chấp nhận KhamPha/CaiDat, 2 commit GiaDinh, 3A, 4B).
+  - **User duyệt "1 A 2 xóa" (2026-07-06)** → Commit `1899b2c`: nối lại AdminApp — route
+    /quan-tri (gate is_admin, ngoài AppShell) + admin-legacy.css (110 rule tách từ styles.css cũ
+    git e8ef37f~1, scope .admin-legacy) + mục nav "Quản trị" chỉ admin thấy. Commit `740c313`:
+    TEARDOWN XONG — xóa 30 file chết (App.jsx cũ, 7 pages, 20 components cũ, mockData.js);
+    giữ pages/admin/** + 4 component AdminApp cần + 5 mascot PNG; quét import-graph sau xóa
+    sạch; build PASS. SYSTEM_MAP.md đã viết lại section Parent App theo cấu trúc mới.
+  - **PHASE 2 CƠ BẢN XONG.** Còn lại trong Phase 2: /ban-be + /tai-khoan cố ý giữ stub
+    (user chọn 4B — chờ Phase 3 chốt nghiệp vụ social/quota mới dựng UI); verify browser
+    end-to-end với backend thật chưa làm (backend 8443 tắt trong lúc build).
+  - NEXT: **Phase 3 backend** — trình kế hoạch chi tiết cho user DUYỆT TRƯỚC khi sửa backend
+    (scope đã chốt trong docs/IDEA_BACKLOG.md "Ý tưởng mới 2026-07-05": upload đề file+OCR
+    pypdf/python-docx/Gemini-vision, per-child learning data, quota + gói trả phí VietQR +
+    adapter cổng, kết bạn/chat/chia sẻ đề, notify admin promote đề global, Learning Hub Lớp 2
+    spec 007 US11-US14, Routine engine PLAN_BACKEND_V1). Sửa backend xong PHẢI chạy
+    .venv/bin/python tests/run_tests.py (không dùng python3 hệ thống — thiếu deps).
     (3) Theo dõi học tập (per-child cần BE mới → stub phần thiếu); (4) các màn còn lại; (5) teardown
     file cũ (App.jsx/pages/components cũ không còn import) kèm danh sách file; các màn độc lập có thể
     fan-out ultracode (max 4 agent, worktree) sau khi api layer ổn định. Backend Phase 3 làm sau FE
