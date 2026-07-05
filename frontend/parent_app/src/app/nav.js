@@ -11,6 +11,7 @@ import {
   Users,
   Crown,
   Settings,
+  Wrench,
 } from 'lucide-react';
 
 // Danh sách màn chính của Parent App bản rebuild (đường dẫn tiếng Việt không dấu).
@@ -32,14 +33,18 @@ export const NAV_ITEMS = [
   { path: '/gia-dinh', label: 'Gia đình', icon: Users },
   { path: '/tai-khoan', label: 'Tài khoản & gói', icon: Crown },
   { path: '/cai-dat', label: 'Cài đặt', icon: Settings, child: true },
+  // AdminApp legacy (layout riêng, ngoài AppShell) — chỉ tài khoản is_admin thấy.
+  { path: '/quan-tri', label: 'Quản trị', icon: Wrench, adminOnly: true },
 ];
 
 // Lọc menu theo vai trò + phân quyền (spec 006 US7: enforce thật ở server, FE chỉ ẩn/hiện).
 export function navItemsFor(user) {
   if (!user) return [];
-  if (user.role !== 'child') return NAV_ITEMS;
+  if (user.role !== 'child') {
+    return NAV_ITEMS.filter((it) => !it.adminOnly || user.isAdmin);
+  }
   return NAV_ITEMS.filter(
-    (it) => it.child || (it.childPerm && user.permissions?.[it.childPerm]),
+    (it) => !it.adminOnly && (it.child || (it.childPerm && user.permissions?.[it.childPerm])),
   );
 }
 
