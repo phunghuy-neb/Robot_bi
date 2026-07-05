@@ -57,7 +57,15 @@
   - Commit `4019343`: lát Trang chủ XONG — RobotProvider (app/robot.jsx, WS status + realtime event),
     TrangChuPage (hero + chip robot, alert cry/safety, 4 stat hôm nay, card tuần, feed sự kiện,
     3 lối tắt), ui/StateBox dùng chung. Build PASS; verify browser chờ backend bật.
-  - NEXT (thứ tự dự kiến): (1) ~~Trang chủ~~ XONG; (2) tab Học tập (màn lớn nhất, mood kid);
+  - Commit `d95a428`: lát Giám sát XONG — port spec 008 MonitorPage sang DS v2 (logic protected nguyên
+    vẹn: camera <img> auth, mom-mic, joystick 150ms, stopSignal, placeholders trung thực), khung camera
+    khóa max-h/max-w theo yêu cầu user (không phình card desktop); ui/Joystick.jsx; AppShell thêm
+    ToastHost + stopCamera/stopMomMic khi đổi route.
+  - 🔄 Workflow ultracode `w46lpll9s` (run wf_e2f08e14-a10) đang chạy nền: 4 agent worktree build
+    4 trang độc lập NhatKyPage/KhamPhaPage/NhiemVuPage/CaiDatPage (user duyệt fan-out max 4 agent).
+    Khi xong: copy file từ worktree về, wire route App.jsx, npm run build, review + commit.
+  - NEXT (thứ tự dự kiến): (1) ~~Trang chủ~~ XONG; (1b) ~~Giám sát~~ XONG; (1c) tích hợp 4 trang từ
+    workflow; (2) tab Học tập (màn lớn nhất, mood kid);
     (3) Theo dõi học tập (per-child cần BE mới → stub phần thiếu); (4) các màn còn lại; (5) teardown
     file cũ (App.jsx/pages/components cũ không còn import) kèm danh sách file; các màn độc lập có thể
     fan-out ultracode (max 4 agent, worktree) sau khi api layer ổn định. Backend Phase 3 làm sau FE
