@@ -48,12 +48,17 @@
     (đã npm install, user duyệt), AppShell (sidebar/bottom-nav/drawer/toggle dark), 13 route stub
     tiếng Việt, 9 PNG mascot committed. `npm run build` PASS. App cũ (App.jsx, pages/, components/ cũ)
     còn trên disk nhưng KHÔNG được import — sẽ xóa ở commit teardown riêng kèm danh sách file.
-  - NEXT (thứ tự dự kiến): (1) lát Đăng nhập + auth wiring (JWT, child login) — nền cho mọi màn;
-    (2) Trang chủ; (3) tab Học tập (màn lớn nhất, mood kid); (4) Theo dõi học tập (per-child cần BE mới
-    → stub phần thiếu); (5) các màn còn lại; (6) teardown file cũ; các màn độc lập có thể fan-out
-    ultracode (max 4 agent, worktree) sau khi auth + api layer ổn định. Backend Phase 3 làm sau FE
-    hoặc song song theo lát. Chú ý: server phải fallback deep-link về index.html khi deploy (ghi ở
-    DESIGN_SYSTEM.md mục 8, việc của Phase 3).
+  - Commit `2352863`: lát Đăng nhập + auth wiring XONG — AuthProvider/RequireAuth (app/auth.jsx),
+    DangNhapPage 2 chế độ (phụ huynh + bé PIN qua mã gia đình), navItemsFor lọc menu theo
+    role/family_permissions, con vào thẳng /hoc-tap, UserCard + đăng xuất trong AppShell;
+    vite base './'→'/' (fix deep-link react-router, smoke test preview OK). Build PASS.
+    ⚠ Login end-to-end với backend thật CHƯA verify browser (backend 8443 đang tắt lúc làm)
+    — test account robotbi_test/TestRobotBi2026!.
+  - NEXT (thứ tự dự kiến): (1) Trang chủ (parent dashboard); (2) tab Học tập (màn lớn nhất, mood kid);
+    (3) Theo dõi học tập (per-child cần BE mới → stub phần thiếu); (4) các màn còn lại; (5) teardown
+    file cũ (App.jsx/pages/components cũ không còn import) kèm danh sách file; các màn độc lập có thể
+    fan-out ultracode (max 4 agent, worktree) sau khi api layer ổn định. Backend Phase 3 làm sau FE
+    hoặc song song theo lát. Chú ý deploy: server phải fallback deep-link về index.html (Phase 3).
 - **Q&A ONLY (2026-07-04)**: giải thích mục đích của `design.md`/`docs/DESIGN_SYSTEM.md`: trong repo hiện không có file đúng tên `design.md`, chỉ có `docs/DESIGN_SYSTEM.md` là tài liệu quy chuẩn UI Parent App. Không sửa code, không chạy test.
 - **AUDIT ONLY (2026-07-05)**: kiểm tra đúng profile Claude personal `nebulike.hp` sau khi user xác nhận không phải tài khoản loop.
   Kết luận: session personal `c8574e99-cb64-4b03-bcd3-32528ec51d49` chuyển sang Fable 5 + effort `max`/`ultracode`
