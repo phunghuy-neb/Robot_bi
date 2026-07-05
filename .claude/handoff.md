@@ -34,15 +34,23 @@
   pypdf/python-docx/Gemini-vision OCR duyệt; react-router-dom duyệt; phong cách PA1 "một design system 2 mood".
   Docs đã cập nhật theo yêu cầu: IDEA_BACKLOG (quyết định vòng 2), DESIGN_SYSTEM.md (banner sẽ-bị-thay-thế),
   PROJECT.md (section "Active Initiative — FE Rebuild + BE Alignment") + `python sync.py` đã chạy OK.
-  **Phase 1 ĐÃ TRÌNH (2026-07-05)**: research web (Duolingo brand/clay button, Khan Academy Wonder Blocks,
-  UX-for-kids, dark-mode token patterns, font tiếng Việt) → đề xuất Design System v2: brand "Tím Bi" #6D5FE8
-  (scale 50-900, dark dùng 400 #8B7CF2), neutrals ánh tím 4 tầng surface light/dark, 5 màu danh mục môn,
-  font Baloo 2 (display) + Be Vietnam Pro (body), spacing 4px, radius 8-24+pill, clay shadow cho mood bé,
-  breakpoint xs360/sm480/md768/lg1024/xl1440/2xl1920/3xl2560, kiến trúc "một hệ token — hai mood"
-  (phụ huynh gọn / bé playful), icon lucide-react + 9 PNG mascot. Preview artifact (nhúng font thật,
-  light+dark): https://claude.ai/code/artifact/369a667b-baa3-4df1-bbe4-9a41cd49f9c5 — file nguồn
-  scratchpad/design-system-v2.html (session c8574e99). **CHỜ USER DUYỆT design system; duyệt xong mới
-  Phase 2 (FE rebuild). Chưa code.**
+  **Phase 1 DUYỆT ("ok toàn bộ", 2026-07-05)** — Design System v2 chốt: brand "Tím Bi" #6D5FE8/#8B7CF2,
+  Baloo 2 + Be Vietnam Pro, một hệ token hai mood, dark mode 4 tầng surface, breakpoint xs360→3xl2560,
+  lucide-react + 9 PNG mascot. Preview: https://claude.ai/code/artifact/369a667b-baa3-4df1-bbe4-9a41cd49f9c5
+  `docs/DESIGN_SYSTEM.md` đã viết lại thành v2. Docs commit `0003a4e` (main).
+  **Phase 2 ĐANG CHẠY — nhánh `009-parent-app-rebuild`**:
+  - WIP claymorphism cũ đã lưu vào nhánh `archive/learning-redesign-wip-2026-07-05` (commit 0ec9c17,
+    khôi phục được); main sạch. ASSET/ + reference-mockups/ giữ untracked làm tài liệu.
+  - Commit `e8ef37f`: nền móng FE mới — styles.css token DS v2 (Tailwind v4, .dark), react-router-dom
+    (đã npm install, user duyệt), AppShell (sidebar/bottom-nav/drawer/toggle dark), 13 route stub
+    tiếng Việt, 9 PNG mascot committed. `npm run build` PASS. App cũ (App.jsx, pages/, components/ cũ)
+    còn trên disk nhưng KHÔNG được import — sẽ xóa ở commit teardown riêng kèm danh sách file.
+  - NEXT (thứ tự dự kiến): (1) lát Đăng nhập + auth wiring (JWT, child login) — nền cho mọi màn;
+    (2) Trang chủ; (3) tab Học tập (màn lớn nhất, mood kid); (4) Theo dõi học tập (per-child cần BE mới
+    → stub phần thiếu); (5) các màn còn lại; (6) teardown file cũ; các màn độc lập có thể fan-out
+    ultracode (max 4 agent, worktree) sau khi auth + api layer ổn định. Backend Phase 3 làm sau FE
+    hoặc song song theo lát. Chú ý: server phải fallback deep-link về index.html khi deploy (ghi ở
+    DESIGN_SYSTEM.md mục 8, việc của Phase 3).
 - **Q&A ONLY (2026-07-04)**: giải thích mục đích của `design.md`/`docs/DESIGN_SYSTEM.md`: trong repo hiện không có file đúng tên `design.md`, chỉ có `docs/DESIGN_SYSTEM.md` là tài liệu quy chuẩn UI Parent App. Không sửa code, không chạy test.
 - **AUDIT ONLY (2026-07-05)**: kiểm tra đúng profile Claude personal `nebulike.hp` sau khi user xác nhận không phải tài khoản loop.
   Kết luận: session personal `c8574e99-cb64-4b03-bcd3-32528ec51d49` chuyển sang Fable 5 + effort `max`/`ultracode`
