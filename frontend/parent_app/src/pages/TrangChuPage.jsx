@@ -74,7 +74,7 @@ function Card({ title, onRefresh, children }) {
             type="button"
             onClick={onRefresh}
             aria-label="Tải lại"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2"
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-surface-2"
           >
             <RefreshCw size={16} />
           </button>
