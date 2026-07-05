@@ -1,479 +1,148 @@
-# DESIGN_SYSTEM.md — Design System Parent App Robot Bi
+# DESIGN_SYSTEM.md — Design System v2 Parent App Robot Bi
 
-> Phiên bản: 1.0 | Cập nhật: 2026-05-15
-> Source of truth cho design tokens, component patterns, và UI rules của Parent App.
-> AI agent phải đọc file này trước khi viết bất kỳ CSS hay JSX nào cho frontend.
-> Cập nhật khi thay đổi design tokens, thêm component mới, hoặc thay đổi layout rules.
+> Phiên bản: 2.0 | User duyệt: 2026-07-05 ("ok toàn bộ")
+> Source of truth cho design tokens, mood, breakpoint và UI rules của Parent App bản rebuild
+> (sáng kiến "FE Rebuild + BE Alignment" — xem PROJECT.md mục Active Initiative).
+> Preview trực quan (light+dark, font thật): https://claude.ai/code/artifact/369a667b-baa3-4df1-bbe4-9a41cd49f9c5
+> Bản v1 (CSS thuần, activeTab, brand #6366F1) đã bị thay thế hoàn toàn.
 
 ---
 
-## 1. Stack và Entry Points
+## 1. Stack và nguyên tắc nền
 
 | Item | Value |
 |---|---|
 | Framework | React 18 + Vite 5 |
-| Styles | CSS thuần — `src/styles.css` (single file, không dùng CSS modules hay Tailwind) |
-| Font | Inter (primary) + Be Vietnam Pro (secondary) — import từ Google Fonts |
-| Entry | `src/main.jsx` → `src/App.jsx` |
-| Build output | `frontend/parent_app/dist/` |
+| Styles | **Tailwind CSS v4** (`@import "tailwindcss"` + `@theme` trong `src/styles.css`, không tailwind.config.js) |
+| Điều hướng | **react-router-dom** (URL thật — F5/Back/deep-link/share link đề) |
+| Font | **Baloo 2** (display, 600/700) + **Be Vietnam Pro** (body, 400/500/600) — Google Fonts, subset vietnamese |
+| Icon | **lucide-react** (stroke 2px, đầu tròn) + 9 PNG mascot robot + emoji môn học |
+| Dark mode | Class `.dark` trên `<html>` — token semantic đổi giá trị, component không viết màu cứng |
+| Ngôn ngữ | 100% tiếng Việt |
 
-**Quy tắc**: Tất cả CSS viết trong `styles.css`. Không dùng inline styles trừ trường hợp dynamic values (ví dụ: progress percentage). Không dùng CSS modules. Không dùng Tailwind.
+Nguyên tắc xuyên suốt:
+- **Một hệ token — hai mood**: mood Phụ huynh (gọn, mật độ cao) và mood Trẻ em (playful). Cùng primitive, khác cách dùng.
+- **Không khoảng trống vô nghĩa**: mọi container có max-width; màn rộng dùng chỗ thừa cho panel phụ/thêm cột, không để trắng.
+- Màu không bao giờ là tín hiệu duy nhất (band mastery, badge trạng thái luôn kèm chữ).
+- Vùng chạm ≥ 44px (mục tiêu 48px); focus ring rõ; tôn trọng `prefers-reduced-motion`; WCAG AA.
 
----
+## 2. Màu — primitives
 
-## 2. Design Tokens — CSS Variables
+### Brand "Tím Bi" (khớp bộ mascot PNG có sẵn)
 
-Tất cả tokens định nghĩa trong `:root` của `styles.css`. **Luôn dùng CSS variables, không hardcode giá trị.**
-
-### Colors
-
-```css
-/* Primary */
---primary: #6366F1          /* Indigo — màu chính */
---primary-dark: #4F46E5     /* Hover state */
---primary-soft: #EDE9FE     /* Background soft cho selected items */
-
-/* Accent */
---accent: #8B5CF6           /* Purple — secondary actions */
---accent-soft: #F3E8FF      /* Accent background */
-
-/* Semantic */
---success: #22c55e          /* Green */
---warning: #f59e0b          /* Amber */
---danger: #ef4444           /* Red */
---info: #0ea5e9             /* Sky blue */
-
-/* Neutral */
---bg: #F4F7FE               /* Page background */
---card: #FFFFFF             /* Card background */
---border: #E2E8F0           /* Border color */
---text: #1E293B             /* Primary text */
---text-secondary: #64748B   /* Secondary text */
---muted: #94A3B8            /* Muted/placeholder text */
-```
-
-### Gradients
-
-```css
---grad-primary: linear-gradient(135deg, #8B5CF6 0%, #6366F1 100%)   /* Primary CTA */
---grad-hero: linear-gradient(135deg, #FFE4E6 0%, #E0E7FF 100%)       /* Hero sections */
---grad-mint: linear-gradient(135deg, #D1FAE5 0%, #CCFBF1 100%)       /* Success/health */
---grad-blue: linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 100%)       /* Info sections */
---grad-orange-pink: linear-gradient(135deg, #FFEDD5 0%, #FFE4E6 100%) /* Warm sections */
---grad-purple-soft: linear-gradient(135deg, #F3E8FF 0%, #EDE9FE 100%) /* Soft purple */
---grad-hot: linear-gradient(135deg, #FB7185 0%, #F97316 100%)         /* Hot badge */
-```
-
-### Border Radius
-
-```css
---radius-lg: 24px     /* Cards, modals chính */
---radius-modal: 28px  /* Overlay/modal */
---radius-md: 20px     /* Medium cards */
---radius-sm: 16px     /* Buttons, small cards, inputs */
-```
-
-### Spacing và Layout
-
-```css
---side-w: 248px       /* Sidebar width (desktop) */
---nav-h: 72px         /* Bottom nav height (mobile) */
---shadow: 0px 10px 30px -5px rgba(112, 144, 176, 0.12)  /* Card shadow */
-```
-
-### Typography Scale
-
-```css
---font-body: 14px      /* Body text mặc định */
---font-btn: 16px       /* Button text */
---font-section: 18px   /* Section headers */
---font-heading: 24px   /* Page headings */
-```
-
-### Tap Targets
-
-```css
---tap-min: 48px        /* Minimum tap target (WCAG AA) */
-```
-
-Tất cả `<button>` và `<a>` phải có `min-height: var(--tap-min)` (48px) — kể cả `.btn-sm`, `.pill-tab`, `.btn-back`. KHÔNG dùng inline `style={{ minHeight: 36 }}` ghi đè.
-
-**Ngoại lệ (≥44px, có chủ đích)**: nút icon vuông `.settings-close` = 44×44px (nút ✕ đóng nhỏ gọn) — vẫn đạt WCAG 2.1 AAA.
-
-**Media container**: `.camera-section` giữ `aspect-ratio: 16/9` nhưng phải có `max-height: min(56vh, 460px)` để không chiếm chiều cao quá mức trên desktop.
-
----
-
-## 3. Layout System
-
-### Responsive Breakpoint
-
-**Duy nhất một breakpoint**: `768px`
-- `< 768px` → Mobile layout: bottom nav, full-width content
-- `≥ 768px` → Desktop layout: sidebar, content margin-left
-
-```css
-/* Mobile default */
-.side-nav { display: none; }
-.bottom-nav { display: flex; }
-.main-content { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); }
-
-/* Desktop */
-@media (min-width: 768px) {
-  .side-nav { display: flex; width: var(--side-w); position: fixed; }
-  .bottom-nav { display: none; }
-  .main-content { margin-left: var(--side-w); padding-bottom: 32px; }
-}
-```
-
-### Content-width pattern — tab Học tập (spec 007)
-
-App shell vẫn dùng 1 breakpoint `768px` (nav). Bên trong **tab Học tập**, nội dung áp mẫu **rộng khi duyệt / hẹp khi làm bài**:
-
-| Lớp | Class | max-width | Dùng cho |
-|---|---|---|---|
-| Duyệt | `.learn-browse` | `1280px` căn giữa | Lưới môn, trang chi tiết môn (thẻ chế độ) |
-| Làm bài | `.learn-quiz` | `640px` căn giữa | Luyện theo bài / sổ lỗi (đọc dễ, 1 cột) |
-| Luồng cũ (Lộ trình/đề) | inline | `560px` căn giữa | View module/đề tái dùng (≤640 cap) |
-
-Breakpoint phụ (chỉ trong Học tập): `360px` (lưới môn 2 cột min 132px) · `1024px` (`.subject-detail-grid` tách `2fr 1fr`, dưới đó 1 cột). Lưới môn `repeat(auto-fill, minmax(140px,1fr))`. Mục tiêu: không cuộn ngang 320→1920, không "co giữa" mobile, không kéo căng ultra-wide.
-
-**Mastery theo chủ đề (IXL SmartScore-style)** — màu **luôn kèm chữ** (màu không phải tín hiệu duy nhất, a11y):
-
-| Điểm | Nhãn | Class |
+| Token | Hex | Ghi chú |
 |---|---|---|
-| < 60 | Cần cố gắng | `.mastery-low` |
-| 60–79 | Khá | `.mastery-mid` |
-| 80–89 | Thạo | `.mastery-good` |
-| ≥ 90 | Làm chủ | `.mastery-master` |
-
-Chế độ chưa sẵn sàng (vd Lộ trình môn chưa có nội dung): `.mode-card.coming-soon` = badge "Sắp có" + viền nét đứt + dáng mờ + chữ "Đang xây dựng" (trạng thái thể hiện bằng badge+chữ, không chỉ màu).
-
-### App Shell Structure
-
-```jsx
-<div className="app-layout">          {/* flex container, min-height: 100dvh */}
-  <Sidebar />                          {/* fixed left, desktop only */}
-  <main className="main-content">     {/* flex: 1, margin-left on desktop */}
-    {/* Page content */}
-  </main>
-  <BottomNav />                        {/* fixed bottom, mobile only */}
-</div>
-```
-
-### Page Content Padding
-
-```css
-.page-body {
-  padding: 16px 16px 0;   /* Mobile */
-}
-@media (min-width: 768px) {
-  .page-body { padding: 20px 24px 0; }
-}
-```
-
----
-
-## 4. Navigation
-
-### Sidebar (Desktop ≥768px)
-
-**Structure**:
-```
-Sidebar
-├── Logo section (Robot Bi branding)
-├── Tab navigation (6 tabs, flex: 1)
-└── Bottom section (locked order):
-    ├── RobotStatusCard
-    ├── UserCard
-    ├── Cài đặt button
-    └── Đăng xuất button
-```
-
-**6 tabs**:
-1. 🏠 Trang chủ (`home`)
-2. 📷 Giám sát (`monitor`)
-3. 📊 Theo dõi học tập (`learning`) — phụ huynh xem tiến độ 3 môn
-4. 📚 Học tập (`learninghub`) — trang học đa môn kiểu Duolingo
-5. 📓 Nhật ký (`journal`)
-6. ⋯ Thêm (`more`)
-
-**Active state**: `background: var(--grad-primary); color: #fff`
-**Hover state**: `background: var(--primary-soft); color: var(--primary)`
-
-### Bottom Nav (Mobile <768px)
-
-6 tabs tương tự sidebar, layout horizontal, fixed bottom.
-**Active state**: `color: var(--primary)`
-
----
-
-## 5. Component Patterns
-
-### Card
-
-```css
-.card {
-  background: var(--card);
-  border-radius: var(--radius-lg);  /* 24px */
-  padding: 20px;
-  margin-bottom: 14px;
-  box-shadow: var(--shadow);
-}
-```
-
-Dùng cho: tất cả content sections trong pages.
-
-### Buttons
-
-**Primary (CTA)**:
-```css
-.btn-sm.primary {
-  background: var(--grad-primary);
-  color: white;
-  border-radius: var(--radius-sm);
-  padding: 8px 16px;
-  font-size: 14px; font-weight: 600;
-  min-height: var(--tap-min);   /* 48px — WCAG AA; trước đây 36px (đã sửa) */
-}
-```
-
-**Secondary**:
-```css
-.btn-sm.secondary {
-  background: var(--bg);
-  color: var(--text);
-  border: 1.5px solid var(--border);
-}
-.btn-sm.secondary:hover { background: var(--primary-soft); color: var(--primary); }
-```
-
-**Disabled**: `opacity: 0.4; cursor: not-allowed`
-
-**Hover convention**: `opacity: 0.88` cho gradient buttons.
-
-### Robot Status Card
-
-3 states với border + background khác nhau:
-```css
-.robot-status-card.online    { border-color: #86efac; background: #f0fdf4; }
-.robot-status-card.offline   { border-color: #fca5a5; background: #fef2f2; }
-.robot-status-card.connecting { border-color: #fcd34d; background: #fffbeb; }
-```
-
-Status dot animation:
-```css
-.status-dot.online    { background: var(--success); animation: pulse 2s infinite; }
-.status-dot.connecting { background: var(--warning); animation: pulse 1.2s infinite; }
-```
-
-### Lesson Card
-
-```css
-.lesson-card {
-  display: flex; gap: 14px; align-items: center;
-  background: var(--card);
-  border-radius: var(--radius-lg);
-  padding: 16px;
-  border: 1px solid var(--border);
-}
-/* Thumbnail: 64x64px, border-radius: var(--radius-sm), background: var(--grad-purple-soft) */
-```
-
-### Task Item
-
-```css
-.task-item {
-  display: flex; align-items: center; gap: 12px;
-  padding: 12px 14px;
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-sm);
-}
-.task-item.done { opacity: 0.6; }
-```
-
-### Vocab Card
-
-Grid layout: `repeat(auto-fill, minmax(110px, 1fr))`
-
-### More Page Grid
-
-Responsive: `grid-template-columns: repeat(auto-fit, minmax(150px, 1fr))` — mobile ~2 cột, desktop nhiều cột (thẻ KHÔNG phình to). Cards có `aspect-ratio: 1` (hình vuông, ~150px).
-
-### Music Player Card
-
-```css
-.music-player-card {
-  background: var(--grad-primary);
-  border-radius: var(--radius-lg);
-  padding: 24px;
-  color: white;
-}
-```
-
-Control buttons: circular, `rgba(255,255,255,0.18)` background.
-Play button: `white` background, `color: var(--primary)`.
-
-### System Log (Admin)
-
-Dark theme component:
-```css
-.log-item {
-  font-family: 'Courier New', monospace;
-  font-size: 12px;
-  border-bottom: 1px solid #334155;
-}
-/* Level colors: INFO=#0ea5e9, WARNING=#f59e0b, ERROR=#ef4444 */
-```
-
----
-
-## 6. Status và Feedback
-
-### Toast
-
-Component `<Toast />` — singleton, triggered qua `showToast()` từ `services/api.js`.
-Không render toast trực tiếp trong components.
-
-### Spinner
-
-```jsx
-<div className="spinner" />
-```
-
-Dùng cho loading state toàn trang (auth check).
-
-### Hot Badge
-
-```css
-.hot-badge {
-  position: absolute; top: 10px; right: 10px;
-  background: var(--grad-hot);
-  color: white; font-size: 10px; font-weight: 800;
-  padding: 3px 8px; border-radius: 999px;
-}
-```
-
-### Emotion Bar Colors
-
-```css
-.bar-seg.happy   { background: #34D399; }
-.bar-seg.neutral { background: #93C5FD; }
-.bar-seg.sad     { background: #FCD34D; }
-.bar-seg.stressed { background: #FDA4AF; }
-```
-
----
-
-## 7. Animation và Motion
-
-```css
-@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
-```
-
-**Hover transitions**: `0.18s` cho background/color, `0.2s` cho transform.
-
-**Card hover lift**:
-```css
-.some-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 32px rgba(112,144,176,0.16);
-}
-```
-
-**Reduced motion**: Tất cả animations/transitions tắt khi `prefers-reduced-motion: reduce`.
-
----
-
-## 8. React App State và Routing
-
-### App.jsx — State chính
-
-```jsx
-isLoggedIn       // bool — auth state
-isCheckingAuth   // bool — loading state khi kiểm tra session
-activeTab        // string — 'home'|'monitor'|'learning'|'learninghub'|'journal'|'more'
-settingsOpen     // bool — settings overlay
-robotStatus      // string — 'online'|'offline'|'connecting'
-user             // {username, isAdmin}
-activeChild      // null | child object
-lastWsEvent      // WebSocket event object
-```
-
-### Tab Routing
-
-Không dùng React Router. Tab routing đơn giản qua object map:
-
-```jsx
-const tabComponents = {
-  home: <HomePage user={user} lastWsEvent={lastWsEvent} />,
-  monitor: <MonitorPage lastWsEvent={lastWsEvent} />,
-  learning: <LearningPage activeChild={activeChild} />,
-  journal: <JournalPage />,
-  more: <MorePage />,
-};
-```
-
-### Settings Overlay
-
-Full-screen panel (không phải modal). Sections:
-- Hồ sơ trẻ
-- Thông báo
-- Giờ hoạt động
-- Nội dung & An toàn
-- Kết nối thiết bị
-- Chế độ kỹ thuật (admin only — `isAdmin === true`)
-
-### Tab Change Side Effects
-
-Khi chuyển tab → `stopCamera()` + `stopMomMic()` + scroll to top.
-Camera và audio monitor tự cleanup để tránh leak.
-
----
-
-## 9. Services Layer
-
-Tất cả API calls, WebSocket, auth đều qua `src/services/api.js`.
-Components không gọi `fetch` trực tiếp.
-
-**Key functions**:
-```js
-checkExistingSession()           → userData | null
-connectWebSocket(onEvent, onStatus)
-disconnectWebSocket()
-logout()
-showToast(message)
-stopCamera()
-stopMomMic()
-stopAudioMonitor()
-```
-
----
-
-## 10. Rules và Conventions
-
-### DO
-- Dùng CSS class names theo convention đã có (kebab-case)
-- Dùng CSS variables cho tất cả colors, spacing, radius
-- Giữ `min-height: var(--tap-min)` cho tất cả interactive elements
-- Dùng `dvh` thay `vh` cho mobile viewport compatibility
-- Test responsive ở cả `< 768px` và `≥ 768px`
-- Dùng `env(safe-area-inset-bottom)` cho bottom nav và content padding
-
-### DON'T
-- Không hardcode màu sắc (dùng CSS variables)
-- Không dùng `px` cho font-size body (dùng variables)
-- Không tạo CSS file mới — viết vào `styles.css`
-- Không dùng `vh` thuần (dùng `dvh`)
-- Không dùng inline styles trừ dynamic values
-- Không import CSS modules hay styled-components
-- Không dùng Tailwind utility classes
-
-### Naming Convention
-
-```
-Component: PascalCase    → Sidebar.jsx, BottomNav.jsx
-CSS class: kebab-case    → .side-nav-item, .robot-status-card
-CSS variable: kebab-case → --primary, --radius-lg
-State: camelCase         → isLoggedIn, activeTab
-```
+| brand-50 | #F1EFFE | nền tint nhạt |
+| brand-100 | #E4E0FD | |
+| brand-200 | #CCC5FB | |
+| brand-300 | #ADA0F7 | |
+| brand-400 | #8B7CF2 | **brand chính ở dark mode** |
+| brand-500 | #6D5FE8 | **brand chính ở light mode** |
+| brand-600 | #5947D1 | hover/pressed light |
+| brand-700 | #4838AC | clay shadow |
+| brand-800 | #392D85 | |
+| brand-900 | #2B2263 | |
+
+### Semantic + thưởng
+
+| Vai trò | Light | Dark | Nền soft (light / dark) |
+|---|---|---|---|
+| Đúng / thành công | #16A34A | #4ADE80 | #DCFCE7 / #123524 |
+| Sai / lỗi | #DC2626 | #F87171 | #FEE2E2 / #3D1515 |
+| Cảnh báo | #F59E0B | #FBBF24 | #FEF3C7 / #3A2C0E |
+| Info / xanh trời | #0EA5E9 | #38BDF8 | #E0F2FE / #12314A |
+| Sao thưởng | #FFC400 | #FFC400 | — |
+
+### 5 danh mục môn học
+
+| Danh mục | Màu |
+|---|---|
+| Ngôn ngữ | #0EA5E9 |
+| Toán & KHTN | #6D5FE8 |
+| Xã hội | #F97316 |
+| Năng khiếu | #EC4899 |
+| Kỹ năng & khác | #16A34A |
+
+### Nền & chữ (neutrals ánh tím — 4 tầng surface)
+
+| Token | Light | Dark |
+|---|---|---|
+| bg | #F7F7FB | #121320 |
+| surface (card) | #FFFFFF | #1A1B2A |
+| surface-2 (lồng trong card) | #F1F1F8 | #222438 |
+| overlay (modal/dropdown) | #FFFFFF + shadow-lg | #2B2D45 |
+| ink (chữ chính) | #1E1E2E | #ECECF6 |
+| ink-2 (chữ phụ đậm) | #3F3F54 | #C6C7DA |
+| muted (chữ phụ) | #64647E | #9C9DB6 |
+| faint (chữ mờ/label) | #8A8AA3 | #787A96 |
+| line (viền) | #E4E4EF | #2C2E48 |
+| line-2 (viền đậm) | #D4D4E4 | #3A3C5C |
+
+Dark mode: nền xám ánh tím, KHÔNG đen tuyền; elevation = surface sáng dần, không dựa bóng.
+
+## 3. Chữ
+
+| Role | Font / weight | Size / line-height | Dùng |
+|---|---|---|---|
+| Display | Baloo 2 700 | clamp(30→44px) / 1.1 | Hero, chào bé |
+| H1 | Baloo 2 700 | 30 / 1.15 | Tiêu đề trang |
+| H2 | Baloo 2 600 | 24 / 1.2 | Section |
+| H3 | Be Vietnam Pro 600 | 18 / 1.35 | Card title |
+| Body | Be Vietnam Pro 400 | 16 / 1.6 | Mặc định (mobile không nhỏ hơn 16) |
+| Small | Be Vietnam Pro 400 | 13.5 / 1.5 | Meta, chú thích |
+| Label | Be Vietnam Pro 600 | 12 / 1.4, uppercase, letter-spacing .1em | Nhãn, trạng thái |
+| Số liệu | tabular-nums | — | Mọi cột số, thống kê |
+
+Mood bé: heading dùng Baloo 2 nhiều hơn, cỡ lớn hơn một nấc.
+
+## 4. Spacing · Bo góc · Bóng
+
+- **Spacing**: bội số 4px — 4 (trong chip) / 8 (icon↔chữ) / 12 / 16 (padding card) / 24 (giữa card) / 32 (giữa nhóm) / 48 (giữa section) / 64 (lề trang desktop).
+- **Radius**: 8 (nhỏ) / 12 (chuẩn, input+nút) / 16 (card) / 20–24 (mood bé) / 999 (pill).
+- **Shadow**:
+  - `sm` 0 1px 2px rgba(30,30,46,.06) — hover nhẹ
+  - `md` 0 4px 12px rgba(30,30,46,.08) — card nổi
+  - `lg` 0 12px 32px rgba(30,30,46,.12) — modal
+  - `clay` 0 4px 0 brand-700 — **chỉ nút mood bé** (active: lún xuống translateY(3px), shadow còn 1px)
+  - Dark: shadow đậm hơn (đen α .4–.55) nhưng elevation chủ yếu bằng màu surface.
+
+## 5. Hai mood
+
+| | Mood Phụ huynh | Mood Trẻ em |
+|---|---|---|
+| Màn | Trang chủ, Giám sát, Theo dõi học tập, Nhật ký, Cài đặt, Gia đình, Tài khoản, Bạn bè/Tin nhắn, Nhịp sinh hoạt | Tab Học tập (toàn bộ), đăng nhập bé |
+| Nền | bg phẳng | gradient brand-50 → sky-soft (dark: #232041 → #14283C) |
+| Radius | 12–16 | 16–24 |
+| Nút | `pri`/`sec`/`ghost` phẳng | nút **clay** 3D, Baloo 2 700 |
+| Mật độ | cao, bảng/số liệu | thoáng, to, mascot + emoji + sao |
+| Animation | tối thiểu | thưởng/khích lệ (tắt khi reduced-motion) |
+
+## 6. Breakpoint (mobile 360 → 32"+)
+
+| Token | Từ | Thiết bị | Layout |
+|---|---|---|---|
+| xs | 360px | Mobile nhỏ | 1 cột, bottom-nav, lưới môn 2 cột |
+| sm | 480px | Mobile lớn | lưới môn 3 cột, stat 2 cột |
+| md | 768px | Tablet dọc | sidebar icon-rail thay bottom-nav, 2 cột |
+| lg | 1024px | Tablet ngang/laptop nhỏ | sidebar đầy đủ, trang môn 2 cột |
+| xl | 1440px | Laptop/desktop | container 1200px, panel chat Bi ghim phải |
+| 2xl | 1920px | Màn 27" | container 1360px, dashboard 3–4 cột |
+| 3xl | 2560px | Màn 32"+ | container khóa 1520px căn giữa, tăng khoảng thở |
+
+Dùng `dvh` thay `vh`; `env(safe-area-inset-bottom)` cho bottom-nav; không cuộn ngang ở mọi cỡ.
+
+## 7. Component quy ước
+
+- **Nút**: min-height 44px; `pri` (brand, chữ trắng/on-brand), `sec` (viền 2px brand), `ghost` (surface-2), `kid` (clay). Focus ring 3px brand α45%.
+- **Band mastery** (luôn màu + chữ): <60 "Cần cố gắng" (đỏ soft) · 60–79 "Khá" (vàng soft) · 80–89 "Thạo" (sky soft) · ≥90 "Làm chủ" (xanh soft).
+- **Icon trong chip màu** theo danh mục môn ở mood bé; icon trần màu ink-2 ở mood phụ huynh.
+- **Empty state** mọi vùng dữ liệu rỗng (không kẹt loading); placeholder trung thực "chưa hỗ trợ" cho phần chưa có backend.
+- Toast singleton; date picker locale vi-VN.
+
+## 8. Quy ước code FE (bản rebuild)
+
+- Token khai báo trong `src/styles.css` bằng CSS custom properties (`:root` + `.dark`) và map vào Tailwind qua `@theme inline`; component chỉ dùng class Tailwind/semantic token — cấm hex cứng trong JSX.
+- Điều hướng bằng react-router-dom; đường dẫn tiếng Việt không dấu (`/hoc-tap`, `/giam-sat`, `/theo-doi`, `/nhat-ky`, `/nhip-sinh-hoat`, `/gia-dinh`, `/ban-be`, `/tai-khoan`, `/cai-dat`...). Lưu ý deploy: server phải fallback deep-link về `index.html` (ghi nhận cho Phase 3).
+- `src/services/api.js` là lớp logic — GIỮ và mở rộng, không viết fetch trong component.
+- Component PascalCase, file page trong `src/pages/`, layout trong `src/app/`; CSS class tự đặt (ngoài Tailwind) kebab-case.
+- `npm run build` phải pass sau mỗi lát; tab của con lọc theo role + family_permissions như spec 006.
