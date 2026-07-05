@@ -120,9 +120,12 @@ teach-back với Bi.
   `control_router.py:254` chặn tuổi ngoài 5–12 (422), age-filter mặc định 5–12, persona/giọng
   theo tuổi, nội dung theo khối (mầm non/tiểu học/THCS/THPT), test 61.2 giả định tuổi 4 bị 422.
   Đổi cái này phải đồng bộ validation + settings + test + PROJECT.md (mission ghi 5–12).
-- **Phân đợt đề xuất**: V1 = thư viện thẻ + setup per-child + rule-based gợi ý dùng dữ liệu
-  sẵn có + sửa script khen growth-mindset; V2 = 3 tín hiệu đo mới + thực đơn phiên học +
-  mở tuổi 3–18 đầy đủ; V3 = "Con dạy lại Bi" (STT) + câu hỏi sinh theo sở thích + interleaving.
+- **Phân đợt**: ✅ **V1 ĐÃ LÀM (2026-07-06, commit 9c64f14)** — trang /cach-hoc (thư viện
+  14 thẻ + setup per-child + Bi gợi ý 6 rule) + mastery gate + review_ratio/session_size
+  áp vào phiên + growth-mindset trong prompt & màn kết quả; **V2 (chưa làm)** = 3 tín hiệu
+  đo mới (thời gian từng câu, mốc phiên, cảm nhận sau phiên) + "Bi trao đổi cách học" tuần +
+  mở tuổi 3–18 đầy đủ (validation control_router:254 + age-filter + persona + PROJECT.md);
+  **V3 (chưa làm)** = "Con dạy lại Bi" (STT) + câu hỏi sinh theo sở thích + interleaving.
 
 ---
 
