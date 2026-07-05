@@ -105,13 +105,22 @@
   - **PHASE 2 CƠ BẢN XONG.** Còn lại trong Phase 2: /ban-be + /tai-khoan cố ý giữ stub
     (user chọn 4B — chờ Phase 3 chốt nghiệp vụ social/quota mới dựng UI); verify browser
     end-to-end với backend thật chưa làm (backend 8443 tắt trong lúc build).
-  - **PLAN PHASE 3 ĐÃ TRÌNH (2026-07-06)**: `docs/PLAN_BACKEND_PHASE3.md` — 6 cụm A-F
-    (per-child → upload file+OCR+sửa đề → quota Free → VietQR+admin confirm → social →
-    admin promote → US11-14), 8 slice có thứ tự, schema/API chi tiết từng cụm, hiện trạng
-    đã verify trên code (exam_sessions/learning_progress/learning_streaks chưa có child_id,
-    2 bảng phải rebuild UNIQUE). Routine engine KHÔNG thuộc phase này (PLAN_BACKEND_V1 riêng).
-    **CHỜ USER DUYỆT + trả lời 6 câu ở §9** (bảng giá gói, thông tin VietQR vào .env, cap 10MB,
-    chat polling vs WS, 2 môn seed US14, xác nhận admin đọc đề khi duyệt). CHƯA sửa backend.
+  - **PHASE 3 ĐANG CHẠY** — plan `docs/PLAN_BACKEND_PHASE3.md` ĐÃ DUYỆT toàn bộ
+    (user 2026-07-06: "1 ok 2 tôi điền sau 3 ok 4 websocket 5 ok 6 ok" — đã ghi vào §9 plan;
+    chat dùng WS qua kênh notifier sẵn có; VietQR env user tự điền sau).
+  - **SLICE A (per-child) XONG — commit `0d647de`** (+ `badd483` fix 3 hành vi FE sót khi
+    rebuild: beforeunload/signOut dừng camera-mic, nút Ghi vào Nhật ký remind-due):
+    child_id vào 5 bảng (2 bảng rebuild UNIQUE), resolve_child_id (con ép về hồ sơ mình,
+    404 khác family), /api/learning/overview mới, 3 đường nộp đề nhận child_id, ChildGate
+    "Bé nào đang học?" + activeChild sessionStorage, TheoDoiPage per-child thật.
+    12 test cũ trỏ file FE mới + nhóm test 107. **743/743 PASS**, build PASS.
+    Lưu ý: test "stress: safety filter" flaky theo API LLM thật (ngưỡng ≤1 block/20 câu) —
+    fail 1 lần rồi tự xanh khi chạy lại, không liên quan code.
+  - NEXT (theo plan §8): Slice B — upload đề file PDF/DOCX/ảnh OCR (pypdf/python-docx/Gemini
+    vision, CẦN pip install pypdf python-docx vào .venv — hỏi user trước khi cài theo Machine
+    Setup Policy), bảng exam_uploads, PUT sửa đề, upload câu hỏi theo chủ đề, quyền
+    child_can_upload_exam; FE nối nút "Tải file (sắp có)". Sau đó D1 quota → D2 VietQR →
+    C social (WS) → E admin queue → F US11-14.
     Sửa backend xong PHẢI chạy .venv/bin/python tests/run_tests.py (python3 hệ thống thiếu deps).
     (3) Theo dõi học tập (per-child cần BE mới → stub phần thiếu); (4) các màn còn lại; (5) teardown
     file cũ (App.jsx/pages/components cũ không còn import) kèm danh sách file; các màn độc lập có thể
