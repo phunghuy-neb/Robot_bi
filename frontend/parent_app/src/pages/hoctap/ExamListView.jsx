@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Plus, Trash2, Upload } from 'lucide-react';
+import { FileUp, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react';
 import StateBox from '../../ui/StateBox.jsx';
 import {
   getExams,
@@ -9,8 +9,13 @@ import {
   deleteExam,
   parseExamText,
   createCustomExam,
+  uploadExamFile,
+  openUploadedExamFile,
+  getExamForEdit,
+  updateCustomExam,
   showToast,
 } from '../../services/api.js';
+import { useAuth } from '../../app/auth.jsx';
 import { EXAM_RESUME_KEY, TIMER_OPTIONS } from './constants.js';
 import { SubHeader, inputCls, kidBtnCls, ghostBtnCls, useSubject } from './shared.jsx';
 import ExamRunner from './ExamRunner.jsx';
@@ -26,18 +31,74 @@ const MODE_META = {
   default: { title: '📄 Luyện theo đề', kinds: null },
 };
 
-// ── Form tạo đề (contract ExamBuilder cũ: parseExamText + createCustomExam) ──
+// ── Form tạo/SỬA đề (Phase 3 cụm B: + upload file PDF/DOCX/ảnh + gắn file gốc) ──
 
 function emptyQ() {
-  return { question: '', options: ['', '', '', ''], answer: '', explanation: '' };
+  return { question_id: '', question: '', options: ['', '', '', ''], answer: '', explanation: '' };
 }
 
-function ExamBuilderPanel({ subjectKey, onCreated, onCancel }) {
+function padQuestions(list) {
+  return list.map((q) => {
+    const padded = [...(q.options || [])];
+    while (padded.length < 4) padded.push('');
+    return {
+      question_id: q.question_id || '',
+      question: q.question || '',
+      options: padded,
+      answer: q.answer || '',
+      explanation: q.explanation || '',
+    };
+  });
+}
+
+function ExamBuilderPanel({ subjectKey, editPaperId, onCreated, onCancel }) {
   const [title, setTitle] = useState('');
   const [questions, setQuestions] = useState([emptyQ()]);
   const [pasteText, setPasteText] = useState('');
   const [parsing, setParsing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [uploadId, setUploadId] = useState('');
+  const [uploadName, setUploadName] = useState('');
+  const [loadState, setLoadState] = useState(editPaperId ? 'loading' : 'ready');
+
+  // Chế độ SỬA: nạp đề đầy đủ (kèm đáp án) từ server.
+  useEffect(() => {
+    if (!editPaperId) return;
+    getExamForEdit(editPaperId).then((data) => {
+      if (data?.paper) {
+        setTitle(data.paper.title || '');
+        setQuestions(padQuestions(data.questions || []));
+        setLoadState('ready');
+      } else {
+        showToast('Không tải được đề để sửa');
+        setLoadState('error');
+      }
+    });
+  }, [editPaperId]);
+
+  async function onPickFile(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('File quá lớn — tối đa 10MB');
+      return;
+    }
+    setParsing(true);
+    const res = await uploadExamFile(file);
+    setParsing(false);
+    if (!res) {
+      showToast('Tải file thất bại — kiểm tra định dạng (PDF/DOCX/ảnh/TXT) và thử lại');
+      return;
+    }
+    (res.warnings || []).forEach((w) => showToast(w));
+    setUploadId(res.upload_id || '');
+    setUploadName(file.name);
+    if (res.questions?.length) {
+      setQuestions(padQuestions(res.questions));
+      showToast(`Bi đã tách ${res.count} câu từ file — xem lại rồi lưu nhé`);
+    }
+  }
 
   async function runImport() {
     const text = pasteText.trim();
@@ -53,18 +114,7 @@ function ExamBuilderPanel({ subjectKey, onCreated, onCancel }) {
       showToast('Bi chưa tách được câu nào — thử dán rõ câu hỏi + đáp án');
       return;
     }
-    setQuestions(
-      parsed.map((q) => {
-        const padded = [...(q.options || [])];
-        while (padded.length < 4) padded.push('');
-        return {
-          question: q.question || '',
-          options: padded,
-          answer: q.answer || '',
-          explanation: q.explanation || '',
-        };
-      }),
-    );
+    setQuestions(padQuestions(parsed));
     setPasteText('');
     showToast(`Bi đã tách ${parsed.length} câu — xem lại rồi bấm tạo đề nhé`);
   }
@@ -87,6 +137,7 @@ function ExamBuilderPanel({ subjectKey, onCreated, onCancel }) {
     }
     const clean = questions
       .map((q) => ({
+        question_id: q.question_id || '',
         question: q.question.trim(),
         options: q.options.map((o) => o.trim()).filter(Boolean),
         answer: q.answer.trim(),
@@ -98,20 +149,30 @@ function ExamBuilderPanel({ subjectKey, onCreated, onCancel }) {
       return;
     }
     setBusy(true);
-    const res = await createCustomExam({
-      title: title.trim(),
-      subject: subjectKey,
-      is_global: false,
-      questions: clean,
-    });
+    let res;
+    if (editPaperId) {
+      res = await updateCustomExam(editPaperId, { title: title.trim(), questions: clean });
+    } else {
+      res = await createCustomExam({
+        title: title.trim(),
+        subject: subjectKey,
+        is_global: false,
+        questions: clean.map(({ question_id, ...q }) => q),
+        upload_id: uploadId,
+      });
+    }
     setBusy(false);
     if (res?.ok) {
-      showToast(`Đã tạo đề (${res.total_questions} câu)`);
+      showToast(editPaperId ? 'Đã lưu thay đổi đề' : `Đã tạo đề (${res.total_questions} câu)`);
       onCreated();
     } else {
-      showToast('Tạo đề thất bại');
+      showToast(editPaperId ? 'Lưu thay đổi thất bại' : 'Tạo đề thất bại');
     }
   }
+
+  if (loadState === 'loading') return <StateBox state="loading" loadingText="Đang tải đề để sửa…" />;
+  if (loadState === 'error')
+    return <StateBox state="error" errorText="Không tải được đề." onRetry={onCancel} />
 
   return (
     <div className="flex flex-col gap-4">
@@ -119,35 +180,57 @@ function ExamBuilderPanel({ subjectKey, onCreated, onCancel }) {
         Đề bạn tạo chỉ <b>gia đình mình</b> nhìn thấy trong danh sách đề của môn này.
       </p>
 
-      {/* Dán văn bản → Bi tách */}
-      <div className="rounded-3xl border-2 border-dashed border-brand/40 bg-brand/5 p-4">
-        <p className="mb-1 font-display text-base font-bold">📤 Dán đề — để Bi tách giúp</p>
-        <p className="mb-2 text-xs text-muted">
-          Dán câu hỏi + lựa chọn + đáp án, Bi tách thành từng câu để bạn xem lại rồi mới lưu.
-        </p>
-        <textarea
-          value={pasteText}
-          onChange={(e) => setPasteText(e.target.value)}
-          rows={6}
-          placeholder={'Ví dụ:\n1. Thủ đô Việt Nam là gì?\nA. Hà Nội  B. Huế  C. Đà Nẵng\nĐáp án: A'}
-          aria-label="Nội dung đề dán vào"
-          className="w-full resize-y rounded-2xl border border-line bg-surface p-3 text-sm outline-none focus:border-brand"
-        />
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => showToast('Tải file PDF/Word/ảnh: chưa hỗ trợ — sẽ có ở giai đoạn backend tiếp theo.')}
-            className={ghostBtnCls}
-            title="Chưa hỗ trợ — Phase 3"
-          >
-            <Upload size={16} aria-hidden="true" /> Tải file PDF/Word/ảnh (sắp có)
-          </button>
-          <div className="flex-1" />
-          <button type="button" onClick={runImport} disabled={parsing} className={kidBtnCls}>
-            {parsing ? 'Bi đang tách…' : '🤖 Bi tách đề'}
-          </button>
+      {/* Upload file / dán văn bản → Bi tách (Phase 3 cụm B) */}
+      {!editPaperId && (
+        <div className="rounded-3xl border-2 border-dashed border-brand/40 bg-brand/5 p-4">
+          <p className="mb-1 font-display text-base font-bold">📤 Tải đề lên — để Bi tách giúp</p>
+          <p className="mb-2 text-xs text-muted">
+            Tải file <b>PDF / Word / ảnh chụp / TXT</b> (tối đa 10MB — ảnh và PDF scan được Bi đọc
+            bằng AI) hoặc dán nội dung bên dưới. Bi tách thành từng câu để bạn xem lại rồi mới lưu.
+            File gốc được giữ lại để xem sau.
+          </p>
+          <textarea
+            value={pasteText}
+            onChange={(e) => setPasteText(e.target.value)}
+            rows={6}
+            placeholder={'Ví dụ:\n1. Thủ đô Việt Nam là gì?\nA. Hà Nội  B. Huế  C. Đà Nẵng\nĐáp án: A'}
+            aria-label="Nội dung đề dán vào"
+            className="w-full resize-y rounded-2xl border border-line bg-surface p-3 text-sm outline-none focus:border-brand"
+          />
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <label className={`${ghostBtnCls} cursor-pointer`}>
+              <FileUp size={16} aria-hidden="true" /> Tải file PDF/Word/ảnh
+              <input
+                type="file"
+                accept=".pdf,.docx,.txt,.png,.jpg,.jpeg,.webp"
+                onChange={onPickFile}
+                disabled={parsing}
+                className="sr-only"
+              />
+            </label>
+            <div className="flex-1" />
+            <button type="button" onClick={runImport} disabled={parsing} className={kidBtnCls}>
+              {parsing ? 'Bi đang đọc…' : '🤖 Bi tách đề'}
+            </button>
+          </div>
+          {uploadId && (
+            <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
+              <Paperclip size={14} aria-hidden="true" />
+              File gốc đã lưu: <b className="max-w-40 truncate">{uploadName}</b>
+              <button
+                type="button"
+                onClick={async () => {
+                  const ok = await openUploadedExamFile(uploadId);
+                  if (!ok) showToast('Không mở được file gốc');
+                }}
+                className="min-h-11 rounded-lg px-2 font-semibold text-brand hover:bg-brand/10"
+              >
+                Xem lại
+              </button>
+            </p>
+          )}
         </div>
-      </div>
+      )}
 
       <label className="flex flex-col gap-1.5">
         <span className="text-xs font-semibold text-ink-2">Tên đề *</span>
@@ -248,10 +331,14 @@ export default function ExamListView() {
   const mode = params.get('che-do') || 'default';
   const meta = MODE_META[mode] || MODE_META.default;
   const { subject } = useSubject(key);
+  const { user } = useAuth();
+  // Con chỉ được tạo/sửa đề khi bố mẹ mở cờ child_can_upload_exam (server enforce thật).
+  const canUpload = !!user && (user.role !== 'child' || !!user.permissions?.child_can_upload_exam);
 
   const [exams, setExams] = useState(null);
   const [timerMin, setTimerMin] = useState(null);
   const [view, setView] = useState('list'); // list | builder | playing
+  const [editPaperId, setEditPaperId] = useState(null);
   const [paperData, setPaperData] = useState(null);
   const [resumeSnap, setResumeSnap] = useState(null);
 
@@ -338,15 +425,27 @@ export default function ExamListView() {
   if (view === 'builder') {
     return (
       <div>
-        <SubHeader onBack={() => setView('list')} backLabel="Danh sách đề" title="➕ Tạo đề của tôi" />
+        <SubHeader
+          onBack={() => {
+            setView('list');
+            setEditPaperId(null);
+          }}
+          backLabel="Danh sách đề"
+          title={editPaperId ? '✏️ Sửa đề' : '➕ Tạo đề của tôi'}
+        />
         <div className="mx-auto max-w-xl">
           <ExamBuilderPanel
             subjectKey={key}
+            editPaperId={editPaperId}
             onCreated={() => {
               setView('list');
+              setEditPaperId(null);
               load();
             }}
-            onCancel={() => setView('list')}
+            onCancel={() => {
+              setView('list');
+              setEditPaperId(null);
+            }}
           />
         </div>
       </div>
@@ -360,9 +459,11 @@ export default function ExamListView() {
         backLabel={subject?.label || 'Môn'}
         title={`${meta.title} · ${subject?.label || key}`}
         right={
-          <button type="button" onClick={() => setView('builder')} className={ghostBtnCls}>
-            <Plus size={16} aria-hidden="true" /> Tạo đề của tôi
-          </button>
+          canUpload && (
+            <button type="button" onClick={() => setView('builder')} className={ghostBtnCls}>
+              <Plus size={16} aria-hidden="true" /> Tạo đề của tôi
+            </button>
+          )
         }
       />
 
@@ -431,15 +532,30 @@ export default function ExamListView() {
                       ▶
                     </span>
                   </button>
-                  {own && (
-                    <button
-                      type="button"
-                      onClick={() => onDelete(ex)}
-                      aria-label={`Xóa đề ${ex.title}`}
-                      className="flex w-12 shrink-0 items-center justify-center rounded-3xl bg-err-soft text-err hover:bg-err hover:text-on-brand"
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                  {own && canUpload && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditPaperId(ex.paper_id);
+                          setView('builder');
+                        }}
+                        aria-label={`Sửa đề ${ex.title}`}
+                        title="Sửa đề"
+                        className="flex w-12 shrink-0 items-center justify-center rounded-3xl bg-brand/10 text-brand hover:bg-brand hover:text-on-brand"
+                      >
+                        <Pencil size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDelete(ex)}
+                        aria-label={`Xóa đề ${ex.title}`}
+                        title="Xóa đề"
+                        className="flex w-12 shrink-0 items-center justify-center rounded-3xl bg-err-soft text-err hover:bg-err hover:text-on-brand"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </>
                   )}
                 </li>
               );

@@ -1,8 +1,15 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import StateBox from '../../ui/StateBox.jsx';
-import { getPracticeQuestions, gradePractice, askBiExplain, showToast } from '../../services/api.js';
-import { SubHeader, SpeakButton, kidBtnCls, ghostBtnCls, useSubject } from './shared.jsx';
+import {
+  getPracticeQuestions,
+  gradePractice,
+  askBiExplain,
+  uploadQuestionsText,
+  showToast,
+} from '../../services/api.js';
+import { useAuth } from '../../app/auth.jsx';
+import { SubHeader, SpeakButton, inputCls, kidBtnCls, ghostBtnCls, useSubject } from './shared.jsx';
 
 // Luyện theo bài (spec 007 US4): từng câu, server chấm + giải thích ngay.
 // Kèm "Hỏi Bi vì sao" (US7, Socratic — server đã qua SafetyFilter) + Bi đọc đề.
@@ -36,8 +43,73 @@ function AskBi({ question, childAnswer, correctAnswer }) {
   );
 }
 
+// Phụ huynh đổ câu hỏi theo chủ đề vào ngân hàng gia đình (Phase 3 cụm B) —
+// nuôi Luyện theo bài / Sổ lỗi / Mastery, không cần tạo đề.
+function UploadQuestionsPanel({ subject }) {
+  const [open, setOpen] = useState(false);
+  const [topic, setTopic] = useState('');
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(e) {
+    e.preventDefault();
+    if (!text.trim()) {
+      showToast('Dán nội dung câu hỏi trước nhé');
+      return;
+    }
+    setBusy(true);
+    const res = await uploadQuestionsText({ subject, topic: topic.trim(), text });
+    setBusy(false);
+    if (res?.ok) {
+      showToast(`Đã thêm ${res.count} câu vào ngân hàng (chủ đề: ${res.topic})`);
+      setText('');
+      setOpen(false);
+    } else {
+      showToast('Bi chưa tách được câu hợp lệ — xem lại nội dung (cần câu hỏi + lựa chọn + đáp án)');
+    }
+  }
+
+  return (
+    <div className="rounded-3xl border-2 border-dashed border-brand/40 bg-brand/5 p-4">
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-display text-base font-bold">📥 Thêm câu hỏi theo chủ đề</p>
+        <button type="button" onClick={() => setOpen((v) => !v)} className={ghostBtnCls}>
+          {open ? 'Thu gọn' : 'Mở'}
+        </button>
+      </div>
+      {open && (
+        <form onSubmit={onSubmit} className="mt-3 flex flex-col gap-2">
+          <p className="text-xs text-muted">
+            Dán câu hỏi + lựa chọn + đáp án — Bi tách và đổ vào ngân hàng câu của gia đình,
+            dùng cho Luyện theo bài, Sổ lỗi và Mức thành thạo.
+          </p>
+          <input
+            type="text"
+            value={topic}
+            onChange={(e) => setTopic(e.target.value)}
+            placeholder="Chủ đề (VD: Phép cộng có nhớ) — bỏ trống = Khác"
+            aria-label="Chủ đề câu hỏi"
+            className={inputCls}
+          />
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            rows={5}
+            placeholder={'1. 7 + 5 = ?\nA. 11  B. 12  C. 13\nĐáp án: B'}
+            aria-label="Nội dung câu hỏi"
+            className="w-full resize-y rounded-2xl border border-line bg-surface p-3 text-sm outline-none focus:border-brand"
+          />
+          <button type="submit" disabled={busy} className={kidBtnCls}>
+            {busy ? 'Bi đang tách…' : '🤖 Bi tách & thêm vào ngân hàng'}
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}
+
 // Runner dùng chung cho Luyện theo bài + Sổ lỗi (providedQuestions).
-export function QuestionRunner({ subject, title, providedQuestions, onExit }) {
+export function QuestionRunner({ subject, title, providedQuestions, onExit, uploaderPanel }) {
   const hasProvided = Array.isArray(providedQuestions) && providedQuestions.length > 0;
   const [step, setStep] = useState(hasProvided ? 'playing' : 'config'); // config | loading | playing | done
   const [count, setCount] = useState(10);
@@ -97,27 +169,30 @@ export function QuestionRunner({ subject, title, providedQuestions, onExit }) {
       <SubHeader onBack={onExit} backLabel="Quay lại" title={title} />
       <div className="mx-auto flex max-w-xl flex-col gap-4">
         {step === 'config' && (
-          <div className="rounded-3xl bg-surface p-5 shadow-c-sm">
-            <p className="mb-2 font-display text-base font-bold">Bé muốn luyện mấy câu?</p>
-            <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Chọn số câu">
-              {[5, 10, 20].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  aria-pressed={count === n}
-                  onClick={() => setCount(n)}
-                  className={`min-h-11 rounded-full px-4 text-sm font-bold ${
-                    count === n ? 'bg-brand text-on-brand' : 'bg-surface-2 text-ink-2'
-                  }`}
-                >
-                  {n} câu
-                </button>
-              ))}
+          <>
+            <div className="rounded-3xl bg-surface p-5 shadow-c-sm">
+              <p className="mb-2 font-display text-base font-bold">Bé muốn luyện mấy câu?</p>
+              <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Chọn số câu">
+                {[5, 10, 20].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={count === n}
+                    onClick={() => setCount(n)}
+                    className={`min-h-11 rounded-full px-4 text-sm font-bold ${
+                      count === n ? 'bg-brand text-on-brand' : 'bg-surface-2 text-ink-2'
+                    }`}
+                  >
+                    {n} câu
+                  </button>
+                ))}
+              </div>
+              <button type="button" onClick={start} className={kidBtnCls}>
+                🚀 Bắt đầu
+              </button>
             </div>
-            <button type="button" onClick={start} className={kidBtnCls}>
-              🚀 Bắt đầu
-            </button>
-          </div>
+            {uploaderPanel}
+          </>
         )}
 
         {step === 'loading' && <StateBox state="loading" loadingText="Đang tải câu hỏi…" />}
@@ -230,11 +305,14 @@ export default function PracticeView() {
   const { key } = useParams();
   const navigate = useNavigate();
   const { subject } = useSubject(key);
+  const { user } = useAuth();
+  const canUpload = !!user && (user.role !== 'child' || !!user.permissions?.child_can_upload_exam);
   return (
     <QuestionRunner
       subject={key}
       title={`📝 Luyện theo bài · ${subject?.label || key}`}
       onExit={() => navigate(`/hoc-tap/mon/${key}`)}
+      uploaderPanel={canUpload ? <UploadQuestionsPanel subject={key} /> : null}
     />
   );
 }
