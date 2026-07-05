@@ -6,6 +6,8 @@ import PageStub from '../pages/PageStub.jsx';
 import DangNhapPage from '../pages/DangNhapPage.jsx';
 import TrangChuPage from '../pages/TrangChuPage.jsx';
 import GiamSatPage from '../pages/GiamSatPage.jsx';
+import NhatKyPage from '../pages/NhatKyPage.jsx';
+import NhiemVuPage from '../pages/NhiemVuPage.jsx';
 
 // Trang chủ là màn của phụ huynh — tài khoản con vào thẳng Học tập.
 function HomeGate() {
@@ -40,18 +42,12 @@ export default function App() {
               element={<PageStub title="Theo dõi học tập" desc="Tổng quan mọi bé trong nhà + xem chi tiết từng bé: mastery, sổ lỗi, tiến bộ tuần." />}
             />
             <Route path="giam-sat" element={<GiamSatPage />} />
-            <Route
-              path="nhat-ky"
-              element={<PageStub title="Nhật ký" desc="Lịch sử trò chuyện với Bi, cảm xúc theo ngày, ký ức đặc biệt." />}
-            />
+            <Route path="nhat-ky" element={<NhatKyPage />} />
             <Route
               path="nhip-sinh-hoat"
               element={<PageStub title="Nhịp sinh hoạt" desc="5 chế độ sinh hoạt gia đình (sáng/học/chơi/yên tĩnh/ngủ) + lịch + override nhanh." />}
             />
-            <Route
-              path="nhiem-vu"
-              element={<PageStub title="Nhiệm vụ & sao" desc="Phụ huynh giao nhiệm vụ, Bi nhắc bé, bé nhận sao và đổi thưởng." />}
-            />
+            <Route path="nhiem-vu" element={<NhiemVuPage />} />
             <Route
               path="kham-pha"
               element={<PageStub kid title="Khám phá" desc="Nhạc, truyện, video, radio, trò chơi và tri thức an toàn cho bé." />}
