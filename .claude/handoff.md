@@ -38,6 +38,9 @@
   Baloo 2 + Be Vietnam Pro, một hệ token hai mood, dark mode 4 tầng surface, breakpoint xs360→3xl2560,
   lucide-react + 9 PNG mascot. Preview: https://claude.ai/code/artifact/369a667b-baa3-4df1-bbe4-9a41cd49f9c5
   `docs/DESIGN_SYSTEM.md` đã viết lại thành v2. Docs commit `0003a4e` (main).
+  ⏸️ DỪNG PHIÊN 2026-07-05 sau nền móng Phase 2: mọi thay đổi frontend/ đã commit. Theo yêu cầu user,
+  `reference-mockups/` + `ASSET/` đã thêm vào .gitignore (tài liệu đối chiếu local, sẽ archive vào nhánh
+  riêng rồi xóa khi Phase 2 xong) — hết cảnh báo giả của hook handoff-reminder khi dừng phiên.
   **Phase 2 ĐANG CHẠY — nhánh `009-parent-app-rebuild`**:
   - WIP claymorphism cũ đã lưu vào nhánh `archive/learning-redesign-wip-2026-07-05` (commit 0ec9c17,
     khôi phục được); main sạch. ASSET/ + reference-mockups/ giữ untracked làm tài liệu.
