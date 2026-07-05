@@ -116,11 +116,18 @@
     12 test cũ trỏ file FE mới + nhóm test 107. **743/743 PASS**, build PASS.
     Lưu ý: test "stress: safety filter" flaky theo API LLM thật (ngưỡng ≤1 block/20 câu) —
     fail 1 lần rồi tự xanh khi chạy lại, không liên quan code.
-  - NEXT (theo plan §8): Slice B — upload đề file PDF/DOCX/ảnh OCR (pypdf/python-docx/Gemini
-    vision, CẦN pip install pypdf python-docx vào .venv — hỏi user trước khi cài theo Machine
-    Setup Policy), bảng exam_uploads, PUT sửa đề, upload câu hỏi theo chủ đề, quyền
-    child_can_upload_exam; FE nối nút "Tải file (sắp có)". Sau đó D1 quota → D2 VietQR →
-    C social (WS) → E admin queue → F US11-14.
+  - **SLICE B (upload đề file) XONG — commit `cd9a88e`**: exam_upload_router mới (upload
+    PDF/DOCX/TXT/ảnh ≤10MB + sniff, pypdf/python-docx/Gemini-vision OCR, file gốc
+    runtime/uploads/ gitignored, GET file family-scoped, GET+PUT sửa đề, POST questions/upload),
+    cờ child_can_upload_exam (công tắc thứ 8 ở GiaDinh), /exams/custom gắn upload_id,
+    pypdf+python-docx đã cài vào .venv (duyệt sẵn Phase 0). FE: input file thật + chip
+    'Xem lại' file gốc + chế độ Sửa đề + panel thêm câu theo chủ đề ở Luyện theo bài.
+    Test nhóm 108 (4 test). **747/747 PASS**, build PASS.
+    ⚠ Chưa verify OCR Gemini với ảnh/PDF-scan THẬT (cần key + file thật — user thử tay).
+  - NEXT (theo plan §8): Slice D1 — quota Free + usage_counters + check_quota trả 402
+    (gate: tạo đề custom, AI parse text/file, upload file, thêm hồ sơ con) → D2 VietQR
+    (bảng plans/family_subscriptions/payment_orders, adapter, admin confirm/grant, FE
+    /tai-khoan) → C social WS → E admin queue AdminApp → F US11-14.
     Sửa backend xong PHẢI chạy .venv/bin/python tests/run_tests.py (python3 hệ thống thiếu deps).
     (3) Theo dõi học tập (per-child cần BE mới → stub phần thiếu); (4) các màn còn lại; (5) teardown
     file cũ (App.jsx/pages/components cũ không còn import) kèm danh sách file; các màn độc lập có thể
