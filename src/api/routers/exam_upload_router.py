@@ -175,6 +175,11 @@ async def upload_exam_file(
     if magic and not data.startswith(magic):
         raise HTTPException(status_code=422, detail="Nội dung file không khớp định dạng khai báo")
 
+    # Quota gói (Phase 3 cụm D): dung lượng lưu file gốc + lượt AI tách/tháng.
+    from src.api.routers.billing_router import bump_usage, check_quota
+    check_quota(family_id, "upload_storage", extra=len(data) / (1024 * 1024))
+    check_quota(family_id, "ai_parse")
+
     upload_id = uuid4().hex
     folder = _UPLOAD_ROOT / family_id
     folder.mkdir(parents=True, exist_ok=True)
@@ -189,6 +194,7 @@ async def upload_exam_file(
         status = "failed"
     else:
         raw_qs = await run_in_threadpool(_llm_parse_exam, text)
+        bump_usage(family_id, "ai_parse")
         questions = clean_parsed_questions(raw_qs)
         status = "parsed"
         if not questions:
@@ -423,7 +429,10 @@ async def upload_questions(body: QuestionsUploadIn, current_user: dict = Depends
     """Đổ câu hỏi theo chủ đề vào NGÂN HÀNG CÂU của gia đình (không cần tạo đề) —
     dùng cho Luyện theo bài / Sổ lỗi / Mastery."""
     family_id = _require_upload_permission(current_user)
+    from src.api.routers.billing_router import bump_usage, check_quota
+    check_quota(family_id, "ai_parse")
     raw_qs = await run_in_threadpool(_llm_parse_exam, body.text)
+    bump_usage(family_id, "ai_parse")
     questions = clean_parsed_questions(raw_qs)
     if not questions:
         raise HTTPException(status_code=422, detail="Bi chưa tách được câu hợp lệ nào từ nội dung")

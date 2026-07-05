@@ -716,6 +716,10 @@ async def create_child_profile(
 ):
     family_id = ensure_family_exists(_require_family(_current_user))
     values = _normalize_child_payload(payload.dict())
+    # Quota gói (Phase 3 cụm D): số hồ sơ trẻ theo gói — vượt → 402.
+    # Đặt SAU validate payload để dữ liệu sai vẫn trả 422 như contract cũ.
+    from src.api.routers.billing_router import check_quota
+    check_quota(family_id, "child_profiles")
     child_id = uuid4().hex
     now = _now_iso()
     with get_db_connection() as conn:

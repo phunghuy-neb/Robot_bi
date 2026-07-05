@@ -785,9 +785,13 @@ def clean_parsed_questions(raw_qs: list) -> list:
 @router.post("/api/learning/exams/parse-text")
 async def parse_exam_text(body: ParseExamIn, current_user: dict = Depends(get_current_user)):
     """Tách đề từ văn bản (dán/upload) → list câu hỏi đã lọc an toàn, để phụ huynh xem lại trước khi lưu."""
-    _require_family(current_user)
+    family_id = _require_family(current_user)
     if not (body.text or "").strip():
         raise HTTPException(status_code=400, detail="Chua co noi dung de tach")
+    # Quota gói (Phase 3 cụm D): mỗi lượt AI tách tính vào hạn mức tháng.
+    from src.api.routers.billing_router import bump_usage, check_quota
+    check_quota(family_id, "ai_parse")
     raw_qs = await run_in_threadpool(_llm_parse_exam, body.text)
+    bump_usage(family_id, "ai_parse")
     out = clean_parsed_questions(raw_qs)
     return {"questions": out, "count": len(out)}

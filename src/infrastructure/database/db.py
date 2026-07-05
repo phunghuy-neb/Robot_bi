@@ -1703,6 +1703,79 @@ def init_db() -> None:
                 )
                 '''
             )
+            # ── Quota + gói trả phí (Phase 3 — PLAN_BACKEND_PHASE3 cụm D, user chốt giá) ──
+            conn.execute(
+                '''
+                CREATE TABLE IF NOT EXISTS plans (
+                    plan_id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    price_vnd INTEGER NOT NULL DEFAULT 0,
+                    duration_days INTEGER NOT NULL DEFAULT 30,
+                    limits_json TEXT NOT NULL DEFAULT '{}',
+                    sort_order INTEGER NOT NULL DEFAULT 0,
+                    is_active INTEGER NOT NULL DEFAULT 1
+                )
+                '''
+            )
+            # Seed 3 gói đã duyệt (INSERT OR IGNORE — admin chỉnh trong DB không bị ghi đè).
+            # limits: -1 = không giới hạn.
+            for _pid, _name, _price, _days, _limits, _ord in (
+                ("free", "Miễn phí", 0, 0,
+                 '{"custom_papers_max": 10, "ai_parse_per_month": 20, '
+                 '"upload_storage_mb": 50, "child_profiles_max": 2}', 0),
+                ("gia_dinh", "Gia đình", 49000, 30,
+                 '{"custom_papers_max": 100, "ai_parse_per_month": 200, '
+                 '"upload_storage_mb": 500, "child_profiles_max": 5}', 1),
+                ("khong_gioi_han", "Không giới hạn", 99000, 30,
+                 '{"custom_papers_max": -1, "ai_parse_per_month": 1000, '
+                 '"upload_storage_mb": 2048, "child_profiles_max": -1}', 2),
+            ):
+                conn.execute(
+                    """INSERT OR IGNORE INTO plans
+                       (plan_id, name, price_vnd, duration_days, limits_json, sort_order, is_active)
+                       VALUES (?, ?, ?, ?, ?, ?, 1)""",
+                    (_pid, _name, _price, _days, _limits, _ord),
+                )
+            conn.execute(
+                '''
+                CREATE TABLE IF NOT EXISTS family_subscriptions (
+                    family_id TEXT PRIMARY KEY,
+                    plan_id TEXT NOT NULL REFERENCES plans(plan_id),
+                    status TEXT NOT NULL DEFAULT 'active',
+                    started_at TEXT NOT NULL,
+                    expires_at TEXT,
+                    activated_by TEXT NOT NULL DEFAULT 'auto'
+                )
+                '''
+            )
+            conn.execute(
+                '''
+                CREATE TABLE IF NOT EXISTS usage_counters (
+                    family_id TEXT NOT NULL,
+                    month TEXT NOT NULL,
+                    kind TEXT NOT NULL,
+                    count INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY (family_id, month, kind)
+                )
+                '''
+            )
+            conn.execute(
+                '''
+                CREATE TABLE IF NOT EXISTS payment_orders (
+                    order_id TEXT PRIMARY KEY,
+                    family_id TEXT NOT NULL,
+                    plan_id TEXT NOT NULL,
+                    amount_vnd INTEGER NOT NULL,
+                    method TEXT NOT NULL DEFAULT 'vietqr',
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    ref_code TEXT NOT NULL UNIQUE,
+                    created_at TEXT NOT NULL,
+                    paid_at TEXT,
+                    confirmed_by TEXT,
+                    raw_callback_json TEXT NOT NULL DEFAULT ''
+                )
+                '''
+            )
             # ── Per-child learning data (Phase 3 — PLAN_BACKEND_PHASE3 cụm A) ──
             # child_id = '' nghĩa là dữ liệu cũ/chưa gắn bé (đọc ở chế độ "cả nhà").
             for _tbl in ("exam_sessions", "game_scores"):

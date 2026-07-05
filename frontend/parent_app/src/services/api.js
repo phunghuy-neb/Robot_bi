@@ -150,6 +150,15 @@ export async function apiFetch(path, opts = {}) {
       await logout();
       return null;
     }
+    if (r.status === 402) {
+      // Quota gói (Phase 3 cụm D): bắn sự kiện để AppShell hiện toast + gợi ý nâng cấp.
+      // Vẫn trả null như mọi lỗi khác — không đổi contract của apiFetch.
+      try {
+        const body = await r.json();
+        window.dispatchEvent(new CustomEvent('bi:quota', { detail: body?.detail || null }));
+      } catch (_) { /* body không phải JSON — bỏ qua */ }
+      return null;
+    }
     if (!r.ok) throw new Error(r.status);
     return await r.json();
   } catch (_) {
@@ -1070,5 +1079,42 @@ export async function uploadQuestionsText({ subject, topic = '', text }) {
   return apiFetch('/api/learning/questions/upload', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ subject, topic, text }),
+  });
+}
+
+// —— Quota + gói trả phí (Phase 3 cụm D) ——
+export async function getBillingPlans() {
+  return apiFetch('/api/billing/plans');
+}
+
+export async function getBillingPlan() {
+  return apiFetch('/api/billing/plan');
+}
+
+export async function createBillingOrder(planId, method = 'vietqr') {
+  return apiFetch('/api/billing/orders', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ plan_id: planId, method }),
+  });
+}
+
+export async function getBillingOrder(orderId) {
+  return apiFetch(`/api/billing/orders/${orderId}`);
+}
+
+// Admin: đối chiếu sao kê + xác nhận/hủy đơn + mở khóa tay
+export async function adminBillingOrders(status = 'pending') {
+  return apiFetch(`/api/admin/billing/orders?status=${encodeURIComponent(status)}`);
+}
+export async function adminConfirmOrder(orderId) {
+  return apiFetch(`/api/admin/billing/orders/${orderId}/confirm`, { method: 'POST' });
+}
+export async function adminCancelOrder(orderId) {
+  return apiFetch(`/api/admin/billing/orders/${orderId}/cancel`, { method: 'POST' });
+}
+export async function adminGrantPlan(familyId, planId, days = 0) {
+  return apiFetch(`/api/admin/billing/families/${encodeURIComponent(familyId)}/grant`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ plan_id: planId, days }),
   });
 }
