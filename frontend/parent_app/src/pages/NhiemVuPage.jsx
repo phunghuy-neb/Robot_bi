@@ -51,7 +51,7 @@ function Card({ title, onRefresh, children }) {
             type="button"
             onClick={onRefresh}
             aria-label="Tải lại"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2"
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-surface-2"
           >
             <RefreshCw size={16} />
           </button>
@@ -294,12 +294,9 @@ export default function NhiemVuPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header>
-        <h1 className="font-display text-3xl font-bold">Nhiệm vụ &amp; sao</h1>
-        <p className="mt-1 text-sm text-muted">
-          Giao việc nhỏ mỗi ngày — bé hoàn thành là có sao thưởng từ Bi.
-        </p>
-      </header>
+      <p className="text-sm text-muted">
+        Giao việc nhỏ mỗi ngày — bé hoàn thành là có sao thưởng từ Bi.
+      </p>
 
       {/* Header tổng */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
