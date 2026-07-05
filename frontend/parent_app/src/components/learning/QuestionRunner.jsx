@@ -59,7 +59,9 @@ export default function QuestionRunner({ subject, subjectLabel, topic, providedQ
         <button className="btn-back" onClick={onExit}>← {subjectLabel || 'Môn'}</button>
         <div className="page-title">📝 Luyện theo bài</div>
       </div>
-      <div className="page-body learn-quiz">
+      <div className="page-body">
+        <div className="quiz-layout">
+          <div className="quiz-main">
         {step === 'config' && (
           <div className="card">
             <div className="form-label">Số câu luyện</div>
@@ -73,23 +75,30 @@ export default function QuestionRunner({ subject, subjectLabel, topic, providedQ
         )}
         {step === 'loading' && <SectionState state="loading" loadingText="Đang tải câu hỏi..." />}
         {step === 'playing' && q && (
-          <div className="card">
-            <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 8 }}>Câu {idx + 1}/{questions.length} · Đúng {score}</div>
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginBottom: 12 }}>
-              <div style={{ fontWeight: 700, fontSize: 16, flex: 1 }}>{q.emoji ? `${q.emoji} ` : ''}{q.question}</div>
-              <button className="btn-sm secondary" title="Bi đọc đề" style={{ minWidth: 44 }} onClick={() => speak(q.question)}>🔊</button>
+          <div className="exam-qcard">
+            {/* Inline progress for mobile/tablet */}
+            <div className="quiz-inline-progress">
+              <div className="quiz-inline-label">Câu {idx + 1}/{questions.length} · Đúng {score}</div>
+              <div className="quiz-inline-bar">
+                <div className="quiz-inline-bar-fill" style={{ width: `${((idx) / questions.length) * 100}%` }} />
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 16 }}>
+              <div className="exam-qtext" style={{ flex: 1 }}>{q.emoji ? `${q.emoji} ` : ''}{q.question}</div>
+              <button className="btn-sm secondary" title="Bi đọc đề" style={{ minWidth: 44, height: 44 }} onClick={() => speak(q.question)}>🔊</button>
             </div>
             {q.question_vi && q.question_vi !== q.question && (
-              <div style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 12 }}>{q.question_vi}</div>
+              <div className="exam-qsub" style={{ marginBottom: 16 }}>{q.question_vi}</div>
             )}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="exam-opts">
               {(q.options || []).map(opt => (
                 <button
                   key={opt}
-                  className={`game-option${feedback && opt === feedback.correct_answer ? ' selected' : ''}`}
+                  className={`exam-opt${feedback && opt === feedback.correct_answer ? ' chosen' : ''}`}
                   disabled={busy || !!feedback}
                   onClick={() => submit(opt)}
-                  style={feedback && opt === answer && !feedback.correct ? { borderColor: '#dc2626' } : undefined}
+                  style={feedback && opt === answer && !feedback.correct ? { borderColor: '#ef4444', background: '#fef2f2' } : undefined}
                 >
                   {opt}
                 </button>
@@ -113,15 +122,33 @@ export default function QuestionRunner({ subject, subjectLabel, topic, providedQ
           </div>
         )}
         {step === 'done' && (
-          <div className="card" style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 48 }}>{score === questions.length ? '🏆' : score >= questions.length * 0.6 ? '🎉' : '💪'}</div>
-            <div style={{ fontSize: 24, fontWeight: 800, margin: '8px 0' }}>{score}/{questions.length} câu đúng</div>
+          <div className="learn-result-hero">
+            <div className="learn-result-emoji">{score === questions.length ? '🏆' : score >= questions.length * 0.6 ? '🎉' : '💪'}</div>
+            <div className="learn-result-score">{score}/{questions.length} câu đúng</div>
+            <div className="learn-result-badge pass" style={{ margin: '16px 0' }}>Hoàn thành xuất sắc!</div>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 12 }}>
-              <button className="btn-sm primary" onClick={() => { setIdx(0); setScore(0); setAnswer(''); setFeedback(null); setStep(hasProvided ? 'playing' : 'config'); }}>Làm lại</button>
-              <button className="btn-sm secondary" onClick={onExit}>Xong</button>
+              <button className="btn-sm primary" onClick={() => { setIdx(0); setScore(0); setAnswer(''); setFeedback(null); setStep(hasProvided ? 'playing' : 'config'); }}>🔄 Làm lại</button>
+              <button className="btn-sm secondary" onClick={onExit}>✓ Xong</button>
             </div>
           </div>
         )}
+          </div>
+          
+          {/* Side panel for desktop */}
+          {step === 'playing' && (
+            <div className="quiz-sidebar">
+              <div className="quiz-sidebar-card">
+                <h4>🤖 Bi nói</h4>
+                <div className="quiz-bi-msg">
+                  <span className="bi-emoji">🤖</span>
+                  {feedback ? (
+                    feedback.correct ? 'Con làm tốt lắm! Thừa thắng xông lên nhé! 🌟' : 'Không sao cả, sai thì mình học lại là sẽ nhớ lâu hơn! 💪'
+                  ) : 'Đọc kỹ đề rồi hẵng chọn đáp án con nhé! 🧐'}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

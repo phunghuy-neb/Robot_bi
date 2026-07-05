@@ -17,7 +17,7 @@ export default function MasteryByTopic({ topics, loading }) {
       {loading ? (
         <SectionState state="loading" loadingText="Đang tính mức thành thạo..." />
       ) : !topics || topics.length === 0 ? (
-        <SectionState state="empty" emptyText="Làm vài đề để xem mức thành thạo từng chủ đề." emptyIcon="📊" />
+        <SectionState state="empty" emptyText="Làm vài đề để Bi biết con giỏi chủ đề nào nhé! 📊" emptyIcon="📊" />
       ) : (
         topics.map(t => {
           const band = masteryBand(t.accuracy);

@@ -9,6 +9,8 @@ import SubjectGrid from '../components/learning/SubjectGrid.jsx';
 import SubjectDetail from '../components/learning/SubjectDetail.jsx';
 import QuestionRunner from '../components/learning/QuestionRunner.jsx';
 import ErrorBook from '../components/learning/ErrorBook.jsx';
+import QuizSidePanel from '../components/learning/QuizSidePanel.jsx';
+import BiTip from '../components/learning/BiTip.jsx';
 
 // TOEIC S&W task type -> Vietnamese label (drives the free-text prompt header).
 const SW_TASK_LABELS = {
@@ -790,70 +792,93 @@ export default function LearningHubPage() {
 
     if (examView === 'list' && selectedTrack) {
       return (
-        <div style={{ padding: '16px', maxWidth: 640, margin: '0 auto' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-            <button className="btn-sm secondary" style={{ minWidth: 44, minHeight: 44 }}
-              onClick={() => (examFromSubject ? setHubView('subjectMenu') : setExamView('tracks'))}>←</button>
-            <div style={{ fontWeight: 800, fontSize: 19 }}>{selectedTrack.label}</div>
-          </div>
-          {/* US3: cấu hình thời gian trước khi làm đề */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 16 }}>
-            <span style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 600 }}>⏱ Thời gian:</span>
-            {[[null, 'Theo đề'], [0, 'Không giờ'], [15, '15′'], [30, '30′'], [45, '45′'], [60, '60′']].map(([val, label]) => (
-              <button key={String(val)} onClick={() => setExamTimerMin(val)}
-                className={`pill-tab${examTimerMin === val ? ' active' : ''}`}>
-                {label}
-              </button>
-            ))}
-          </div>
-          {examLoading ? (
-            <div style={{ textAlign: 'center', padding: 40 }}><div className="spinner" /></div>
-          ) : examList.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-secondary)' }}>
-              Chưa có đề thi cho mục này. Nội dung sẽ được bổ sung dần.
+        <div className="exam-list-layout">
+          <div className="exam-list-main">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+              <button className="btn-sm secondary" style={{ minWidth: 44, minHeight: 44 }}
+                onClick={() => (examFromSubject ? setHubView('subjectMenu') : setExamView('tracks'))}>←</button>
+              <div style={{ fontWeight: 800, fontSize: 19 }}>{selectedTrack.label}</div>
             </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {examList.map(ex => {
-                const own = ex.source === 'custom' && ex.family_id;
-                return (
-                  <div key={ex.paper_id} style={{ display: 'flex', alignItems: 'stretch', gap: 8 }}>
-                    <button className="exam-row" onClick={() => startExam(ex)}>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: 800 }}>
-                          {ex.title}{own && <span style={{ fontSize: 11, color: 'var(--primary-dark)' }}> · đề của tôi</span>}
+            {/* US3: cấu hình thời gian trước khi làm đề */}
+            <div className="learn-timer-bar">
+              <span className="learn-timer-label">⏱ Thời gian:</span>
+              {[[null, 'Theo đề'], [0, 'Không giờ'], [15, '15′'], [30, '30′'], [45, '45′'], [60, '60′']].map(([val, label]) => (
+                <button key={String(val)} onClick={() => setExamTimerMin(val)}
+                  className={`learn-timer-chip${examTimerMin === val ? ' active' : ''}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {examLoading ? (
+              <div style={{ textAlign: 'center', padding: 40 }}><div className="spinner" /></div>
+            ) : examList.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-secondary)' }}>
+                Chưa có đề thi cho mục này. Nội dung sẽ được bổ sung dần.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {examList.map(ex => {
+                  const own = ex.source === 'custom' && ex.family_id;
+                  const passed = ex.best_percent != null && ex.best_percent >= ex.pass_percent;
+                  return (
+                    <div key={ex.paper_id} style={{ display: 'flex', alignItems: 'stretch', gap: 8 }}>
+                      <button className="exam-card-row" onClick={() => startExam(ex)}>
+                        <div className="exam-card-body">
+                          <div className="exam-card-title">
+                            {ex.title}{own && <span style={{ fontSize: 11, color: 'var(--primary-dark)', marginLeft: 6 }}>· đề của tôi</span>}
+                          </div>
+                          <div className="exam-card-meta">
+                            <span className="exam-card-meta-item">📝 {ex.total_questions} câu</span>
+                            <span className="exam-card-meta-item">⏱ {ex.duration_minutes} phút</span>
+                            <span className="exam-card-meta-item">🎯 ≥{ex.pass_percent}%</span>
+                            {ex.attempts > 0 && <span className="exam-card-meta-item">· làm {ex.attempts} lần</span>}
+                          </div>
                         </div>
-                        <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 2 }}>
-                          {ex.total_questions} câu · {ex.duration_minutes} phút · đạt ≥{ex.pass_percent}%
-                          {ex.attempts > 0 && ` · đã làm ${ex.attempts} lần`}
-                        </div>
-                      </div>
-                      {ex.best_percent != null && (
-                        <div style={{
-                          fontWeight: 800, fontSize: 15,
-                          color: ex.best_percent >= ex.pass_percent ? '#15803D' : '#DC2626',
-                        }}>{ex.best_percent}%</div>
+                        {ex.best_percent != null && (
+                          <div className={`exam-card-score ${passed ? 'pass' : 'fail'}`}>
+                            {ex.best_percent}%
+                          </div>
+                        )}
+                        <div className="exam-card-cta">▶</div>
+                      </button>
+                      {own && (
+                        <button title="Xóa đề của tôi"
+                          onClick={async () => {
+                            if (!window.confirm(`Xóa đề "${ex.title}"?`)) return;
+                            const r = await deleteExam(ex.paper_id);
+                            if (r) { showToast('Đã xóa đề'); openTrack(selectedTrack); }
+                            else showToast('Xóa thất bại');
+                          }}
+                          style={{
+                            width: 52, borderRadius: 'var(--radius-md)', border: '2.5px solid #FCA5A5',
+                            background: '#FEF2F2', color: '#DC2626', cursor: 'pointer', fontSize: 18,
+                          }}>🗑️</button>
                       )}
-                      <span style={{ fontSize: 18, color: 'var(--muted)' }}>▶</span>
-                    </button>
-                    {own && (
-                      <button title="Xóa đề của tôi"
-                        onClick={async () => {
-                          if (!window.confirm(`Xóa đề "${ex.title}"?`)) return;
-                          const r = await deleteExam(ex.paper_id);
-                          if (r) { showToast('Đã xóa đề'); openTrack(selectedTrack); }
-                          else showToast('Xóa thất bại');
-                        }}
-                        style={{
-                          width: 48, borderRadius: 'var(--radius-md)', border: '2.5px solid #FCA5A5',
-                          background: '#FEF2F2', color: '#DC2626', cursor: 'pointer', fontSize: 16,
-                        }}>🗑️</button>
-                    )}
-                  </div>
-                );
-              })}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          <aside className="exam-list-aside">
+            <BiTip />
+            <div className="learn-tips-card">
+              <h4>🎯 Mục tiêu hôm nay</h4>
+              <ul className="learn-tips-list">
+                <li>Hoàn thành ít nhất 1 đề</li>
+                <li>Cố gắng đạt điểm tối đa</li>
+                <li>Ôn lại câu sai sau khi làm xong</li>
+              </ul>
             </div>
-          )}
+            <div className="learn-tips-card">
+              <h4>💡 Mẹo làm bài</h4>
+              <ul className="learn-tips-list">
+                <li>Chọn nơi yên tĩnh để tập trung</li>
+                <li>Không hiểu thì đoán thay vì bỏ trống</li>
+                <li>Kiểm tra lại trước khi hết giờ</li>
+              </ul>
+            </div>
+          </aside>
         </div>
       );
     }
@@ -904,35 +929,37 @@ export default function LearningHubPage() {
     const pct = Math.round((result.score / result.total) * 100);
     const stars = result.score >= 5 ? 3 : result.score >= 4 ? 2 : result.score >= 3 ? 1 : 0;
     return (
-      <div style={{ padding: '24px 16px', maxWidth: 560, margin: '0 auto', textAlign: 'center' }}>
-        <div style={{ fontSize: 72, marginBottom: 8 }}>
-          {stars === 3 ? '🏆' : stars === 2 ? '🥈' : stars === 1 ? '🥉' : '😅'}
-        </div>
-        <div style={{ fontSize: 28, fontWeight: 700, marginBottom: 4 }}>
-          {result.score}/{result.total} câu đúng
-        </div>
-        <div style={{ fontSize: 18, color: 'var(--muted)', marginBottom: 16 }}>
-          {'⭐'.repeat(stars)}{'☆'.repeat(3 - stars)}
-        </div>
-        {result.completed && (
-          <div style={{ background: '#e8f5e9', border: '1px solid #4caf50', borderRadius: 12, padding: '12px 16px', marginBottom: 16, color: '#2e7d32', fontWeight: 600 }}>
-            ✅ Hoàn thành bài học! +{result.xp_earned} XP
+      <div className="learn-result-wrap">
+        <div className="learn-result-hero">
+          <div className="learn-result-emoji">
+            {stars === 3 ? '🏆' : stars === 2 ? '🥈' : stars === 1 ? '🥉' : '😅'}
           </div>
-        )}
-        <div style={{ background: 'var(--card)', borderRadius: 12, padding: 16, marginBottom: 20 }}>
-          <div style={{ fontSize: 14, color: 'var(--muted)', marginBottom: 4 }}>Chuỗi ngày học</div>
-          <div style={{ fontSize: 24, fontWeight: 700 }}>🔥 {streak.current} ngày</div>
-          <div style={{ fontSize: 13, color: 'var(--muted)' }}>Tổng {streak.total_xp} XP</div>
-        </div>
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-          <button className="btn-sm secondary" style={{ flex: 1, minHeight: 48 }}
-            onClick={() => openLesson(selectedLesson)}>
-            🔄 Làm lại
-          </button>
-          <button className="btn-sm primary" style={{ flex: 1, minHeight: 48 }}
-            onClick={() => setView('lessons')}>
-            📋 Các bài khác
-          </button>
+          <div className="learn-result-score">
+            {result.score}/{result.total} câu đúng
+          </div>
+          <div style={{ fontSize: 18, color: 'var(--muted)', marginBottom: 16 }}>
+            {'⭐'.repeat(stars)}{'☆'.repeat(3 - stars)}
+          </div>
+          {result.completed && (
+            <div className="learn-result-badge pass" style={{ display: 'inline-block', marginBottom: 16 }}>
+              ✅ Hoàn thành bài học! +{result.xp_earned} XP
+            </div>
+          )}
+          <div style={{ background: 'var(--bg)', borderRadius: 12, padding: 16, marginBottom: 20 }}>
+            <div style={{ fontSize: 14, color: 'var(--muted)', marginBottom: 4 }}>Chuỗi ngày học</div>
+            <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--text)' }}>🔥 {streak.current} ngày</div>
+            <div style={{ fontSize: 13, color: 'var(--muted)' }}>Tổng {streak.total_xp} XP</div>
+          </div>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+            <button className="btn-sm secondary" style={{ flex: 1, minHeight: 48 }}
+              onClick={() => openLesson(selectedLesson)}>
+              🔄 Làm lại
+            </button>
+            <button className="btn-sm primary" style={{ flex: 1, minHeight: 48 }}
+              onClick={() => setView('lessons')}>
+              📋 Các bài khác
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -943,61 +970,68 @@ export default function LearningHubPage() {
     const total = lessonData.items.length;
     const pct = Math.round(((qIndex) / total) * 100);
     return (
-      <div style={{ padding: '16px', maxWidth: 560, margin: '0 auto' }}>
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-          <button className="btn-sm secondary" style={{ minWidth: 40 }}
-            onClick={() => setView('lessons')}>←</button>
-          <div style={{ flex: 1, background: '#e0e0e0', borderRadius: 99, height: 10 }}>
-            <div style={{ width: `${pct}%`, background: 'var(--primary)', height: 10, borderRadius: 99, transition: 'width 0.3s' }} />
+      <div className="quiz-layout">
+        <div className="quiz-main">
+          {/* Header */}
+          <div className="quiz-inline-progress">
+            <button className="btn-sm secondary" style={{ minWidth: 44, height: 44, padding: 0 }}
+              onClick={() => setView('lessons')}>←</button>
+            <div className="quiz-inline-bar">
+              <div className="quiz-inline-bar-fill" style={{ width: `${pct}%` }} />
+            </div>
+            <span className="quiz-inline-label">{qIndex + 1}/{total}</span>
           </div>
-          <span style={{ fontSize: 13, color: 'var(--muted)', minWidth: 40, textAlign: 'right' }}>
-            {qIndex + 1}/{total}
-          </span>
-        </div>
 
-        {/* Question */}
-        <div style={{
-          textAlign: 'center', padding: '24px 16px', marginBottom: 20,
-          background: feedback === 'correct' ? '#e8f5e9' : feedback === 'wrong' ? '#ffebee' : 'var(--card)',
-          borderRadius: 16, transition: 'background 0.3s',
-          border: `2px solid ${feedback === 'correct' ? '#4caf50' : feedback === 'wrong' ? '#f44336' : 'transparent'}`,
-        }}>
-          <div style={{ fontSize: 72, marginBottom: 8 }}>{item.emoji}</div>
-          <div style={{ fontSize: 32, fontWeight: 700, marginBottom: 6 }}>{item.question}</div>
-          <div style={{ fontSize: 16, color: 'var(--muted)' }}>{item.question_vi}</div>
-          {feedback === 'correct' && <div style={{ marginTop: 8, fontSize: 20, color: '#4caf50', fontWeight: 700 }}>✓ Đúng rồi! 🎉</div>}
-          {feedback === 'wrong' && <div style={{ marginTop: 8, fontSize: 16, color: '#f44336' }}>✗ Sai — đáp án đúng: <b>{item.question}</b></div>}
-        </div>
-
-        {/* Options */}
-        {submitting ? (
-          <div style={{ textAlign: 'center', padding: 20 }}><div className="spinner" /></div>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            {shuffledOptions.map(option => (
-              <button
-                key={option}
-                onClick={() => handleAnswer(option)}
-                disabled={!!feedback}
-                style={{
-                  minHeight: 64, fontSize: 18, fontWeight: 600, borderRadius: 12,
-                  border: '2px solid var(--border, #e0e0e0)',
-                  background: feedback && option.toLowerCase() === item.question.toLowerCase()
-                    ? '#e8f5e9'
-                    : feedback ? '#fafafa' : 'var(--card)',
-                  color: feedback && option.toLowerCase() === item.question.toLowerCase()
-                    ? '#2e7d32' : 'var(--text)',
-                  cursor: feedback ? 'default' : 'pointer',
-                  opacity: feedback && option.toLowerCase() !== item.question.toLowerCase() ? 0.5 : 1,
-                  transition: 'all 0.2s',
-                }}
-              >
-                {option}
-              </button>
-            ))}
+          {/* Question */}
+          <div className="exam-qcard" style={{
+            background: feedback === 'correct' ? '#e8f5e9' : feedback === 'wrong' ? '#ffebee' : 'var(--card)',
+            borderColor: feedback === 'correct' ? '#4caf50' : feedback === 'wrong' ? '#f44336' : 'var(--primary)',
+            textAlign: 'center'
+          }}>
+            <div style={{ fontSize: 72, marginBottom: 8 }}>{item.emoji}</div>
+            <div style={{ fontSize: 32, fontWeight: 800, marginBottom: 6 }}>{item.question}</div>
+            <div style={{ fontSize: 16, color: 'var(--text-secondary)' }}>{item.question_vi}</div>
+            {feedback === 'correct' && <div style={{ marginTop: 12, fontSize: 20, color: '#166534', fontWeight: 800 }}>✓ Đúng rồi! 🎉</div>}
+            {feedback === 'wrong' && <div style={{ marginTop: 12, fontSize: 16, color: '#991B1B' }}>✗ Sai — đáp án đúng: <b>{item.question}</b></div>}
           </div>
-        )}
+
+          {/* Options */}
+          {submitting ? (
+            <div style={{ textAlign: 'center', padding: 20 }}><div className="spinner" /></div>
+          ) : (
+            <div className="exam-opts" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              {shuffledOptions.map(option => (
+                <button
+                  key={option}
+                  className={`exam-opt${feedback && option.toLowerCase() === item.question.toLowerCase() ? ' chosen' : ''}`}
+                  onClick={() => handleAnswer(option)}
+                  disabled={!!feedback}
+                  style={{
+                    background: feedback && option.toLowerCase() === item.question.toLowerCase()
+                      ? '#DCFCE7'
+                      : feedback ? 'var(--bg)' : 'var(--card)',
+                    color: feedback && option.toLowerCase() === item.question.toLowerCase()
+                      ? '#166534' : 'var(--text)',
+                    cursor: feedback ? 'default' : 'pointer',
+                    opacity: feedback && option.toLowerCase() !== item.question.toLowerCase() ? 0.6 : 1,
+                    textAlign: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="quiz-sidebar">
+          <QuizSidePanel
+            title={selectedLesson?.title || 'Bài học'}
+            currentIndex={qIndex}
+            total={total}
+            answered={qIndex + (feedback ? 1 : 0)}
+          />
+        </div>
       </div>
     );
   }

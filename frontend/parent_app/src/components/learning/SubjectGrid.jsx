@@ -3,8 +3,18 @@ import { getLearningSubjects } from '../../services/api.js';
 import { CATEGORIES, OTHER_CATEGORY } from './constants.js';
 import SubjectCard from './SubjectCard.jsx';
 import SectionState from '../SectionState.jsx';
+import LearningHero from './LearningHero.jsx';
 
-// Lưới môn subject-first: nhóm theo danh mục + tìm kiếm. Full-width (.learn-browse).
+// CSS class cho icon nhóm (map theo tên nhóm).
+const CAT_ICON_CLS = {
+  'Ngôn ngữ': 'lang',
+  'Toán & KHTN': 'stem',
+  'Xã hội': 'social',
+  'Năng khiếu': 'art',
+  'Kỹ năng & khác': 'skill',
+};
+
+// Lưới môn subject-first: hero + search + nhóm theo danh mục. Full-width (.learn-browse).
 export default function SubjectGrid({ onPick }) {
   const [state, setState] = useState('loading');
   const [subjects, setSubjects] = useState([]);
@@ -35,22 +45,33 @@ export default function SubjectGrid({ onPick }) {
 
   return (
     <div className="learn-browse">
-      <input
-        className="form-input learn-search"
-        placeholder="🔍 Tìm môn học..."
-        value={q}
-        onChange={e => setQ(e.target.value)}
-      />
+      <LearningHero />
+
+      <div className="learn-search-wrap">
+        <span className="learn-search-icon" aria-hidden="true">🔍</span>
+        <input
+          className="learn-search-input"
+          placeholder="Tìm môn học..."
+          value={q}
+          onChange={e => setQ(e.target.value)}
+          aria-label="Tìm kiếm môn học"
+        />
+      </div>
+
       {state === 'loading' && <SectionState state="loading" loadingText="Đang tải môn học..." />}
       {state === 'error' && <SectionState state="error" errorText="Không tải được danh sách môn." onRetry={load} />}
       {state === 'empty' && <SectionState state="empty" emptyText="Chưa có môn học nào." emptyIcon="📚" />}
       {state === 'data' && (
         groups.length === 0 ? (
-          <SectionState state="empty" emptyText="Không tìm thấy môn phù hợp." emptyIcon="🔍" />
+          <SectionState state="empty" emptyText="Bi chưa tìm thấy môn này. Thử từ khóa khác nhé! 🔍" emptyIcon="🔍" />
         ) : (
           groups.map(g => (
             <div key={g.name}>
-              <div className="subject-cat-title">{g.icon} {g.name}</div>
+              <div className="learn-cat-header">
+                <div className={`learn-cat-icon ${CAT_ICON_CLS[g.name] || 'other'}`}>{g.icon}</div>
+                <span className="learn-cat-name">{g.name}</span>
+                <span className="learn-cat-count">{g.items.length} môn</span>
+              </div>
               <div className="subject-grid">
                 {g.items.map(s => <SubjectCard key={s.subject} subject={s} onPick={onPick} />)}
               </div>
