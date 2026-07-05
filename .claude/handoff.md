@@ -61,15 +61,25 @@
     vẹn: camera <img> auth, mom-mic, joystick 150ms, stopSignal, placeholders trung thực), khung camera
     khóa max-h/max-w theo yêu cầu user (không phình card desktop); ui/Joystick.jsx; AppShell thêm
     ToastHost + stopCamera/stopMomMic khi đổi route.
-  - 🔄 Workflow ultracode `w46lpll9s` (run wf_e2f08e14-a10) đang chạy nền: 4 agent worktree build
-    4 trang độc lập NhatKyPage/KhamPhaPage/NhiemVuPage/CaiDatPage (user duyệt fan-out max 4 agent).
-    Khi xong: copy file từ worktree về, wire route App.jsx, npm run build, review + commit.
-  - NEXT (thứ tự dự kiến): (1) ~~Trang chủ~~ XONG; (1b) ~~Giám sát~~ XONG; (1c) tích hợp 4 trang từ
-    workflow; (2) tab Học tập (màn lớn nhất, mood kid);
+  - Workflow ultracode `wf_e2f08e14-a10` KẾT THÚC 2/4: NhatKyPage + NhiemVuPage xong, đã copy về repo,
+    wire route, build PASS, commit `cb5e54f` — nhưng CHƯA review sâu nội dung 2 file (agent tự viết,
+    cần soát: token đúng DS v2, endpoint đúng, a11y). KhamPhaPage + CaiDatPage FAIL (hết session limit
+    7:50pm 2026-07-05) — CHƯA có file, cần viết lại (spec chi tiết từng trang nằm trong script
+    workflow: ~/.claude-profiles/personal/projects/-home-huyphung-Robot-bi-frontend-parent-app/
+    c8574e99.../workflows/scripts/fe-rebuild-4pages-wf_e2f08e14-a10.js).
+  - ⛔ SESSION NÀY DỪNG VÌ HẾT TOKEN (limit reset 7:50pm). Báo cáo + prompt bàn giao cho tài khoản
+    khác đã gửi user trong chat.
+  - NEXT (thứ tự): (1) review 2 trang cb5e54f; (2) viết KhamPhaPage (mood kid: video/radio/game
+    word-quiz modal/tri thức) + CaiDatPage (sections hồ sơ trẻ/giờ ngủ/an toàn/WiFi, role-aware child
+    chỉ WiFi) — spec trong script workflow ở trên; (3) tab Học tập (màn lớn nhất, mood kid);
     (3) Theo dõi học tập (per-child cần BE mới → stub phần thiếu); (4) các màn còn lại; (5) teardown
     file cũ (App.jsx/pages/components cũ không còn import) kèm danh sách file; các màn độc lập có thể
     fan-out ultracode (max 4 agent, worktree) sau khi api layer ổn định. Backend Phase 3 làm sau FE
     hoặc song song theo lát. Chú ý deploy: server phải fallback deep-link về index.html (Phase 3).
+- **Q&A ONLY (2026-07-05)**: giải thích việc workflow đang chạy bằng Claude personal bị hết quota có thể
+  được tiếp tục bằng tài khoản khác ở mức "tiếp tục logic" nếu có journal/worktree/checkpoint, nhưng không
+  thể chuyển nóng một API call/subagent đang chạy giữa chừng; cần restart/resume có kiểm soát và tránh 2
+  account cùng ghi vào main workspace. Không sửa source code, không chạy test.
 - **Q&A ONLY (2026-07-04)**: giải thích mục đích của `design.md`/`docs/DESIGN_SYSTEM.md`: trong repo hiện không có file đúng tên `design.md`, chỉ có `docs/DESIGN_SYSTEM.md` là tài liệu quy chuẩn UI Parent App. Không sửa code, không chạy test.
 - **AUDIT ONLY (2026-07-05)**: kiểm tra đúng profile Claude personal `nebulike.hp` sau khi user xác nhận không phải tài khoản loop.
   Kết luận: session personal `c8574e99-cb64-4b03-bcd3-32528ec51d49` chuyển sang Fable 5 + effort `max`/`ultracode`
