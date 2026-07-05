@@ -31,6 +31,24 @@
 - Current local hardware profile: speaker + 2 microphones; no camera connected.
 - Historical `src_brain/` references are deprecated and must not be used.
 
+## Active Initiative — FE Rebuild + BE Alignment (approved 2026-07-05)
+
+User đã duyệt (2026-07-05, sau Phase 0 discovery 2 vòng hỏi) sáng kiến 4 phase; chi tiết quyết định
+nằm ở `docs/IDEA_BACKLOG.md` mục "Ý tưởng mới — User chốt 2026-07-05". Điểm chi phối rule:
+
+- Parent App **đập đi xây lại 100%** (AdminApp + Robot Display GIỮ NGUYÊN, AdminApp được thêm section mới).
+- Stack không đổi (React+Vite, FastAPI, SQLite). Backend chỉ bổ sung theo ý tưởng đã duyệt, không rebuild.
+- Dependency mới đã được duyệt: `react-router-dom` (FE mới — override điều cấm react-router của
+  constitution redesign cũ), `pypdf`, `python-docx` (đọc đề PDF/Word), OCR ảnh qua Gemini vision (trong stack).
+- Scope backend đã duyệt: upload đề/câu hỏi (file + OCR, lưu file gốc, nút sửa đề), per-child learning data,
+  quota + gói trả phí (VietQR + adapter cổng ZaloPay/VNPay/MoMo, admin mở khóa tay), kết bạn + chat +
+  chia sẻ đề giữa phụ huynh (con không có social), notify admin → promote đề vào kho global,
+  Learning Hub Lớp 2 (spec 007 US11-US14). Điều khoản freeze Learning contract trong
+  `docs/PLAN_BACKEND_V1.md` mục 6.7 được MỞ cho đúng các cụm này.
+- Trình tự bắt buộc: Phase 1 design system (research web, bảng token, **user duyệt trước**) →
+  Phase 2 FE rebuild → Phase 3 BE alignment. Không code FE/BE của sáng kiến trước khi design system được duyệt.
+- Protected Fixes, child safety, family isolation, SafetyFilter post-LLM pre-TTS vẫn bất khả xâm phạm.
+
 ## Source Of Truth Hierarchy
 
 1. `PROJECT.md`

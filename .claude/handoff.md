@@ -11,9 +11,132 @@
 > If a Spec Kit feature is active, the **Active spec** line below points to its folder —
 > reading this file then leads straight to `tasks.md` (the real progress tracker).
 
+- 🚧 **FE REBUILD + BE ALIGNMENT — PHASE 0 DISCOVERY XONG, CHỜ USER DUYỆT (2026-07-05, Fable 5)**: user ra directive
+  4 phase (Phase 0 đọc toàn bộ .md + hỏi làm rõ + đề xuất BE → Phase 1 design system → Phase 2 đập bỏ FE viết lại
+  → Phase 3 BE alignment, trong đó tab Học tập cả "luyện đề" lẫn "luyện bài" phải cho phụ huynh upload đề/bài).
+  Đã hoàn tất Phase 0: workflow `phase0-md-discovery` (run `wf_a0153ab2-403`, 14 agents, kết quả per-agent tại
+  `~/.claude-profiles/personal/projects/-home-huyphung-Robot-bi/c8574e99.../subagents/workflows/wf_a0153ab2-403/journal.jsonl`)
+  đọc toàn bộ corpus .md (MASTER_PLAN, PLAN_BACKEND_V1, SRS v1/v2, BACKLOG/STATUS_MAP, PERSONA/PRINCIPLES,
+  ARCHITECTURE/API_CONTRACT/SYSTEM_MAP, DESIGN_SYSTEM/constitution, spec 003-008, hardware, AI-train docs,
+  handoff tail) + khảo sát code upload hiện có (exam_router custom/parse-text/speaking-audio, auth roles).
+  Báo cáo Phase 0 (tóm tắt sản phẩm, mâu thuẫn .md, câu hỏi làm rõ theo 5 nhóm, đề xuất BE upload đề/bài)
+  đã gửi user trong chat session `c8574e99-cb64-4b03-bcd3-32528ec51d49`. **KHÔNG code cho tới khi user trả lời/duyệt.**
+  **User đã trả lời vòng 1 (2026-07-05)** — các quyết định lớn: đập lại toàn bộ Parent App (trừ AdminApp + Robot
+  Display), làm luôn Lớp 2 spec 007, per-child scoping đầy đủ, upload đề bằng PDF/DOCX/ảnh+OCR + lưu file gốc,
+  quota + gói trả phí (thanh toán tự động + admin mở tay), tính năng MỚI kết bạn + chia sẻ đề giữa gia đình +
+  notify admin để promote đề hay vào kho global, Lộ trình Duolingo cố định (phụ huynh không sửa), design system
+  đề xuất lại từ đầu sau khi research web, WIP uncommitted xử lý theo phương án (c) giữ ASSET/+reference-mockups/
+  làm tài liệu & bỏ code WIP (show diff trước). Đã ghi các ý tưởng mới vào `docs/IDEA_BACKLOG.md` mục
+  "Ý tưởng mới 2026-07-05". **User đã trả lời vòng 2 (2026-07-05) — PHASE 0 ĐÓNG, toàn bộ đã duyệt**:
+  sửa đề = có; thanh toán VietQR + cổng ZaloPay/VNPay/MoMo (adapter); social chỉ người lớn + màn chat riêng;
+  mọi gia đình cùng 1 server trung tâm; đề share = copy sang gia đình nhận; AdminApp được thêm section duyệt đề;
+  child picker khi làm bài trên tài khoản phụ huynh; dữ liệu cũ là dữ liệu mẫu (không cần migration);
+  pypdf/python-docx/Gemini-vision OCR duyệt; react-router-dom duyệt; phong cách PA1 "một design system 2 mood".
+  Docs đã cập nhật theo yêu cầu: IDEA_BACKLOG (quyết định vòng 2), DESIGN_SYSTEM.md (banner sẽ-bị-thay-thế),
+  PROJECT.md (section "Active Initiative — FE Rebuild + BE Alignment") + `python sync.py` đã chạy OK.
+  **Phase 1 ĐÃ TRÌNH (2026-07-05)**: research web (Duolingo brand/clay button, Khan Academy Wonder Blocks,
+  UX-for-kids, dark-mode token patterns, font tiếng Việt) → đề xuất Design System v2: brand "Tím Bi" #6D5FE8
+  (scale 50-900, dark dùng 400 #8B7CF2), neutrals ánh tím 4 tầng surface light/dark, 5 màu danh mục môn,
+  font Baloo 2 (display) + Be Vietnam Pro (body), spacing 4px, radius 8-24+pill, clay shadow cho mood bé,
+  breakpoint xs360/sm480/md768/lg1024/xl1440/2xl1920/3xl2560, kiến trúc "một hệ token — hai mood"
+  (phụ huynh gọn / bé playful), icon lucide-react + 9 PNG mascot. Preview artifact (nhúng font thật,
+  light+dark): https://claude.ai/code/artifact/369a667b-baa3-4df1-bbe4-9a41cd49f9c5 — file nguồn
+  scratchpad/design-system-v2.html (session c8574e99). **CHỜ USER DUYỆT design system; duyệt xong mới
+  Phase 2 (FE rebuild). Chưa code.**
+- **Q&A ONLY (2026-07-04)**: giải thích mục đích của `design.md`/`docs/DESIGN_SYSTEM.md`: trong repo hiện không có file đúng tên `design.md`, chỉ có `docs/DESIGN_SYSTEM.md` là tài liệu quy chuẩn UI Parent App. Không sửa code, không chạy test.
+- **AUDIT ONLY (2026-07-05)**: kiểm tra đúng profile Claude personal `nebulike.hp` sau khi user xác nhận không phải tài khoản loop.
+  Kết luận: session personal `c8574e99-cb64-4b03-bcd3-32528ec51d49` chuyển sang Fable 5 + effort `max`/`ultracode`
+  + workflows enabled, rồi chạy workflow `phase0-md-discovery` với 14 subagents đọc rộng toàn bộ Markdown/docs/code liên quan.
+  Lần đầu 2026-07-04 22:28-22:31 +07 đã hit session limit reset 01:00; sau đó user resume 2026-07-05 01:12 +07,
+  workflow resume 14 agents và hoàn tất trong ~3 phút rồi hit limit tiếp reset 06:10. Dedupe theo `message.id`: Fable subagents
+  toàn workflow = 74 messages, input 147,184, output 18,803, cache_creation 1,243,993, cache_read 1,249,804; riêng burst resume
+  01:12-01:16 = 46 subagent messages + 2 main-session messages, tổng trường token khoảng 2.08M. Profile personal hiện còn
+  `settings.json` model Fable 5 và `enableWorkflows=true`. Không sửa config, không chạy test.
+- **AUDIT ONLY (2026-07-05)**: kiểm tra tiếp trạng thái personal workflow hiện tại. Host còn Claude personal daemon PID 9191,
+  spare/PTY worker và forked session `d8e34a9f...` chạy với `--resume ...c8574e99... --model claude-fable-5 --permission-mode bypassPermissions`,
+  nhưng transcript worker chỉ có `ai-title`/`agent-name` và workflow journal không có agent pending mới sau 01:16; không thấy subagent đang chạy tiếp.
+  Workflow journal `wf_a0153ab2-403` có 28 `started` (14 lần đầu + 14 resume), 16 `result`: 2 agent kịp trả ở lần đầu,
+  14 agent trả ở lần resume; 12 agent lần đầu chỉ started rồi bị limit cắt. Các phần đã đọc/trả gồm PLAN_BACKEND_V1,
+  hardware plan/prompt, AI training prompt/charter, persona/product principles, backlog/status map, architecture/API/SYSTEM_MAP,
+  design/constitution/spec, SRS cũ, spec 003/005/007/008, handoff tail, MASTER_PLAN và khảo sát code exam/upload/auth.
+  Ngoài personal, `scripts/claude_ai_train_loop.py --loop --max-rounds 0` vẫn đang chạy riêng cho loop account. Không sửa code, không chạy test.
+- **AUDIT ONLY (2026-07-05)**: tính số lần cần chạy tiếp để đọc xong workflow personal. Output
+  `/tmp/claude-1000/-home-huyphung-Robot-bi/9eb1d294-c1a6-4d9f-a86a-7545aad226c6/tasks/wsabc9mtb.output`
+  ghi `Hoàn tất 14/14 nhóm`, `missing=[]`, `agentCount=14`, `totalTokens=721968`, `totalToolCalls=71`; vì vậy theo scope
+  workflow đã giao thì cần chạy thêm **0 lần** để đọc. Nếu tính máy móc mọi Markdown visible trong repo, còn 86/110 file
+  chưa đọc (~642 KB), chủ yếu `changelog/`, `.claude/skills/`, generated `AGENTS.md`/`CLAUDE.md`/`PROJECT.md`; đó là scope
+  khác và không khuyến nghị cho phase này. Không sửa code, không chạy test.
+- **AUDIT ONLY (2026-07-05, review-loop account — not personal)**: kiểm tra vì sao Claude/Fable quota cạn nhanh. Kết luận: `claude-ai-train-loop.service`
+  vẫn `enabled` + `active`; unit thật đang dùng `CLAUDE_AI_TRAIN_MODEL=claude-opus-4-8`,
+  `CLAUDE_AI_TRAIN_FALLBACK_MODEL=claude-fable-5`, effort `xhigh`, `MAX_TURNS=80`,
+  `INTERVAL_SECONDS=0`, `FALLBACK_ON_LIMIT=true`, nên chạy round liên tục và tự thử Fable sau khi Opus
+  đụng limit. Journal cho thấy nhiều lần Fable round 1 bị start/stop trong 2026-07-03 19:49-21:21; sau đó
+  round 1-3 chạy tiếp 2026-07-04 01:00-01:39, round 4 chạy 2026-07-04 19:59-20:11, round 5 bị chặn ngay
+  vì `rateLimitType=seven_day`, reset `2026-07-08T17:00:10+07:00`. Không sửa code, không chạy test.
+  Next: stop/disable hoặc reconfigure service trước giờ reset nếu không muốn nó tự đốt quota lại.
+- 🔁 **AI TRAIN LOOP DEPLOYED (2026-07-03, Sonnet, UNCOMMITTED)**: `scripts/claude_ai_train_loop.py` (đã tồn tại
+  từ trước, untracked) được cài chạy thật làm systemd **user** service `claude-ai-train-loop.service`
+  (copy từ `infra/systemd/claude-ai-train-loop.service.example` → `~/.config/systemd/user/`, đã
+  `daemon-reload` + `enable --now` + `loginctl enable-linger huyphung` để sống qua logout/reboot). Loop gọi
+  `~/bin/claude-review-loop-account` (profile OAuth riêng `~/.claude-profiles/review-loop`, tài khoản team
+  `miller.elijah@davieunitedsoccer.com`), model chính `claude-fable-5` effort `high`, fallback
+  `claude-opus-4-8`. Mỗi round mới luôn thử Fable 5 trước; nếu Fable bị usage-limit thì tự chuyển Opus 4.8
+  ngay trong round đó (không chờ) — Opus chạy được nghĩa là chỉ Fable hết phần 50%, quota chung còn; Opus
+  cũng bị chặn mới coi là hết quota thật và chờ đến giờ reset rồi thử lại Fable trước. Sau khi so sánh với
+  review loop gốc (`~/bin/claude-deep-review-loop`, đã có unit test riêng) đã vá 2 lỗ hổng trong
+  `claude_ai_train_loop.py`: (1) `QUOTA_RE` thiếu 1 pattern (`session/weekly/usage limit ... reset` không có
+  từ hit/reached/exceeded đứng trước) — đã thêm; (2) thiếu safeguard `woke_from_reset`/grace-period 60s —
+  nếu vừa chờ đúng giờ reset xong mà vẫn bị chặn thì không parse lại giờ reset (có thể stale) mà lùi 60s cố
+  định rồi thử lại, tránh dồn dập gọi API sát biên giờ reset (thêm field `woke_from_reset` vào
+  `.resume.json` qua `_store_resume`). Đã chỉnh `CLAUDE_AI_TRAIN_INTERVAL_SECONDS` từ 1800 → 0 (round xong
+  chạy round mới ngay, không nghỉ 30 phút) trong cả unit đang chạy và file `.example` trong repo. Xác minh
+  bằng `py_compile` + script test độc lập (QUOTA_RE, `parse_reset_datetime`, `_store_resume` payload) — PASS.
+  `python tests/run_tests.py` KHÔNG chạy được trên máy này do thiếu dependency môi trường có sẵn từ trước
+  (`chromadb`, `edge_tts`, `sounddevice`, `cv2`, `dotenv`) — không liên quan đến thay đổi này (script train
+  loop chỉ dùng thư viện chuẩn Python). Files liên quan (`scripts/claude_ai_train_loop.py`,
+  `docs/CLAUDE_AI_TRAIN_LOOP_CHARTER.md`, `infra/systemd/`) vẫn UNCOMMITTED (`??` trong git status).
+  Cảnh báo quan trọng: service có `ReadWritePaths=/home/huyphung/Robot_bi/docs` → AI tự ghi vào `docs/` mỗi
+  round mà không có bước duyệt thủ công; nên định kỳ `git status`/`git diff docs/` để review.
+  Next: theo dõi `journalctl --user -u claude-ai-train-loop -f` xem round đầu tiên chạy thật (chưa có
+  ISSUE/artifact nào ngoài 1 lần lỗi mạng `FailedToOpenSocket` trước khi vá) có ra `PROMPT_PACK.md` /
+  `TRAINING_REPORT.md` hợp lệ không; nếu ổn thì cân nhắc commit 3 file trên.
+- 📋 **PLAN BACKEND V1 DONE (2026-07-03, Fable, UNCOMMITTED)**: lập plan backend/system V1 chi tiết từ brief
+  scope-freeze của user và **đã ghi thành `docs/PLAN_BACKEND_V1.md`** (user yêu cầu tạo file .md — hợp lệ theo
+  File Creation Policy mục docs/). Plan gồm 14 mục + mục 0 "Quyết định đã chốt". KHÔNG sửa source code.
+  Khảo sát xác minh trên code: `ai_engine.py` có **6 provider (thêm DeepSeek last-resort)** vs PROJECT.md
+  protected 5; firmware `Robot_BI.ino` POST `/api/motor/register` KHÔNG auth trong khi backend
+  (`wifi_router.py:34`) đòi JWT → flow register gãy; firmware watchdog thật = **2000ms** (không phải 500ms như
+  ghi chú spec 008); `go_home` firmware chỉ stop (nút "Về đế sạc" FE không về đế thật); `robot_display/index.html`
+  KHÔNG có WebSocket (chỉ `window.RobotDisplay.*`), còn `face.html`/`flashcard.html` nối `/ws/display` (endpoint
+  KHÔNG tồn tại) và expect message type khác hẳn format notifier đang phát (`str(dict)` trong field `message`);
+  chưa có robot_id/device-token/routine engine/backup tự động.
+  **User đã chốt (2026-07-03, bảng 10 quyết định — xem mục 0 của plan)**: (1) GIỮ DeepSeek → Phase 0 sửa
+  PROJECT.md Protected Fix thành 6-provider chain (approval đã ghi trong plan mục 0); (2) Robot Display chờ màn
+  thật — Phase 3 backend-only, verify bằng browser; (3) **motor ĐẢO CHIỀU robot→hub ngay khi sửa firmware**
+  (không làm handshake transition 2 bước — thân plan đã sync theo); (4) CÓ remote access → named tunnel +
+  hardening, device endpoints LAN-only; (5-10) video call→V2, dock thật→V2 (V1 chỉ honest-label), Routine=V1
+  must-have, Ambient Life→V2, không Gateway, không camera V1.
+- 🔩 **HARDWARE PLAN DONE (2026-07-03, Fable, UNCOMMITTED)**: tạo `docs/HARDWARE_FULL_PLAN.md` theo brief phần
+  cứng của user — 14 mục: BOM đầy đủ (9 nhóm A-I), power budget (mọi giá trị chưa đo đều ghi CẦN ĐO/VERIFY),
+  sơ đồ phân phối nguồn (2 buck 5V tách rail motor/audio, star ground, cầu chì+công tắc+e-stop+mute mic),
+  wiring ASCII (pin motor CONFIRMED từ `Robot_BI.ino`: IN1/2=26/27, IN3/4=14/12, ENA/ENB=25/13; pin audio
+  CONFIRMED từ test S3: I2S 4/5/6/7; pin TFT ILI9488 PROPOSED GPIO8-13,15 — CẦN VERIFY, tránh strapping
+  0/3/45/46 + USB 19/20 + PSRAM 35/36/37 của N16R8), assembly 15 bước (bench adapter 12V trước, pin sau),
+  safety checklist trẻ em, failure modes, purchase plan 3 đợt. Cảnh báo chính: pack 18650×3 hiện tại PHẢI
+  VERIFY có BMS (không có → ngưng dùng); TT motor 3-6V với 3S ~11.1V → bắt buộc cap PWM hoặc buck 6V riêng
+  (CẦN ĐO stall trước khi chốt cầu chì/driver); giữ L298N V1, TB6612FNG để firmware v2.
+  Next: (a) user trả lời **5 quyết định mua hàng** ở mục 14 của HARDWARE_FULL_PLAN (pin/loa/màn/điện áp
+  motor/kiểu e-stop) rồi đặt Đợt 1; (b) giao Codex implement **Phase 0** theo `docs/PLAN_BACKEND_V1.md`
+  (sync PROJECT.md 6-provider + dọn docs stale + honest-label `go_home`), rồi Phase 1 (contract docs +
+  notifier JSON envelope).
 - ✅ **GIT PUSH DONE (2026-06-28)**: đã push toàn bộ commit hiện có trên `main` lên `origin/main`.
   Remote verify trước dòng handoff này: `origin/main` = `cc6a2e826288cca2d4e28bb466899064b232946e`.
   Next: không có tác vụ git pending; `.claude/settings.local.json` còn dirty local và không push vì là user config.
+- ⏸️ **CLAUDE LOOP STOPPED UNTIL USER REENABLES (2026-07-03)**: theo yêu cầu user, đã stop và disable
+  `claude-deep-review-loop.service` để không tự chạy lại sau user session/reboot. Timer resume cũ
+  `claude-loop-resume-1h.timer` không còn tồn tại trong systemd user timers. Verify cuối: service
+  `inactive (dead)` + `disabled`, không còn process loop/Claude wrapper.
+  Next: chỉ bật lại khi user yêu cầu, bằng `systemctl --user enable --now claude-deep-review-loop.service`.
 - ✅ **DOCS: kết hợp ui-ux-pro-max + taste-skill (2026-07-01, commit `5969842`)**: theo yêu cầu user,
   sửa mục "UI design skills routing" trong `PROJECT.md` — bỏ giới hạn taste-skill CHỈ dùng cho
   landing/marketing/onboarding/redesign; nay taste-skill (anti-generic aesthetic) dùng BỔ SUNG ở bất kỳ
@@ -120,8 +243,8 @@
   NEXT: user tự kiểm tra bằng mắt (`cd frontend/parent_app && npm run dev`, đăng nhập, vào tab Giám sát) — đặc
   biệt joystick (giữ/kéo/thả trong-ngoài/nút Dừng) và nút "Về đế sạc"/panel "Thiết bị & kết nối" cần robot
   thật hoặc simulation mode để thấy dữ liệu khác rỗng. Nếu ổn, `/speckit-analyze` (tuỳ chọn) hoặc coi feature
-  008 hoàn tất. Frontend WIP khác (learning components + phần còn lại của Tailwind setup gốc) vẫn cố ý để
-  dirty, chưa đụng — xem các bullet phía trên.
+  008 hoàn tất — CHƯA chạy, chờ user tự xem qua browser trước. Frontend WIP khác (learning components + phần
+  còn lại của Tailwind setup gốc) vẫn cố ý để dirty, chưa đụng — xem các bullet phía trên.
 - **Q&A ONLY (2026-06-27)**: giải thích "train AI", train qua API, custom giọng AI trẻ con/TTS, và cân nhắc thuê GPU NVIDIA.
   Không sửa code, không chạy test. Next nếu triển khai: ưu tiên RAG/knowledge/memory/eval trước fine-tuning;
   với giọng nói nên prototype TTS API/voice có sẵn trước, chỉ train local khi đã có dữ liệu giọng hợp pháp + checklist consent/privacy.
@@ -140,10 +263,200 @@
   Child Mode, Admin App và Robot Display. Không sửa code, không chạy test.
 - **Q&A ONLY (2026-07-01)**: mở rộng mô tả chi tiết chỉ riêng Parent App theo từng tab, từng khu vực và hành vi khi bấm,
   để đưa cho AI tạo ảnh giao diện. Không sửa code, không chạy test.
-- ▶️ **FE+BE RUNNING (2026-06-30)**: để test Parent App có DB nhưng không chạy STT/TTS.
-  Backend API-only đang chạy trong Codex session `75092` bằng
+- **Q&A ONLY (2026-07-03)**: đọc PROJECT.md + handoff + SYSTEM_MAP + trạng thái git hiện tại để tư vấn cách dùng
+  Claude Fable 5 không phí. Kết luận: chỉ dùng Fable 5 cho review/plan/debug cấp cao và các rủi ro cross-module
+  của Robot Bi (child safety/privacy/auth/family isolation/audio-runtime/firmware-network-audio/architecture),
+  không dùng cho CRUD, chỉnh CSS nhỏ, viết component thường, hoặc chạy task Spec Kit đã rõ. Không sửa code,
+  không chạy test. Next: kiểm browser thật cho Monitor 008 và chốt/commit WIP LearningHub UI trước khi mở tính năng lớn mới.
+- **AUDIT ONLY (2026-07-03)**: đối chiếu backend hiện tại với các ý tưởng trong Markdown
+  (`docs/IDEA_BACKLOG.md`, `docs/MASTER_PLAN.md`, `docs/BACKLOG_Robot_Bi_v2.md`, `docs/SRS_Robot_Bi_v2.md`,
+  `docs/STATUS_MAP.md`) và `SYSTEM_MAP.md`. Kết luận: backend đủ rộng cho Parent App / Learning Hub MVP
+  hiện tại, nhưng chưa đủ cho full product vision. Thiếu/partial chính: ESP32-S3 production audio/display/gateway/OTA,
+  robotics tự hành thật (follow/dock/obstacle), parent goals/custom dashboard/email/PWA push, adaptive learning
+  recommendation/difficulty engine, milestone/behavior profile tự động, trained wake word/language detect/pronunciation
+  thật, và video call hai chiều hoàn chỉnh. Không sửa source code, không chạy test. Next: nếu dùng Claude/Fable,
+  yêu cầu review các gap BE này theo màn FE chưa xong và chốt contract/scope cắt trước khi build thêm.
+- **Q&A ONLY (2026-07-03)**: user yêu cầu diễn giải chi tiết bằng tiếng Việt các ý tưởng trong MD hiện backend
+  đã có/chưa có. Trả lời theo 3 nhóm: đã có, có một phần, chưa có; nhấn mạnh MD có chỗ stale nên phải lấy
+  code hiện tại làm nguồn đối chiếu. Không sửa source code, không chạy test.
+- **Q&A ONLY (2026-07-03)**: user hỏi có nên dùng Claude/Fable đọc dự án + ý tưởng rồi đề xuất vài hướng,
+  lập plan hoàn chỉnh để hoàn thiện Robot Bi tới mức đưa ra thị trường gồm phần mềm, phần cứng, ráp mạch,
+  linh kiện, kiến trúc, bảo mật, vận hành. Khuyến nghị: dùng được và rất hợp, nhưng phải chia thành nhiều
+  vòng review/spec thay vì một prompt khổng lồ; Fable làm product/architecture/security/hardware planning,
+  Codex giữ vai trò implement/verify trong repo. Không sửa source code, không chạy test.
+- **Q&A ONLY (2026-07-03)**: user clarified current goal is only one Robot Bi for family use, not market launch
+  or mass production. Recommendation adjusted: use Fable for a home-robot completion plan focused on reliability,
+  family safety/privacy, one-off hardware wiring/BOM/enclosure, local operations, and daily usability; skip
+  go-to-market, manufacturing scale, customer demo, supply chain, certification roadmap except basic household
+  electrical/child-safety cautions. Không sửa source code, không chạy test.
+- **Q&A ONLY (2026-07-03)**: user clarified the one-off family Robot Bi should still feel commercial-grade,
+  not temporary/prototype-quality; the "launch" for the family should be the best polished version. Guidance:
+  frame Fable prompt as "single-unit commercial-grade home robot", with production-like UX/reliability/security/
+  enclosure/ops acceptance criteria, while still skipping mass manufacturing/supply-chain/go-to-market. Không sửa
+  source code, không chạy test.
+- **Q&A ONLY (2026-07-03)**: user expanded target from one robot to a possible multi-robot family system later
+  (2-3 robots in a large household), including robots recognizing each other, playing naturally together, and kids
+  friending/communicating through robots. Guidance: design now as a "family robot network" with central home hub,
+  robot identities/device registry, local discovery/pairing, per-robot state/capabilities, robot-to-robot play
+  orchestrated by backend first; avoid P2P/autonomous physical interaction until safety is proven. Không sửa source
+  code, không chạy test.
+- **Q&A ONLY (2026-07-03)**: user asked what to do with Fable now. Recommendation: run Fable round 1 as
+  review-only to read current repo/docs and produce a "commercial-grade family robot network" direction doc:
+  current-state audit, product scope, must-have/cut/phase-later features, multi-robot architecture, risk list,
+  and questions/assumptions. Do not ask Fable to implement or produce final task plan yet. Không sửa source code,
+  không chạy test.
+- **Q&A ONLY (2026-07-03)**: user asked whether to use Fable 5 max/high/extra for round 1. Recommendation:
+  use High for the first broad repo/docs audit because it balances depth/cost; reserve Extra/Max for a second
+  targeted pass on architecture/security/hardware after the first output exposes the real hard questions. Không sửa
+  source code, không chạy test.
+- **Q&A ONLY (2026-07-03)**: user asked when to use "Ultra Code". Recommendation: do not use it for broad
+  brainstorming/round-1 audit; use it only after scope is chosen and the request needs implementation-ready code
+  design, cross-module migration/API/test planning, security-sensitive backend changes, firmware protocol contracts,
+  or hard debugging. Không sửa source code, không chạy test.
+- **Q&A ONLY (2026-07-03)**: user pasted Fable round-1 audit for Robot Bi. Local spot-check confirmed several
+  major claims: `ai_engine.py` currently has 6 providers incl. DeepSeek while PROJECT protected source says 5;
+  no `robot_id` foundation exists; motor/device path is singleton/env-based; robot_display WS is mismatched/missing
+  for `index.html`; firmware motor register lacks auth while backend requires JWT; ESP32-S3 production audio/display
+  firmware is missing. Guidance: treat report as a strong base direction, but resolve source-of-truth conflicts and
+  turn only the first 2-3 epics into implementation-ready plans before coding. Không sửa source code, không chạy test.
+- **Q&A ONLY (2026-07-03)**: user noted current UI is not finished. Guidance adjusted: do not start major
+  backend/firmware/device-registry implementation while FE WIP is still open; first stabilize/verify/commit current
+  Parent App UI baseline. Fable can still be used read-only for UI-aware API gap/scope review, but implementation-ready
+  backend plans should wait until FE contracts and placeholders are clear. Không sửa source code, không chạy test.
+- **Q&A ONLY (2026-07-03)**: user clarified they are designing FE separately and want Fable 5 to focus on BE only,
+  possibly building full backend functionality first so FE can follow available functions. Guidance: BE-first is valid
+  if done contract/foundation-first, but avoid coding every idea blindly. Recommended Fable task: backend-only product
+  platform plan with API contracts, source-of-truth fixes, device registry/robot_id, security/ops, and phased vertical
+  slices; Codex should implement verified slices after scope is frozen. Không sửa source code, không chạy test.
+- **Q&A ONLY (2026-07-03)**: user said they should discuss and unify ideas first to avoid adding more mid-build.
+  Guidance: do a formal concept/scope freeze before backend implementation, separating V1 must-have, V1 optional,
+  V2/later, and rejected-for-now ideas; keep new ideas in a backlog/change-control flow rather than adding directly
+  during implementation. Không sửa source code, không chạy test.
+- **Q&A ONLY (2026-07-03)**: user decided Codex should synthesize/freeze the Robot Bi ideas first, while Fable 5
+  should only produce the plan from that fixed brief. Guidance: create a single concept brief with V1/V1 optional/
+  V2/not-now boundaries and instruct Fable not to invent new features or change scope unless it flags risks/questions.
+  Không sửa source code, không chạy test.
+- **Q&A ONLY (2026-07-03)**: user asked whether the current Robot Bi idea set is enough or should add more.
+  Guidance: feature scope is already enough for V1 and should not add more large capabilities; only add acceptance/
+  quality constraints around household routines, physical safety controls, content governance, privacy/data lifecycle,
+  maintenance/diagnostics, and child-emotional boundaries before freezing the brief. Không sửa source code, không chạy test.
+- **Q&A ONLY (2026-07-03)**: user asked for concrete detail on "Family Routine Mode". Explained it as a product
+  feature where Robot Bi adapts behavior by household routine blocks (morning, study, play, meal, bedtime, quiet,
+  guest, parent-away), controlling voice/display/proactivity/content permissions/reminders/notifications rather than
+  being just a calendar. Không sửa source code, không chạy test.
+- **Q&A ONLY (2026-07-03)**: user proposed adding "Robot Bi tự chơi một mình" like Emo, so family members may glance
+  over and see Bi amusing itself while parents work or kids watch TV. Guidance: add as V1 Optional / polish feature
+  named Ambient Life / Solo Play Mode, mostly display + tiny motor gestures, silent by default, routine-aware, with
+  parent controls and safe limits so it feels alive without becoming noisy/distracting. Không sửa source code, không chạy test.
+- **Q&A ONLY (2026-07-03)**: user decided Ambient Life / Solo Play Mode should move to V2 after the robot screen is
+  stable. Updated guidance: keep V1 focused on backend/device/display/audio foundations; V2 can add solo play as a
+  polished "alive" layer once Robot Display is physically present and connected. Không sửa source code, không chạy test.
+- **Q&A ONLY (2026-07-03)**: user asked to add both recent ideas (Family Routine Mode and Ambient Life/Solo Play
+  Mode) into the frozen concept and create a very detailed Fable 5 prompt. Prompt should tell Fable to plan only,
+  not invent new features or implement code; Family Routine Mode belongs in V1, Ambient Life/Solo Play belongs in
+  V2 after the robot screen is physically stable and connected. Không sửa source code, không chạy test.
+- **AUDIT ONLY (2026-07-03)**: user asked to read `docs/PLAN_BACKEND_V1.md` (471 lines). Read full file. Plan is
+  broadly strong and implementable as backend/system roadmap: contract → device registry/robot_id → display WS →
+  routine mode → ops/security → hardware/audio contracts → V2 readiness. Important caveat: the file records several
+  decisions as "đã chốt" (keep DeepSeek/6-provider, wait for physical display, remote access via named tunnel) that
+  should be explicitly confirmed by user before implementation, because DeepSeek changes a Protected Fix/privacy
+  posture. Không sửa source code, không chạy test.
+- **DOCS ONLY (2026-07-03)**: created `docs/FABLE_HARDWARE_PLAN_PROMPT.md` (484 lines), a detailed prompt for
+  Fable 5 to generate `docs/HARDWARE_FULL_PLAN.md` covering complete Robot Bi hardware BOM, support components
+  (capacitors/resistors/buck converters/fuses/BMS/connectors/wiring/tools), power distribution, wiring diagrams,
+  pin maps, assembly/test order, safety checklist, purchase phases, and what not to buy yet. No source code changed;
+  no tests run because docs/prompt-only.
+- **Q&A ONLY (2026-07-03)**: user asked why DeepSeek provider keeps being flagged and whether it is a major issue.
+  Clarified that DeepSeek is not automatically "bad"; it matters because current code has a 6-provider LLM chain while
+  PROJECT.md Protected Fixes still define a 5-provider chain, and any cloud LLM provider can receive child/family
+  conversation data after local safety/PII filtering. Requires explicit source-of-truth/privacy decision before changing
+  PROJECT.md or implementation. Không sửa source code, không chạy test.
+- **Q&A ONLY (2026-07-03)**: user clarified DeepSeek was added because they fear running out of provider tokens/quota.
+  Guidance: that is a reasonable availability motive, but it should be documented as an emergency/last-resort fallback
+  with an enable flag, provider-usage logging, cooldowns/budgets, and privacy-minimized prompts for fallback providers;
+  adding providers solves quota/rate-limit failures, not context-window token limits. Không sửa source code, không chạy test.
+- **DOCS ONLY (2026-07-03)**: user answered the backend V1 scope-lock questions: 1A DeepSeek stays as 6th
+  last-resort provider; 2A remote access via named tunnel; 3A Robot Display V1 backend/browser-ready, physical screen
+  later; 4B motor should switch robot→hub when firmware is changed, no 2-step handshake transition; 5B video call V2;
+  6B dock V2 with V1 honest labeling only; 7A Family Routine Mode V1; 8B Ambient Life V2; 9A no Orange Pi gateway in
+  V1; 10A no camera/vision in V1. Updated `docs/PLAN_BACKEND_V1.md` to record these as confirmed decisions and remove
+  the open Q3/motor ambiguity. No source code changed; no tests run because docs-only.
+- **Q&A ONLY (2026-07-03)**: user asked whether Fable 5 can "train AI" so Robot Bi answers smarter and more naturally.
+  Guidance: do not start true model training/fine-tuning yet; use Fable to create a Robot Bi conversation/persona
+  system first: persona bible, system prompt rules, response style, memory policy, routine-aware behavior, child-safety
+  boundaries, gold conversation dataset, evaluation rubric, and prompt/logic plan. Actual fine-tuning only later if
+  prompt+memory+eval are not enough. Không sửa source code, không chạy test.
+- **Q&A ONLY (2026-07-03)**: user asked what must be done for the final robot to move freely, speak naturally,
+  and answer accurately/intelligently. Guidance: split final goal into three validated tracks: safe autonomous body
+  (sensors/obstacle/localization/motor safety), conversation brain (persona/prompt/memory/routine/eval), and accuracy
+  engine (trusted knowledge/RAG/tool use/uncertainty/evals). Do not attempt free movement until motor safety + obstacle
+  detection + emergency stop are proven. Không sửa source code, không chạy test.
+- **Q&A ONLY (2026-07-03)**: user asked what to use Fable 5 for now before hardware arrives/free access expires.
+  Guidance: use Fable immediately for hardware-independent deliverables: AI conversation brain/persona/eval dataset,
+  hardware BOM/wiring plan from prompt, backend Phase 0-2 implementation plan, firmware/audio/display contracts,
+  safety/privacy threat model, accuracy/RAG evaluation pack, and FE/API contract review. These outputs can be used by
+  Codex later even without hardware. Không sửa source code, không chạy test.
+- **DOCS ONLY (2026-07-03)**: user wants to optimize Robot Bi's intelligence/naturalness and create a continuous
+  Fable 5 "training" loop before free access expires. Created `docs/FABLE_AI_TRAINING_LOOP_PROMPT.md`, a detailed
+  prompt for Fable to produce persona bible, system/routine prompts, conversation/memory/accuracy policy, rubric,
+  120+ scenario dataset, golden/bad answers, iterative eval loop, Fable workflow, and Codex implementation plan. This
+  is behavior training via prompt/eval/memory, not model fine-tuning. No source code changed; no tests run.
+- **TOOLING DONE (2026-07-03)**: created project-local Claude/Fable AI training loop, analogous to the old review
+  loop but focused on improving Robot Bi's intelligence/naturalness via prompt/persona/memory/eval artifacts. New
+  files: `scripts/claude_ai_train_loop.py` (runner; default model `claude-fable-5`, default effort `high`, writes
+  `.claude-ai-train/`), `docs/CLAUDE_AI_TRAIN_LOOP_CHARTER.md` (marker-based charter), and
+  `infra/systemd/claude-ai-train-loop.service.example` (optional service template). Added `.claude-ai-train/` to
+  `.gitignore`. Verified with `.venv/bin/python -m py_compile scripts/claude_ai_train_loop.py` and
+  `.venv/bin/python scripts/claude_ai_train_loop.py --help`. Did not run the real loop yet, so no Fable quota consumed.
+- **TOOLING UPDATE (2026-07-03)**: upgraded `scripts/claude_ai_train_loop.py` to behave more like the old review loop:
+  uses Claude `stream-json`, captures `session_id`, persists `.claude-ai-train/.resume.json`, waits for parsed quota
+  reset times, resumes the same round/session with `--resume`, and only advances the round after marker parse/write
+  succeeds. Added fallback policy: primary `claude-fable-5` effort `high`; if Fable is unavailable or its limit reset is
+  unparseable/longer than `CLAUDE_AI_TRAIN_FALLBACK_AFTER_LIMIT_SECONDS` (default 1800s), persistently switch current
+  work to `claude-opus-4-8` with `CLAUDE_AI_TRAIN_FALLBACK_EFFORT` (default `high`, can be `xhigh`). Updated service
+  example and charter with this policy. Verification: `.venv/bin/python -m py_compile scripts/claude_ai_train_loop.py`,
+  `.venv/bin/python scripts/claude_ai_train_loop.py --help`, and `.venv/bin/python tests/run_tests.py` → 740/740 PASS.
+  The real train loop still has not been run, so no Fable quota consumed by this update.
+- **TOOLING UPDATE (2026-07-03)**: adjusted `scripts/claude_ai_train_loop.py` to match the user's final quota policy:
+  Fable 5 is always tried first for new work and after any quota-wait recovery; if Fable is unavailable/quota-blocked,
+  the same round immediately switches to Opus 4.8; if Opus is also unavailable/quota-blocked, the runner stores
+  `.claude-ai-train/.resume.json`, waits/retries, then tries Fable first again. Removed the old persistent
+  `.primary-disabled` / `CLAUDE_AI_TRAIN_FALLBACK_AFTER_LIMIT_SECONDS` behavior from code and service example; charter
+  now describes the same model policy. Verification: `.venv/bin/python -m py_compile scripts/claude_ai_train_loop.py`,
+  `.venv/bin/python scripts/claude_ai_train_loop.py --help`, and `.venv/bin/python tests/run_tests.py` → 740/740 PASS.
+  The real train loop still has not been run, so no Claude/Fable quota was consumed by this update.
+- **TOOLING UPDATE (2026-07-03)**: optimized the AI train loop for long-running, low-waste operation per user request
+  ("mục tiêu duy nhất là làm cho AI thông minh/giao tiếp tốt nhất"). Runner now auto-generates
+  `.claude-ai-train/ROUND_BRIEF.md` and rotates focus by round: baseline → natural Vietnamese → accuracy →
+  tutoring → memory/routine → safety/privacy → scenario coverage → Codex integration readiness, then repeats.
+  Charter now requires `CONTEXT_SUMMARY.md` and `QUALITY_SCORECARD.md` markers so later rounds avoid re-reading the
+  whole repo and must record a concrete improvement/plateau status. Default/service loop interval changed from 30s
+  to 1800s between successful rounds to avoid burning quota continuously. Verification:
+  `.venv/bin/python -m py_compile scripts/claude_ai_train_loop.py`,
+  `.venv/bin/python scripts/claude_ai_train_loop.py --help`,
+  marker/focus smoke test via `.venv/bin/python -c ...`, and `.venv/bin/python tests/run_tests.py` → 740/740 PASS.
+  The real train loop still has not been run, so no Claude/Fable quota was consumed by this update.
+- **TOOLING UPDATE (2026-07-03)**: user clarified Robot Bi must become multilingual, not Vietnamese-only: if a child
+  practices English/Chinese/Japanese/Korean, Bi should answer in the target language; if asked to translate, Bi should
+  translate to the requested language (Vietnamese/English/Chinese/Japanese/Korean). Updated the AI train loop focus
+  rotation with a dedicated `multilingual` round, added multilingual/translation criteria to the charter prompt pack,
+  rubric, scenarios, golden answers, scorecard, and synced `docs/FABLE_AI_TRAINING_LOOP_PROMPT.md`. Verification:
+  `.venv/bin/python -m py_compile scripts/claude_ai_train_loop.py`,
+  `.venv/bin/python scripts/claude_ai_train_loop.py --help`,
+  marker/focus smoke test (`focus_for_round(4) == "multilingual"`), and `.venv/bin/python tests/run_tests.py`
+  → 740/740 PASS. The real train loop still has not been run, so no Claude/Fable quota was consumed by this update.
+- **Q&A ONLY (2026-07-03)**: user hỏi cách mở/tài khoản Claude loop. Đã kiểm tra tool local: wrapper
+  `/home/huyphung/bin/claude-review-loop-account` tồn tại, Claude Code `2.1.198`, service
+  `claude-deep-review-loop.service` đang `active`. Wrapper loop đang login bằng Claude Team email
+  `miller.elijah@davieunitedsoccer.com`; wrapper personal riêng là Claude Pro email
+  `nebulike.hp@gmail.com`. Lệnh mở đúng profile loop: `/home/huyphung/bin/claude-review-loop-account`;
+  kiểm tra login: `/home/huyphung/bin/claude-review-loop-account auth status --text`;
+  start service: `systemctl --user start claude-deep-review-loop.service`. Không sửa source code,
+  không chạy test.
+- ▶️ **FE+BE RUNNING (2026-07-02)**: để test Parent App có DB nhưng không chạy STT/TTS.
+  Backend API-only đang chạy trong Codex session `40169` bằng
   `.venv/bin/python -m uvicorn src.api.server:app --host 0.0.0.0 --port 8443 --ssl-certfile ssl/cert.pem --ssl-keyfile ssl/key.pem`;
-  health OK: `https://127.0.0.1:8443/health` → `{"status":"ok"}`. Frontend Vite đang chạy trong session `76617`
+  health OK: `https://127.0.0.1:8443/health` → `{"status":"ok"}`. Frontend Vite đang chạy trong session `46967`
   bằng `npm run dev -- --host 0.0.0.0`; URL local `http://localhost:5173/`, network `http://192.168.100.31:5173/`.
 - 🔐 **TEST LOGIN (2026-06-27)**: tài khoản runtime để test đã tạo/reset OK qua DB helper:
   username `robotbi_test`, password `TestRobotBi2026!`, family `test-family`, role `owner`.

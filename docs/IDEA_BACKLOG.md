@@ -1,8 +1,52 @@
 # Learning Hub — Tầm Nhìn Đầy Đủ (Robot Bi)
 
-> Cập nhật: 2026-05-19
+> Cập nhật: 2026-07-05 (thêm mục "Ý tưởng mới 2026-07-05"); bản gốc 2026-05-19.
 > File này mở rộng vision Learning Hub từ MVP Toán → tầm nhìn đầy đủ đa môn.
 > MVP v1 vẫn giữ nguyên ở cuối file. Phần đầu là vision cuối cùng, triển khai sẽ chia giai đoạn.
+
+---
+
+## Ý Tưởng Mới — User chốt 2026-07-05 (đợt FE rebuild + BE alignment)
+
+*Toàn bộ quyết định đã được user trả lời và duyệt qua 2 vòng hỏi trong Phase 0 discovery (2026-07-05). Không còn mục treo.*
+
+### 1. Phụ huynh tự tải đề / câu hỏi lên
+- **Luyện theo đề / luyện thi**: phụ huynh upload đề đầy đủ — dán văn bản hoặc file **PDF / DOCX / ảnh chụp (OCR)**; AI tách câu + lọc an toàn → phụ huynh review → lưu. **Lưu cả file gốc** để xem lại.
+- OCR/trích chữ: PDF chữ dùng `pypdf`, Word dùng `python-docx`, ảnh + PDF scan dùng **Gemini vision** (đã trong stack) — user đã duyệt cài `pypdf`, `python-docx`.
+- **Luyện theo bài**: phụ huynh upload **câu hỏi theo chủ đề** (đổ vào ngân hàng câu của gia đình — dùng cho luyện bài/sổ lỗi/mastery), không cần tạo đề.
+- **Lộ trình (Duolingo-style) là nội dung cố định của hệ thống** — phụ huynh KHÔNG thêm/sửa được.
+- Không cần duyệt trước khi dùng (phụ huynh là người duyệt tốt nhất; đề chỉ trong gia đình). **Có nút Sửa đề** (chỉnh từng câu, không phải xóa–tạo lại).
+- Quyền: mặc định chỉ owner/parent; phụ huynh có thể **mở khóa cho con** quyền tự thêm đề, và quyền thêm đề cho người khác/em hoặc share đề.
+
+### 2. Thông báo admin + kho đề hệ thống
+- Khi gia đình upload đề mới → **thông báo cho admin**; admin thấy đề hay có thể duyệt/biên tập và **đưa vào kho đề global** cho mọi người dùng.
+- AdminApp không đập lại nhưng **được thêm trang/section mới** cho luồng duyệt này (user cho phép).
+
+### 3. Kết bạn & chia sẻ đề giữa các gia đình (tính năng mới)
+- **Chỉ giữa tài khoản người lớn** (owner/parent) — tài khoản con KHÔNG có social (giữ nguyên tắc an toàn trẻ em).
+- Có **màn hình chat riêng** giữa các phụ huynh đã kết bạn (kết bạn + nhắn tin + gửi đề).
+- Kiến trúc: mọi gia đình nằm trên **cùng một server trung tâm** (không có server riêng mỗi nhà) → chia sẻ nội-hệ-thống; share ra ngoài (Facebook/Zalo/Telegram...) bằng link đề.
+- Đề được chia sẻ = **copy vào kho đề của gia đình nhận** (toàn quyền sửa/xóa bản của mình, không ảnh hưởng bản gốc).
+
+### 4. Dữ liệu học tập theo từng con (per-child)
+- Nhà có bao nhiêu con thì tách dữ liệu học tập bấy nhiêu; tab **Theo dõi học tập** vào là thấy ngay tổng quan mọi con + mục xem chi tiết từng con.
+- Trên tài khoản phụ huynh có bước chọn **"Bé nào đang học?"** trước khi vào đề (nhà 1 con tự chọn luôn); tài khoản con tự gắn đúng con.
+- Dữ liệu hiện tại là **dữ liệu mẫu** (chưa có dữ liệu thật) → không cần migration/gán lại lịch sử cũ.
+- "Lớp" = khối lớp hệ thống giáo dục VN: 1–5 tiểu học, 6–9 THCS, 10–12 THPT.
+
+### 5. Quota + gói trả phí
+- Upload/tạo đề có **quota miễn phí**; muốn nhiều hơn thì **trả phí theo cấp** — hệ thống xác nhận đã nhận tiền thì tự mở khóa; **admin có thể mở khóa thủ công**.
+- Phương thức: **quét QR (VietQR chuyển khoản)** + **cổng thanh toán ZaloPay / VNPay / MoMo...** (lưu ý: cổng thanh toán cần user tự đăng ký tài khoản merchant; thiết kế dạng adapter — VietQR/xác nhận tay chạy trước, cổng gắn thêm sau khi có merchant).
+- Bị gate theo gói (đã duyệt danh sách): số đề tự tạo/gia đình, số lượt AI tách đề mỗi tháng, dung lượng lưu file gốc, (có thể) số hồ sơ con. Bảng gói/giá cụ thể trình duyệt ở Phase 3.
+
+### 6. Learning Hub Lớp 2 vào scope đợt này
+- Gamification an toàn trẻ (streak/huy hiệu/XP, leaderboard chỉ trong gia đình), ôn tập giãn cách + adaptive, báo cáo phụ huynh nâng cao + "Bi tóm tắt ngày học", nội dung Lộ trình mở rộng — làm luôn trong đợt FE rebuild + BE alignment.
+
+### 7. FE rebuild toàn bộ (trừ AdminApp + Robot Display)
+- Parent App đập đi xây lại 100%; màn "Nhịp sinh hoạt" (Routine Mode) dựng sẵn UI trước cả khi backend Phase 4 xong; UI 100% tiếng Việt; **không được có khoảng trống bố cục vô nghĩa**.
+- **`react-router-dom` được duyệt** cho bản FE mới (URL thật, F5/Back/deep-link, cần cho share link đề) — thay cơ chế activeTab cũ; lệnh cấm react-router trong constitution chỉ áp cho đợt redesign giữ-code-cũ trước đây.
+- Phong cách: **một design system, hai "mood"** — màn phụ huynh gọn gàng mật độ cao, màn bé (Học tập, đăng nhập con) bật lớp playful (mascot, màu vui, bo góc to, animation thưởng). Design system mới đề xuất từ đầu ở Phase 1 (sau khi research web), thay thế docs/DESIGN_SYSTEM.md cũ.
+- WIP FE chưa commit: giữ `ASSET/` + `reference-mockups/` làm tài liệu tham chiếu; code WIP bỏ (show diff trước khi xóa).
 
 ---
 
