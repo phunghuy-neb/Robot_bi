@@ -29,6 +29,7 @@ runtime/_family_*_test_db/
 # Temporary & log files
 logs/
 .claude-review/
+.claude-ai-train/
 *.log
 *.log.*
 tmp_*
@@ -82,6 +83,11 @@ node_modules/
 dist/
 frontend/parent_app/node_modules/
 frontend/parent_app/dist/
+
+# Mockup tham chiếu cho đợt FE rebuild 2026-07 (tài liệu làm việc, không track;
+# sẽ archive vào nhánh riêng rồi xóa khi Phase 2 xong)
+frontend/parent_app/reference-mockups/
+ASSET/
 
 # CodeGraph local index (not tracked)
 .codegraph/
