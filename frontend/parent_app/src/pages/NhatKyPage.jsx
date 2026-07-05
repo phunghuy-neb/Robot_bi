@@ -21,6 +21,7 @@ import {
   getSpecialMemories,
   addSpecialMemory,
   deleteSpecialMemory,
+  remindDueSpecialMemories,
   showToast,
 } from '../services/api.js';
 import StateBox from '../ui/StateBox.jsx';
@@ -535,6 +536,24 @@ function KyUcTab() {
     }
   }
 
+  // Ghi ký ức ĐẾN HẠN hôm nay vào Nhật ký sự kiện (idempotent phía server).
+  async function onRemindDue() {
+    setBusy(true);
+    const res = await remindDueSpecialMemories();
+    setBusy(false);
+    if (res) {
+      showToast(
+        res.created > 0
+          ? `Đã ghi ${res.created} nhắc nhở vào Nhật ký sự kiện`
+          : 'Hôm nay đã ghi nhắc rồi — không có gì mới.',
+      );
+    } else {
+      showToast('Không ghi được nhắc nhở');
+    }
+  }
+
+  const dueCount = items.filter((m) => m.due_today).length;
+
   const inputCls =
     'min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm outline-none focus:border-brand';
 
@@ -628,6 +647,21 @@ function KyUcTab() {
       )}
       {state === 'empty' && (
         <StateBox state="empty" emptyText="Chưa có ký ức nào. Hãy thêm ký ức đầu tiên nhé!" emptyIcon="🌟" />
+      )}
+      {state === 'data' && dueCount > 0 && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-warn-soft px-4 py-3">
+          <span className="text-sm font-medium text-warn">
+            🔔 Hôm nay có {dueCount} ký ức đến hạn — Bi có thể nhắc trong Nhật ký sự kiện.
+          </span>
+          <button
+            type="button"
+            onClick={onRemindDue}
+            disabled={busy}
+            className="flex min-h-11 items-center rounded-xl bg-surface px-3 text-sm font-semibold text-ink-2 hover:bg-surface-2 disabled:opacity-60"
+          >
+            Ghi vào Nhật ký
+          </button>
+        </div>
       )}
       {state === 'data' && (
         <ul className="grid gap-2 lg:grid-cols-2">

@@ -98,6 +98,17 @@ export default function AppShell() {
     window.scrollTo(0, 0);
     setDrawerOpen(false);
   }, [location.pathname]);
+
+  // Đóng tab/reload khi camera hoặc mom-mic đang chạy: dừng stream chủ động (FIX-02 bản cũ).
+  useEffect(() => {
+    const onBeforeUnload = () => {
+      stopCamera();
+      stopMomMic();
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, []);
+
   const items = navItemsFor(user);
   const current = items.find(
     (it) => (it.path === '/' ? location.pathname === '/' : location.pathname.startsWith(it.path)),
