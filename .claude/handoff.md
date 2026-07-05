@@ -124,6 +124,9 @@
     'Xem lại' file gốc + chế độ Sửa đề + panel thêm câu theo chủ đề ở Luyện theo bài.
     Test nhóm 108 (4 test). **747/747 PASS**, build PASS.
     ⚠ Chưa verify OCR Gemini với ảnh/PDF-scan THẬT (cần key + file thật — user thử tay).
+  - `.env.example` đã có PHẦN 6 THANH TOÁN (commit `0b1acf2`): PAY_BANK_BIN/PAY_BANK_ACCOUNT/
+    PAY_ACCOUNT_NAME (kèm bảng mã BIN ngân hàng) + placeholder cổng merchant V2 (comment).
+    User TỰ điền vào .env (AI không đụng .env). Backend D2 sẽ đọc 3 biến này.
   - NEXT (theo plan §8): Slice D1 — quota Free + usage_counters + check_quota trả 402
     (gate: tạo đề custom, AI parse text/file, upload file, thêm hồ sơ con) → D2 VietQR
     (bảng plans/family_subscriptions/payment_orders, adapter, admin confirm/grant, FE
