@@ -684,7 +684,7 @@ export default function NhatKyPage() {
         Lịch sử trò chuyện, cảm xúc và những điều đáng nhớ của bé cùng Bi.
       </p>
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Mục nhật ký">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Mục nhật ký">
         {TABS.map((t) => {
           const Icon = t.icon;
           const active = tab === t.key;
@@ -692,8 +692,7 @@ export default function NhatKyPage() {
             <button
               key={t.key}
               type="button"
-              role="tab"
-              aria-selected={active}
+              aria-pressed={active}
               onClick={() => setTab(t.key)}
               className={`flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors ${
                 active ? 'bg-brand text-on-brand' : 'bg-surface text-ink-2 shadow-c-sm hover:bg-surface-2'
