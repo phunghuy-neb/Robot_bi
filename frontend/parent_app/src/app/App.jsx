@@ -12,6 +12,7 @@ import KhamPhaPage from '../pages/KhamPhaPage.jsx';
 import CaiDatPage from '../pages/CaiDatPage.jsx';
 import HocTapPage from '../pages/hoctap/HocTapPage.jsx';
 import TheoDoiPage from '../pages/TheoDoiPage.jsx';
+import GiaDinhPage from '../pages/GiaDinhPage.jsx';
 
 // Trang chủ là màn của phụ huynh — tài khoản con vào thẳng Học tập.
 function HomeGate() {
@@ -51,10 +52,7 @@ export default function App() {
               path="ban-be/*"
               element={<PageStub title="Bạn bè & tin nhắn" desc="Kết bạn giữa các phụ huynh, chat và chia sẻ đề cho nhau." />}
             />
-            <Route
-              path="gia-dinh"
-              element={<PageStub title="Gia đình" desc="Thành viên, tài khoản con, phân quyền từng bé (owner quản lý)." />}
-            />
+            <Route path="gia-dinh" element={<GiaDinhPage />} />
             <Route
               path="tai-khoan"
               element={<PageStub title="Tài khoản & gói" desc="Gói hiện tại, quota upload đề, nâng cấp bằng quét QR / ZaloPay / VNPay / MoMo." />}
