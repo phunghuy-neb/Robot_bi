@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import StateBox from '../../ui/StateBox.jsx';
+import { activeChildId } from '../../app/activeChild.js';
 import { showToast, getMistakes, getTopicMastery } from '../../services/api.js';
 import { BO_GD_SUBJECTS, MOCK_EXAM_SUBJECTS, ROADMAP_SUBJECTS, masteryBand } from './constants.js';
 import { SubHeader, useSubject } from './shared.jsx';
@@ -44,7 +45,7 @@ function MasteryPanel({ subjectKey }) {
   useEffect(() => {
     let alive = true;
     setTopics(null);
-    getTopicMastery(subjectKey)
+    getTopicMastery(subjectKey, activeChildId())
       .then((d) => alive && setTopics(d?.topics || []))
       .catch(() => alive && setTopics([]));
     return () => {
@@ -95,7 +96,7 @@ export default function SubjectHomeView() {
 
   useEffect(() => {
     let alive = true;
-    getMistakes(key)
+    getMistakes(key, activeChildId())
       .then((d) => alive && setMistakeCount(d?.count ?? 0))
       .catch(() => {});
     return () => {

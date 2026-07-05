@@ -200,14 +200,17 @@ Làm trước để mọi cụm sau ghi dữ liệu mới đã có `child_id` t�
 Effort dự kiến khi thực thi: slice 1–2 **high không ultracode** (schema/API phụ thuộc chặt);
 slice 4–6 có thể cân nhắc fan-out nhẹ sau khi contract đóng (sẽ trình lại theo effort_policy từng slice).
 
-## 9. Cần USER CHỐT trước khi code
+## 9. Quyết định user — ĐÃ CHỐT 2026-07-06 ("1 ok 2 tôi điền sau 3 ok 4 websocket 5 ok 6 ok")
 
-1. **Bảng giá gói** §5.2 — 3 mức đề xuất (Free / 49k / 99k) + hạn mức: chốt số hay đổi?
-2. **Thông tin nhận tiền VietQR** — bank BIN + số TK + tên (đưa vào `.env`, tôi không tự điền).
-3. **Giới hạn upload** — 10 MB/file OK?
-4. **Chat polling 5s** (đơn giản, đủ dùng) hay đầu tư WS ngay từ V1?
-5. **US14**: 2 môn seed đầu tiên là `vietnamese` + `logic` — đồng ý hay chọn môn khác?
-6. Xác nhận lại: admin đọc được nội dung đề gia đình khi duyệt (hệ quả luồng promote) — OK?
+1. **Bảng giá gói** §5.2: DUYỆT nguyên 3 mức Free / 49k / 99k + hạn mức đề xuất.
+2. **VietQR**: user tự điền `PAY_BANK_BIN`/`PAY_BANK_ACCOUNT`/`PAY_ACCOUNT_NAME` vào `.env` sau;
+   backend đọc từ env, thiếu biến → /tai-khoan hiện "chưa cấu hình thanh toán" (degrade trung thực).
+3. **Upload**: 10 MB/file DUYỆT.
+4. **Chat: WebSocket ngay từ V1** — thiết kế: KHÔNG mở socket mới; tái dùng kênh WS notifier sẵn có
+   (đã auth token): khi có tin nhắn mới server đẩy event `friend_message` {friendship_id, message_id}
+   tới user nhận → FE đang mở màn chat fetch tin mới; fallback tự động về polling khi WS rớt.
+5. **US14**: seed `vietnamese` + `logic` DUYỆT.
+6. **Admin đọc nội dung đề khi duyệt**: XÁC NHẬN OK.
 
 ## 10. Rủi ro chính
 

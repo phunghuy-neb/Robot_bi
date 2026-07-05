@@ -437,8 +437,9 @@ export async function deleteChildProfile(childId) {
   return apiFetch(`/api/children/${childId}`, { method: 'DELETE' });
 }
 
-export async function getLearningModules() {
-  return apiFetch('/api/learning/modules');
+export async function getLearningModules(childId = '') {
+  const q = childId ? `?child_id=${encodeURIComponent(childId)}` : '';
+  return apiFetch(`/api/learning/modules${q}`);
 }
 
 // —— Learning Hub redesign (spec 007) ——
@@ -447,11 +448,19 @@ export async function getLearningSubjects() {
   return data?.subjects || [];
 }
 // Stub helpers — nối backend ở các lát sau (US4-US7):
-export async function getMistakes(subject) {
-  return apiFetch(`/api/learning/mistakes${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`);
+export async function getMistakes(subject, childId = '') {
+  const qs = new URLSearchParams();
+  if (subject) qs.set('subject', subject);
+  if (childId) qs.set('child_id', childId);
+  const q = qs.toString();
+  return apiFetch(`/api/learning/mistakes${q ? `?${q}` : ''}`);
 }
-export async function getTopicMastery(subject) {
-  return apiFetch(`/api/learning/mastery${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`);
+export async function getTopicMastery(subject, childId = '') {
+  const qs = new URLSearchParams();
+  if (subject) qs.set('subject', subject);
+  if (childId) qs.set('child_id', childId);
+  const q = qs.toString();
+  return apiFetch(`/api/learning/mastery${q ? `?${q}` : ''}`);
 }
 export async function getPracticeQuestions(subject, topic, limit = 10) {
   const qs = new URLSearchParams({ subject, ...(topic ? { topic } : {}), limit: String(limit) });
@@ -477,20 +486,22 @@ export async function parseExamText(text) {
   });
 }
 
-export async function getLearningLesson(lessonId) {
-  return apiFetch(`/api/learning/lessons/${lessonId}`);
+export async function getLearningLesson(lessonId, childId = '') {
+  const q = childId ? `?child_id=${encodeURIComponent(childId)}` : '';
+  return apiFetch(`/api/learning/lessons/${lessonId}${q}`);
 }
 
-export async function submitLearningLesson(lessonId, answers) {
+export async function submitLearningLesson(lessonId, answers, childId = '') {
   return apiFetch(`/api/learning/lessons/${lessonId}/submit`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ answers }),
+    body: JSON.stringify({ answers, child_id: childId }),
   });
 }
 
-export async function getLearningProgress() {
-  return apiFetch('/api/learning/progress');
+export async function getLearningProgress(childId = '') {
+  const q = childId ? `?child_id=${encodeURIComponent(childId)}` : '';
+  return apiFetch(`/api/learning/progress${q}`);
 }
 
 // —— Exam system (Phase 1): question bank, exam papers, attempts ——
@@ -513,11 +524,11 @@ export async function getExam(paperId) {
   return apiFetch(`/api/learning/exams/${paperId}`);
 }
 
-export async function submitExam(paperId, answers, timeSpentSeconds = 0) {
+export async function submitExam(paperId, answers, timeSpentSeconds = 0, childId = '') {
   return apiFetch(`/api/learning/exams/${paperId}/submit`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ answers, time_spent_seconds: timeSpentSeconds }),
+    body: JSON.stringify({ answers, time_spent_seconds: timeSpentSeconds, child_id: childId }),
   });
 }
 
@@ -525,20 +536,21 @@ export async function submitExam(paperId, answers, timeSpentSeconds = 0) {
 // `responses` = written answers (writing skill); `transcripts` = spoken text
 // (speaking skill). The backend reads the relevant map based on the paper skill.
 // Speaking với AUDIO THẬT: upload từng clip ghi âm; server transcribe (Whisper) rồi chấm.
-export async function submitToeicSpeakingAudio(paperId, { questionIds = [], blobs = [], timeSpentSeconds = 0, language = 'en' } = {}) {
+export async function submitToeicSpeakingAudio(paperId, { questionIds = [], blobs = [], timeSpentSeconds = 0, language = 'en', childId = '' } = {}) {
   const fd = new FormData();
   questionIds.forEach(q => fd.append('question_ids', q));
   blobs.forEach((b, i) => fd.append('files', b, `q${i}.webm`));
   fd.append('time_spent_seconds', String(timeSpentSeconds));
   fd.append('language', language);
+  if (childId) fd.append('child_id', childId);
   return apiFetch(`/api/learning/exams/${paperId}/submit-speaking-audio`, { method: 'POST', body: fd });
 }
 
-export async function submitToeicSW(paperId, { responses = {}, transcripts = {}, timeSpentSeconds = 0 } = {}) {
+export async function submitToeicSW(paperId, { responses = {}, transcripts = {}, timeSpentSeconds = 0, childId = '' } = {}) {
   return apiFetch(`/api/learning/exams/${paperId}/submit-toeic-sw`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ responses, transcripts, time_spent_seconds: timeSpentSeconds }),
+    body: JSON.stringify({ responses, transcripts, time_spent_seconds: timeSpentSeconds, child_id: childId }),
   });
 }
 
@@ -559,8 +571,9 @@ export async function adminListPapers() {
   return data?.papers || [];
 }
 
-export async function getExamSessions(limit = 50) {
-  return apiFetch(`/api/learning/exams/sessions?limit=${limit}`);
+export async function getExamSessions(limit = 50, childId = '') {
+  const q = childId ? `&child_id=${encodeURIComponent(childId)}` : '';
+  return apiFetch(`/api/learning/exams/sessions?limit=${limit}${q}`);
 }
 
 export async function getExamSession(sessionId) {
@@ -1019,4 +1032,9 @@ export async function setMusicVolume(level) {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ level: Number(level) }),
   });
+}
+
+// —— Per-child (Phase 3 cụm A): tổng quan học tập mọi bé — tab Theo dõi ——
+export async function getLearningOverview() {
+  return apiFetch('/api/learning/overview');
 }

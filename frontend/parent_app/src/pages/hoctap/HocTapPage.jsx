@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { EXAM_RESUME_KEY } from './constants.js';
+import ChildGate from './ChildGate.jsx';
 import SubjectGridView from './SubjectGridView.jsx';
 import SubjectHomeView from './SubjectHomeView.jsx';
 import RoadmapView from './RoadmapView.jsx';
@@ -33,14 +34,16 @@ export default function HocTapPage() {
   }, []);
 
   return (
-    <Routes>
-      <Route index element={<SubjectGridView />} />
-      <Route path="mon/:key" element={<SubjectHomeView />} />
-      <Route path="mon/:key/lo-trinh" element={<RoadmapView />} />
-      <Route path="mon/:key/luyen-bai" element={<PracticeView />} />
-      <Route path="mon/:key/so-loi" element={<ErrorBookView />} />
-      <Route path="mon/:key/de" element={<ExamListView />} />
-      <Route path="*" element={<Navigate to="/hoc-tap" replace />} />
-    </Routes>
+    <ChildGate>
+      <Routes>
+        <Route index element={<SubjectGridView />} />
+        <Route path="mon/:key" element={<SubjectHomeView />} />
+        <Route path="mon/:key/lo-trinh" element={<RoadmapView />} />
+        <Route path="mon/:key/luyen-bai" element={<PracticeView />} />
+        <Route path="mon/:key/so-loi" element={<ErrorBookView />} />
+        <Route path="mon/:key/de" element={<ExamListView />} />
+        <Route path="*" element={<Navigate to="/hoc-tap" replace />} />
+      </Routes>
+    </ChildGate>
   );
 }

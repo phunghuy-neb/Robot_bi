@@ -1776,18 +1776,21 @@ def test_28_1_webrtc_closes_old_pc_on_reconnect():
 
 
 def test_28_2_tab_switch_cleanup_camera_mom_mic():
-    with open("frontend/parent_app/src/App.jsx", encoding="utf-8") as f:
+    # App rebuild 2026-07: doi route (react-router) thay handleTabChange cu —
+    # AppShell phai tat camera + mom mic moi khi location.pathname doi.
+    with open("frontend/parent_app/src/app/AppShell.jsx", encoding="utf-8") as f:
         src = f.read()
-    assert "stopCamera" in src, "App.jsx phai co stopCamera"
-    assert "stopMomMic" in src, "App.jsx phai co stopMomMic"
-    tab_fn_start = src.find("handleTabChange")
-    assert tab_fn_start >= 0, "Phai co handleTabChange function"
-    tab_src = src[tab_fn_start: tab_fn_start + 400]
-    assert "stopCamera" in tab_src and "stopMomMic" in tab_src, "handleTabChange phai cleanup camera va mom mic"
+    assert "stopCamera" in src, "AppShell.jsx phai co stopCamera"
+    assert "stopMomMic" in src, "AppShell.jsx phai co stopMomMic"
+    eff_idx = src.find("location.pathname]")
+    assert eff_idx >= 0, "Phai co effect theo location.pathname"
+    eff_src = src[max(0, eff_idx - 400):eff_idx]
+    assert "stopCamera" in eff_src and "stopMomMic" in eff_src, "Effect doi route phai cleanup camera va mom mic"
 
 
 def test_28_3_webrtc_connectionstatechange_handler():
-    with open("frontend/parent_app/src/pages/MonitorPage.jsx", encoding="utf-8") as f:
+    # App rebuild 2026-07: MonitorPage → GiamSatPage (logic port nguyen ven).
+    with open("frontend/parent_app/src/pages/GiamSatPage.jsx", encoding="utf-8") as f:
         src = f.read()
     assert "onError" in src or "onconnectionstatechange" in src, "Phai co camera connection/disconnect handler"
     assert "camError" in src or "disconnected" in src, "Phai handle camera disconnected/error state"
@@ -1892,25 +1895,26 @@ def test_29_1_webrtc_offer_closes_old_pc():
 
 # Test 29.2 - FIX-02: beforeunload co stopCamera va stopAudioMonitor
 def test_29_2_beforeunload_stops_camera_and_audio_monitor():
-    with open("frontend/parent_app/src/App.jsx", encoding="utf-8") as f:
+    # App rebuild 2026-07: beforeunload dang ky trong AppShell.jsx.
+    with open("frontend/parent_app/src/app/AppShell.jsx", encoding="utf-8") as f:
         src = f.read()
     bu_idx = src.find("beforeunload")
     assert bu_idx >= 0, "Phai co beforeunload handler"
-    bu_section = src[bu_idx:bu_idx + 300]
+    bu_section = src[max(0, bu_idx - 300):bu_idx + 300]
     assert "stopCamera" in bu_section, "beforeunload phai goi stopCamera()"
     assert "stopAudioMonitor" in bu_section or "stopMomMic" in bu_section, "beforeunload phai goi stop audio"
 
 
-# Test 29.3 - FIX-03: doLogout co stopCamera o dau
+# Test 29.3 - FIX-03: logout co stopCamera o dau
 def test_29_3_do_logout_stops_camera_early():
-    with open("frontend/parent_app/src/App.jsx", encoding="utf-8") as f:
+    # App rebuild 2026-07: logout = signOut trong app/auth.jsx.
+    with open("frontend/parent_app/src/app/auth.jsx", encoding="utf-8") as f:
         src = f.read()
-    logout_idx = src.find("async function doLogout")
-    if logout_idx < 0:
-        logout_idx = src.find("handleLogout")
-    assert logout_idx >= 0, "Phai co handleLogout / doLogout function"
+    logout_idx = src.find("signOut = useCallback")
+    assert logout_idx >= 0, "Phai co signOut function"
     logout_start = src[logout_idx:logout_idx + 400]
     assert "stopCamera" in logout_start, "stopCamera phai duoc goi trong logout"
+    assert "stopMomMic" in logout_start, "stopMomMic phai duoc goi trong logout"
 
 
 # Test 29.4 - FIX-04: speech content khong log o INFO
@@ -3546,10 +3550,14 @@ def test_48_2_delete_family_emotion_logs():
 
 
 def test_48_3_music_volume_field_handled():
-    with open("frontend/parent_app/src/pages/MorePage.jsx", encoding="utf-8") as f:
+    # App rebuild 2026-07: MorePage → KhamPhaPage + helper setMusicVolume trong api.js.
+    with open("frontend/parent_app/src/pages/KhamPhaPage.jsx", encoding="utf-8") as f:
         frontend_src = f.read()
-    assert "JSON.stringify({ level: parseInt(v) })" in frontend_src or "level: parseInt" in frontend_src, (
-        "Frontend phai gui level cho /api/music/volume"
+    assert "setMusicVolume" in frontend_src, "KhamPhaPage phai goi setMusicVolume"
+    with open("frontend/parent_app/src/services/api.js", encoding="utf-8") as f:
+        api_src = f.read()
+    assert "level: Number(level)" in api_src or "level: parseInt" in api_src, (
+        "api.js phai gui level cho /api/music/volume"
     )
     import inspect
     from src.api.routers import music_router
@@ -6888,11 +6896,12 @@ def test_76_api_js_has_send_parent_chat():
     assert "/api/parent-chat/send" in src, "api.js must call /api/parent-chat/send"
 
 def test_76_learning_page_wired():
-    src = open("frontend/parent_app/src/pages/LearningPage.jsx").read()
-    assert "sendParentChat" in src, "LearningPage must import and use sendParentChat"
-    assert "getParentChatHistory" in src, "LearningPage must import and use getParentChatHistory"
-    assert "coming-soon" not in src or "Chat với Bi" not in src.split("coming-soon")[0].split("\n")[-1], \
-        "Chat với Bi section must not have coming-soon badge"
+    # App rebuild 2026-07: LearningPage cu bo theo teardown duyet; "hoi Bi" nay la
+    # askBiExplain trong luyen theo bai (PracticeView). Parent-chat API van ton tai o BE.
+    src = open("frontend/parent_app/src/pages/hoctap/PracticeView.jsx", encoding="utf-8").read()
+    assert "askBiExplain" in src, "PracticeView phai dung askBiExplain (Hoi Bi vi sao)"
+    assert "Hỏi Bi" in src, "PracticeView phai co nut Hoi Bi"
+    assert "sắp có" not in src.lower(), "Hoi Bi phai la tinh nang that, khong placeholder"
 
 def test_76_admin_router_log_buffer():
     import importlib
@@ -6953,16 +6962,18 @@ def test_77_api_js_has_delete_child_profile():
 
 
 def test_77_settings_overlay_add_form():
-    src = open("frontend/parent_app/src/components/SettingsOverlay.jsx", encoding="utf-8").read()
-    assert "addChildProfile" in src, "SettingsOverlay phải import addChildProfile"
-    assert "handleAddChild" in src, "SettingsOverlay phải có handleAddChild handler"
-    assert "showAddChild" in src, "SettingsOverlay phải có showAddChild state"
+    # App rebuild 2026-07: SettingsOverlay → CaiDatPage (section Ho so tre).
+    src = open("frontend/parent_app/src/pages/CaiDatPage.jsx", encoding="utf-8").read()
+    assert "addChildProfile" in src, "CaiDatPage phải import addChildProfile"
+    assert "onAdd" in src, "CaiDatPage phải có handler thêm hồ sơ"
+    assert "formOpen" in src, "CaiDatPage phải có state mở form thêm hồ sơ"
 
 
 def test_77_settings_overlay_delete_button():
-    src = open("frontend/parent_app/src/components/SettingsOverlay.jsx", encoding="utf-8").read()
-    assert "deleteChildProfile" in src, "SettingsOverlay phải import deleteChildProfile"
-    assert "handleDeleteChild" in src, "SettingsOverlay phải có handleDeleteChild handler"
+    # App rebuild 2026-07: SettingsOverlay → CaiDatPage (section Ho so tre).
+    src = open("frontend/parent_app/src/pages/CaiDatPage.jsx", encoding="utf-8").read()
+    assert "deleteChildProfile" in src, "CaiDatPage phải import deleteChildProfile"
+    assert "onDelete" in src, "CaiDatPage phải có handler xóa hồ sơ"
 
 
 def test_77_get_system_logs_returns_empty_not_mock():
@@ -9035,16 +9046,17 @@ print("\n[Group 98] Parent/Admin App — trò chơi dùng được không cần 
 
 
 def test_98_parent_more_page_games_are_playable():
+    # App rebuild 2026-07: MorePage → KhamPhaPage (section Trò chơi, modal that).
     from pathlib import Path as _P
     api_src = _P("frontend/parent_app/src/services/api.js").read_text(encoding="utf-8")
-    page_src = _P("frontend/parent_app/src/pages/MorePage.jsx").read_text(encoding="utf-8")
+    page_src = _P("frontend/parent_app/src/pages/KhamPhaPage.jsx").read_text(encoding="utf-8")
 
     for name in (
         "startWordQuiz", "getWordQuizQuestion", "answerWordQuiz", "endWordQuiz",
         "startVoiceQuiz", "getVoiceQuizRiddle", "answerVoiceQuiz", "getGameScores",
     ):
         assert f"export async function {name}" in api_src, f"api.js phải export {name}"
-        assert name in page_src, f"MorePage phải dùng {name}"
+        assert name in page_src, f"KhamPhaPage phải dùng {name}"
 
     assert "url: g.source_url" in api_src, "getInteractiveGames phải giữ source_url để mở game"
     assert "tags: g.tags" in api_src, "getInteractiveGames phải giữ tags để suy luận loại game"
@@ -9073,19 +9085,16 @@ print("\n[Group 99] Parent App — Nhật ký + nhắc kỷ niệm không cần 
 
 
 def test_99_journal_filters_and_browser_playback_are_wired():
+    # App rebuild 2026-07: JournalPage → NhatKyPage (search + loc loai + doc lai speechSynthesis).
     from pathlib import Path as _P
 
-    journal_src = _P("frontend/parent_app/src/pages/JournalPage.jsx").read_text(encoding="utf-8")
-    style_src = _P("frontend/parent_app/src/styles.css").read_text(encoding="utf-8")
+    journal_src = _P("frontend/parent_app/src/pages/NhatKyPage.jsx").read_text(encoding="utf-8")
 
-    assert "FeatureBadge" not in journal_src, "Journal không được giữ badge coming-soon"
-    assert "Lọc theo thiết bị" not in journal_src, "Bộ lọc nâng cao phải là filter thật"
-    assert "disabled title=\"Sắp hỗ trợ\"" not in journal_src, "Phát lại hội thoại không được disabled placeholder"
-    assert "advancedFilters" in journal_src and "journal-advanced-panel" in journal_src
+    assert "FeatureBadge" not in journal_src, "Nhat ky khong duoc giu badge coming-soon"
     assert "filterType === 'chat' && c.is_homework" in journal_src, "Tab Trò chuyện phải loại hội thoại bài tập"
+    assert "filterType === 'homework'" in journal_src, "Phai co bo loc bai tap that"
     assert "speechSynthesis" in journal_src and "SpeechSynthesisUtterance" in journal_src
-    assert "handleReplayThread" in journal_src and "stopPlayback" in journal_src
-    assert ".journal-playback-bar" in style_src and ".chat-entry.is-playing" in style_src
+    assert "speakTurn" in journal_src and "stopSpeak" in journal_src, "Phat lai/dung doc phai la nut that"
 
 
 def test_99_special_memory_due_event_idempotent():
@@ -9135,30 +9144,33 @@ def test_99_special_memory_due_event_idempotent():
 
 
 def test_99_special_memory_reminder_frontend_wired():
+    # App rebuild 2026-07: SpecialMemories → tab Ký ức trong NhatKyPage.
     from pathlib import Path as _P
 
     api_src = _P("frontend/parent_app/src/services/api.js").read_text(encoding="utf-8")
-    memory_src = _P("frontend/parent_app/src/components/SpecialMemories.jsx").read_text(encoding="utf-8")
-    style_src = _P("frontend/parent_app/src/styles.css").read_text(encoding="utf-8")
+    memory_src = _P("frontend/parent_app/src/pages/NhatKyPage.jsx").read_text(encoding="utf-8")
 
     assert "export async function remindDueSpecialMemories" in api_src
     assert "/api/memories/special/remind-due" in api_src
     assert "remindDueSpecialMemories" in memory_src
     assert "Ghi vào Nhật ký" in memory_src
-    assert "special-memory-alert" in memory_src and ".special-memory-alert" in style_src
+    assert "due_today" in memory_src, "Phai danh dau ky uc den han hom nay"
 
 
 def test_99_parent_app_child_picker_replaces_placeholder():
+    # App rebuild 2026-07: bo chon be that nam o TheoDoiPage (per-child Phase 3).
     from pathlib import Path as _P
 
-    app_src = _P("frontend/parent_app/src/App.jsx").read_text(encoding="utf-8")
-    style_src = _P("frontend/parent_app/src/styles.css").read_text(encoding="utf-8")
+    page_src = _P("frontend/parent_app/src/pages/TheoDoiPage.jsx").read_text(encoding="utf-8")
 
-    assert "Chọn hồ sơ trẻ: Sắp hỗ trợ" not in app_src
-    assert "getChildProfiles" in app_src
-    assert "childPickerOpen" in app_src and "chooseChild" in app_src
-    assert "child-picker-panel" in app_src and ".child-picker-panel" in style_src
-    assert "Quản lý hồ sơ" in app_src, "Selector cần nối sang SettingsOverlay để thêm/sửa hồ sơ"
+    assert "Sắp hỗ trợ" not in page_src
+    assert "getLearningOverview" in page_src, "Bo chon be phai dung du lieu that /api/learning/overview"
+    assert "selectedChild" in page_src, "Phai co state chon be"
+    assert "Cả nhà" in page_src, "Phai co lua chon xem chung ca nha"
+
+    gate_src = _P("frontend/parent_app/src/pages/hoctap/ChildGate.jsx").read_text(encoding="utf-8")
+    assert "getChildProfiles" in gate_src, "Cong 'Be nao dang hoc' phai dung /api/children that"
+    assert "setActiveChild" in gate_src, "Phai luu be dang hoc (sessionStorage)"
 
 
 test("99.1  Journal có filter nâng cao thật + browser playback",              test_99_journal_filters_and_browser_playback_are_wired)
@@ -9570,6 +9582,118 @@ def test_106_parse_text_extract_json_helper():
 
 test("106.1  /exams/parse-text: lọc câu không hợp lệ + 400 rỗng + cần auth",  test_106_parse_text_validates_and_filters)
 test("106.2  _extract_json_array tách JSON quanh chữ thừa / fence",          test_106_parse_text_extract_json_helper)
+
+# == GROUP 107: Per-child learning data (Phase 3 cụm A) =====================
+print("\n[Group 107] Per-child learning data (Phase 3 cụm A)")
+
+
+def _107_mk_child(client, headers, name):
+    r = client.post(
+        "/api/children",
+        json={"name": name, "age": 8, "grade": "2", "avatar": "🧒"},
+        headers=headers,
+    )
+    assert r.status_code == 200, r.text
+    return r.json()["child"]["child_id"]
+
+
+def test_107_1_resolve_child_ownership():
+    """Phụ huynh gửi child_id của gia đình KHÁC → 404 (family isolation)."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+
+    fam_a = f"pc-a-{_uuid.uuid4().hex[:6]}"
+    fam_b = f"pc-b-{_uuid.uuid4().hex[:6]}"
+    _, ha = _admin_mk_user("pcowner", fam_a, False)
+    _, hb = _admin_mk_user("pcother", fam_b, False)
+    client = TestClient(app)
+    child_b = _107_mk_child(client, hb, "BeNhaB")
+
+    # Nhà A dùng child_id của nhà B → 404
+    r = client.get(f"/api/learning/streak?child_id={child_b}", headers=ha)
+    assert r.status_code == 404, f"child khac family phai 404, got {r.status_code}"
+    # Nhà B dùng đúng con mình → 200
+    r = client.get(f"/api/learning/streak?child_id={child_b}", headers=hb)
+    assert r.status_code == 200, r.text
+
+
+def test_107_2_streak_separated_per_child():
+    """Streak/XP tách theo từng bé + '' (cả nhà) là dòng riêng."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+
+    fam = f"pc-s-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("pcstreak", fam, False)
+    client = TestClient(app)
+    c1 = _107_mk_child(client, h, "Na")
+    c2 = _107_mk_child(client, h, "Bin")
+
+    r0 = client.get("/api/learning/streak", headers=h)
+    r1 = client.get(f"/api/learning/streak?child_id={c1}", headers=h)
+    r2 = client.get(f"/api/learning/streak?child_id={c2}", headers=h)
+    assert r0.status_code == r1.status_code == r2.status_code == 200
+    from src.infrastructure.database.db import get_db_connection
+    with get_db_connection() as conn:
+        rows = conn.execute(
+            "SELECT child_id FROM learning_streaks WHERE family_id = ?", (fam,)
+        ).fetchall()
+    got = {row["child_id"] for row in rows}
+    assert got == {"", c1, c2}, f"phai co 3 dong streak rieng, got {got}"
+
+
+def test_107_3_exam_submit_stores_child_and_overview():
+    """Nộp đề kèm child_id → session gắn đúng bé; /overview trả bé + số đề."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+    from src.infrastructure.database.db import get_db_connection
+
+    fam = f"pc-e-{_uuid.uuid4().hex[:6]}"
+    user, h = _admin_mk_user("pcexam", fam, False)
+    client = TestClient(app)
+    child = _107_mk_child(client, h, "Ti")
+
+    # Tạo đề custom 1 câu rồi nộp với child_id
+    created = client.post(
+        "/api/learning/exams/custom",
+        json={
+            "title": "Đề per-child",
+            "subject": "math",
+            "questions": [{
+                "question": "1+1=?", "options": ["1", "2"], "answer": "2",
+            }],
+        },
+        headers=h,
+    )
+    assert created.status_code == 200, created.text
+    paper_id = created.json()["paper_id"]
+    submitted = client.post(
+        f"/api/learning/exams/{paper_id}/submit",
+        json={"answers": {}, "time_spent_seconds": 5, "child_id": child},
+        headers=h,
+    )
+    assert submitted.status_code == 200, submitted.text
+    session_id = submitted.json()["session_id"]
+    with get_db_connection() as conn:
+        row = conn.execute(
+            "SELECT child_id FROM exam_sessions WHERE session_id = ?", (session_id,)
+        ).fetchone()
+    assert row["child_id"] == child, "exam_sessions phai luu child_id"
+
+    # Overview trả bé với exams_done ≥ 1
+    ov = client.get("/api/learning/overview", headers=h)
+    assert ov.status_code == 200, ov.text
+    kids = {c["child_id"]: c for c in ov.json()["children"]}
+    assert child in kids and kids[child]["exams_done"] >= 1
+
+    # Lọc sessions theo bé
+    ses = client.get(f"/api/learning/exams/sessions?child_id={child}", headers=h)
+    assert ses.status_code == 200
+    assert all(s["child_id"] == child for s in ses.json()["sessions"])
+
+
+test("107.1 per-child: child_id khác family → 404 (isolation)",   test_107_1_resolve_child_ownership)
+test("107.2 per-child: streak tách riêng từng bé + cả nhà",       test_107_2_streak_separated_per_child)
+test("107.3 per-child: exam session gắn bé + overview + filter",  test_107_3_exam_submit_stores_child_and_overview)
 
 # == RESULTS ================================================================
 print("\n" + "=" * 60)

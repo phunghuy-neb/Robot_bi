@@ -51,28 +51,56 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _get_or_create_streak(conn, family_id: str) -> dict:
+def resolve_child_id(conn, current_user: dict, requested: str | None) -> str:
+    """Chốt child_id cho dữ liệu học tập (Phase 3 cụm A — per-child).
+
+    - Tài khoản CON: luôn dùng hồ sơ gắn với tài khoản (users.child_profile_id),
+      BỎ QUA giá trị client gửi lên (không cho con mạo danh bé khác).
+    - Tài khoản phụ huynh: validate hồ sơ thuộc đúng family (404 nếu không);
+      không gửi → '' = dữ liệu chung cả nhà (tương thích dữ liệu cũ).
+    """
+    family_id = _require_family(current_user)
+    if current_user.get("role") == "child":
+        row = conn.execute(
+            "SELECT child_profile_id FROM users WHERE user_id = ?",
+            (current_user["user_id"],),
+        ).fetchone()
+        return (row["child_profile_id"] or "") if row else ""
+    cid = (requested or "").strip()
+    if not cid:
+        return ""
     row = conn.execute(
-        "SELECT * FROM learning_streaks WHERE family_id = ?", (family_id,)
+        "SELECT 1 FROM child_profiles WHERE child_id = ? AND family_id = ?",
+        (cid, family_id),
+    ).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="Hồ sơ bé không thuộc gia đình")
+    return cid
+
+
+def _get_or_create_streak(conn, family_id: str, child_id: str = "") -> dict:
+    row = conn.execute(
+        "SELECT * FROM learning_streaks WHERE family_id = ? AND child_id = ?",
+        (family_id, child_id),
     ).fetchone()
     if row:
         return dict(row)
     streak_id = uuid4().hex
     conn.execute(
-        """INSERT INTO learning_streaks (streak_id, family_id, current_streak,
+        """INSERT INTO learning_streaks (streak_id, family_id, child_id, current_streak,
            longest_streak, last_activity_date, total_xp)
-           VALUES (?, ?, 0, 0, NULL, 0)""",
-        (streak_id, family_id),
+           VALUES (?, ?, ?, 0, 0, NULL, 0)""",
+        (streak_id, family_id, child_id),
     )
     return {
-        "streak_id": streak_id, "family_id": family_id,
+        "streak_id": streak_id, "family_id": family_id, "child_id": child_id,
         "current_streak": 0, "longest_streak": 0,
         "last_activity_date": None, "total_xp": 0,
     }
 
 
-def _update_streak(conn, family_id: str, xp_delta: int) -> dict:
-    streak = _get_or_create_streak(conn, family_id)
+def _update_streak(conn, family_id: str, xp_delta: int, child_id: str = "") -> dict:
+    streak = _get_or_create_streak(conn, family_id, child_id)
     today = _today()
     last = streak["last_activity_date"]
     current = streak["current_streak"]
@@ -95,8 +123,8 @@ def _update_streak(conn, family_id: str, xp_delta: int) -> dict:
         """UPDATE learning_streaks
            SET current_streak = ?, longest_streak = ?,
                last_activity_date = ?, total_xp = ?
-           WHERE family_id = ?""",
-        (current, longest, today, total_xp, family_id),
+           WHERE family_id = ? AND child_id = ?""",
+        (current, longest, today, total_xp, family_id, child_id),
     )
     return {**streak, "current_streak": current, "longest_streak": longest,
             "last_activity_date": today, "total_xp": total_xp}
@@ -105,10 +133,12 @@ def _update_streak(conn, family_id: str, xp_delta: int) -> dict:
 @router.get("/api/learning/modules")
 async def get_learning_modules(
     language: Optional[str] = Query(default=None, max_length=20),
+    child_id: Optional[str] = Query(default=None, max_length=64),
     current_user: dict = Depends(get_current_user),
 ):
     family_id = _require_family(current_user)
     with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, child_id)
         if language:
             lessons = conn.execute(
                 "SELECT lesson_id, module FROM learning_lessons WHERE language = ? ORDER BY order_index",
@@ -119,10 +149,11 @@ async def get_learning_modules(
                 "SELECT lesson_id, module FROM learning_lessons ORDER BY order_index"
             ).fetchall()
         progress_rows = conn.execute(
-            "SELECT lesson_id, completed, xp_earned FROM learning_progress WHERE family_id = ?",
-            (family_id,),
+            """SELECT lesson_id, completed, xp_earned FROM learning_progress
+               WHERE family_id = ? AND child_id = ?""",
+            (family_id, cid),
         ).fetchall()
-        streak = _get_or_create_streak(conn, family_id)
+        streak = _get_or_create_streak(conn, family_id, cid)
         conn.commit()
 
     progress_map = {r["lesson_id"]: dict(r) for r in progress_rows}
@@ -163,9 +194,14 @@ async def get_learning_modules(
 
 
 @router.get("/api/learning/lessons/{lesson_id}")
-async def get_lesson(lesson_id: str, current_user: dict = Depends(get_current_user)):
+async def get_lesson(
+    lesson_id: str,
+    child_id: Optional[str] = Query(default=None, max_length=64),
+    current_user: dict = Depends(get_current_user),
+):
     family_id = _require_family(current_user)
     with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, child_id)
         lesson = conn.execute(
             "SELECT * FROM learning_lessons WHERE lesson_id = ?", (lesson_id,)
         ).fetchone()
@@ -176,8 +212,9 @@ async def get_lesson(lesson_id: str, current_user: dict = Depends(get_current_us
             (lesson_id,),
         ).fetchall()
         progress = conn.execute(
-            "SELECT * FROM learning_progress WHERE family_id = ? AND lesson_id = ?",
-            (family_id, lesson_id),
+            """SELECT * FROM learning_progress
+               WHERE family_id = ? AND child_id = ? AND lesson_id = ?""",
+            (family_id, cid, lesson_id),
         ).fetchone()
 
     return {
@@ -199,6 +236,7 @@ async def get_lesson(lesson_id: str, current_user: dict = Depends(get_current_us
 
 class SubmitAnswers(BaseModel):
     answers: list[str]
+    child_id: str = ""
 
 
 @router.post("/api/learning/lessons/{lesson_id}/submit")
@@ -210,6 +248,7 @@ async def submit_lesson(
     family_id = _require_family(current_user)
 
     with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, body.child_id)
         lesson = conn.execute(
             "SELECT * FROM learning_lessons WHERE lesson_id = ?", (lesson_id,)
         ).fetchone()
@@ -241,8 +280,9 @@ async def submit_lesson(
         completed = score >= max(1, round(total * 0.8))
 
         existing = conn.execute(
-            "SELECT progress_id, attempts FROM learning_progress WHERE family_id = ? AND lesson_id = ?",
-            (family_id, lesson_id),
+            """SELECT progress_id, attempts FROM learning_progress
+               WHERE family_id = ? AND child_id = ? AND lesson_id = ?""",
+            (family_id, cid, lesson_id),
         ).fetchone()
 
         if existing:
@@ -252,24 +292,24 @@ async def submit_lesson(
                    SET score = ?, xp_earned = MAX(xp_earned, ?), completed = MAX(completed, ?),
                        completed_at = CASE WHEN ? = 1 AND completed = 0 THEN ? ELSE completed_at END,
                        attempts = ?
-                   WHERE family_id = ? AND lesson_id = ?""",
+                   WHERE family_id = ? AND child_id = ? AND lesson_id = ?""",
                 (score, xp_earned, 1 if completed else 0,
                  1 if completed else 0, _utc_now(),
-                 attempts, family_id, lesson_id),
+                 attempts, family_id, cid, lesson_id),
             )
             xp_earned = xp_earned if not existing else xp_earned
         else:
             attempts = 1
             conn.execute(
                 """INSERT INTO learning_progress
-                   (progress_id, family_id, lesson_id, completed, score, xp_earned, completed_at, attempts)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                (uuid4().hex, family_id, lesson_id,
+                   (progress_id, family_id, child_id, lesson_id, completed, score, xp_earned, completed_at, attempts)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (uuid4().hex, family_id, cid, lesson_id,
                  1 if completed else 0, score, xp_earned,
                  _utc_now() if completed else None, 1),
             )
 
-        streak = _update_streak(conn, family_id, xp_earned)
+        streak = _update_streak(conn, family_id, xp_earned, cid)
         conn.commit()
 
     return {
@@ -287,17 +327,21 @@ async def submit_lesson(
 
 
 @router.get("/api/learning/progress")
-async def get_progress(current_user: dict = Depends(get_current_user)):
+async def get_progress(
+    child_id: Optional[str] = Query(default=None, max_length=64),
+    current_user: dict = Depends(get_current_user),
+):
     family_id = _require_family(current_user)
     with get_db_connection() as conn:
-        streak = _get_or_create_streak(conn, family_id)
+        cid = resolve_child_id(conn, current_user, child_id)
+        streak = _get_or_create_streak(conn, family_id, cid)
         conn.commit()
         rows = conn.execute(
             """SELECT ll.module, lp.completed, lp.xp_earned
                FROM learning_progress lp
                JOIN learning_lessons ll ON ll.lesson_id = lp.lesson_id
-               WHERE lp.family_id = ?""",
-            (family_id,),
+               WHERE lp.family_id = ? AND lp.child_id = ?""",
+            (family_id, cid),
         ).fetchall()
         totals = conn.execute(
             "SELECT module, COUNT(*) as cnt FROM learning_lessons GROUP BY module"
@@ -326,10 +370,14 @@ async def get_progress(current_user: dict = Depends(get_current_user)):
 
 
 @router.get("/api/learning/streak")
-async def get_streak(current_user: dict = Depends(get_current_user)):
+async def get_streak(
+    child_id: Optional[str] = Query(default=None, max_length=64),
+    current_user: dict = Depends(get_current_user),
+):
     family_id = _require_family(current_user)
     with get_db_connection() as conn:
-        streak = _get_or_create_streak(conn, family_id)
+        cid = resolve_child_id(conn, current_user, child_id)
+        streak = _get_or_create_streak(conn, family_id, cid)
         conn.commit()
     return {
         "current": streak["current_streak"],
@@ -387,17 +435,22 @@ async def practice_questions(
 @router.get("/api/learning/mistakes")
 async def learning_mistakes(
     subject: Optional[str] = Query(default=None, max_length=40),
+    child_id: Optional[str] = Query(default=None, max_length=64),
     current_user: dict = Depends(get_current_user),
 ):
     """Sổ lỗi (spec 007 US5): câu trẻ trả lời SAI ở lần GẦN NHẤT (family-scoped, MCQ).
-    Suy từ exam_sessions.answers_json × question_bank.answer. KHÔNG trả đáp án."""
+    Suy từ exam_sessions.answers_json × question_bank.answer. KHÔNG trả đáp án.
+    child_id: lọc theo bé; rỗng = cả nhà (gồm dữ liệu cũ chưa gắn bé)."""
     family_id = _require_family(current_user)
     with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, child_id)
+        child_clause = " AND child_id = ?" if cid else ""
+        child_params = (cid,) if cid else ()
         sessions = conn.execute(
-            """SELECT answers_json FROM exam_sessions
-               WHERE family_id = ? AND status = 'completed'
+            f"""SELECT answers_json FROM exam_sessions
+               WHERE family_id = ? AND status = 'completed'{child_clause}
                ORDER BY completed_at DESC""",
-            (family_id,),
+            (family_id, *child_params),
         ).fetchall()
         latest = {}
         for s in sessions:
@@ -440,44 +493,41 @@ async def learning_mistakes(
     return {"mistakes": mistakes, "count": len(mistakes)}
 
 
-@router.get("/api/learning/mastery")
-async def learning_mastery(
-    subject: Optional[str] = Query(default=None, max_length=40),
-    current_user: dict = Depends(get_current_user),
-):
-    """Mastery theo chủ đề (spec 007 US6): accuracy 0-100 theo `topic` (latest-wins, MCQ,
-    family-scoped). FE map sang band màu+chữ. Trả topics (yếu trước) + overall."""
-    family_id = _require_family(current_user)
-    with get_db_connection() as conn:
-        sessions = conn.execute(
-            """SELECT answers_json FROM exam_sessions
-               WHERE family_id = ? AND status = 'completed' ORDER BY completed_at DESC""",
-            (family_id,),
-        ).fetchall()
-        latest = {}
-        for s in sessions:
-            try:
-                ans = json.loads(s["answers_json"] or "{}")
-            except Exception:
-                ans = {}
-            for qid, a in ans.items():
-                if qid not in latest:
-                    latest[qid] = a
-        if not latest:
-            return {"topics": [], "overall": 0}
-        qids = list(latest.keys())
-        ph = ",".join("?" for _ in qids)
-        params = qids + [family_id]
-        subj_clause = ""
-        if subject:
-            subj_clause = " AND subject = ?"
-            params.append(subject)
-        rows = conn.execute(
-            f"""SELECT question_id, topic, answer FROM question_bank
-                WHERE question_id IN ({ph}) AND question_type = 'mcq'
-                  AND (family_id IS NULL OR family_id = ?){subj_clause}""",
-            tuple(params),
-        ).fetchall()
+def _mastery_topics(conn, family_id: str, child_id: str = "", subject: str | None = None) -> dict:
+    """Tính mastery theo topic (latest-wins, MCQ). child_id rỗng = cả nhà.
+    Dùng chung cho /mastery và /overview."""
+    child_clause = " AND child_id = ?" if child_id else ""
+    child_params = (child_id,) if child_id else ()
+    sessions = conn.execute(
+        f"""SELECT answers_json FROM exam_sessions
+           WHERE family_id = ? AND status = 'completed'{child_clause}
+           ORDER BY completed_at DESC""",
+        (family_id, *child_params),
+    ).fetchall()
+    latest = {}
+    for s in sessions:
+        try:
+            ans = json.loads(s["answers_json"] or "{}")
+        except Exception:
+            ans = {}
+        for qid, a in ans.items():
+            if qid not in latest:
+                latest[qid] = a
+    if not latest:
+        return {"topics": [], "overall": 0}
+    qids = list(latest.keys())
+    ph = ",".join("?" for _ in qids)
+    params = qids + [family_id]
+    subj_clause = ""
+    if subject:
+        subj_clause = " AND subject = ?"
+        params.append(subject)
+    rows = conn.execute(
+        f"""SELECT question_id, topic, answer FROM question_bank
+            WHERE question_id IN ({ph}) AND question_type = 'mcq'
+              AND (family_id IS NULL OR family_id = ?){subj_clause}""",
+        tuple(params),
+    ).fetchall()
     agg = {}
     for r in rows:
         topic = r["topic"] or "Khác"
@@ -495,6 +545,83 @@ async def learning_mastery(
     total_c = sum(t["correct"] for t in topics)
     overall = round(total_c / total_q * 100) if total_q else 0
     return {"topics": topics, "overall": overall}
+
+
+@router.get("/api/learning/mastery")
+async def learning_mastery(
+    subject: Optional[str] = Query(default=None, max_length=40),
+    child_id: Optional[str] = Query(default=None, max_length=64),
+    current_user: dict = Depends(get_current_user),
+):
+    """Mastery theo chủ đề (spec 007 US6): accuracy 0-100 theo `topic` (latest-wins, MCQ).
+    FE map sang band màu+chữ. Trả topics (yếu trước) + overall.
+    child_id: lọc theo bé; rỗng = cả nhà (gồm dữ liệu cũ chưa gắn bé)."""
+    family_id = _require_family(current_user)
+    with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, child_id)
+        return _mastery_topics(conn, family_id, cid, subject)
+
+
+@router.get("/api/learning/overview")
+async def learning_overview(current_user: dict = Depends(get_current_user)):
+    """Tổng quan học tập MỌI BÉ trong nhà (Phase 3 cụm A — tab Theo dõi học tập).
+    Tài khoản con chỉ thấy chính mình. Mỗi bé: streak/XP, số đề đã làm, % trung bình,
+    3 chủ đề yếu nhất."""
+    family_id = _require_family(current_user)
+    with get_db_connection() as conn:
+        if current_user.get("role") == "child":
+            own = resolve_child_id(conn, current_user, None)
+            profiles = conn.execute(
+                "SELECT child_id, name, avatar, grade FROM child_profiles WHERE family_id = ? AND child_id = ?",
+                (family_id, own),
+            ).fetchall()
+        else:
+            profiles = conn.execute(
+                "SELECT child_id, name, avatar, grade FROM child_profiles WHERE family_id = ? ORDER BY created_at",
+                (family_id,),
+            ).fetchall()
+
+        children = []
+        for p in profiles:
+            cid = p["child_id"]
+            streak = _get_or_create_streak(conn, family_id, cid)
+            exam = conn.execute(
+                """SELECT COUNT(*) AS done,
+                          COALESCE(AVG(CASE WHEN max_score > 0
+                              THEN score * 100.0 / max_score END), 0) AS avg_percent
+                   FROM exam_sessions
+                   WHERE family_id = ? AND child_id = ? AND status = 'completed'""",
+                (family_id, cid),
+            ).fetchone()
+            mastery = _mastery_topics(conn, family_id, cid)
+            children.append({
+                "child_id": cid,
+                "name": p["name"],
+                "avatar": p["avatar"] or "🧒",
+                "grade": p["grade"] or "",
+                "streak": streak["current_streak"],
+                "total_xp": streak["total_xp"],
+                "exams_done": exam["done"] or 0,
+                "avg_percent": round(exam["avg_percent"] or 0),
+                "weak_topics": mastery["topics"][:3],
+            })
+
+        family_exam = conn.execute(
+            """SELECT COUNT(*) AS done,
+                      COALESCE(AVG(CASE WHEN max_score > 0
+                          THEN score * 100.0 / max_score END), 0) AS avg_percent
+               FROM exam_sessions WHERE family_id = ? AND status = 'completed'""",
+            (family_id,),
+        ).fetchone()
+        conn.commit()
+
+    return {
+        "children": children,
+        "family_totals": {
+            "exams_done": family_exam["done"] or 0,
+            "avg_percent": round(family_exam["avg_percent"] or 0),
+        },
+    }
 
 
 # ── Hỏi Bi vì sao sai (spec 007 US7) — LLM Socratic + SafetyFilter ──────────────

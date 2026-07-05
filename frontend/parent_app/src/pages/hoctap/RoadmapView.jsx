@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import StateBox from '../../ui/StateBox.jsx';
+import { activeChildId } from '../../app/activeChild.js';
 import {
   getLearningModules,
   getLearningLesson,
@@ -46,7 +47,7 @@ export default function RoadmapView() {
   const [submitting, setSubmitting] = useState(false);
 
   const loadModules = useCallback(async () => {
-    const data = await getLearningModules();
+    const data = await getLearningModules(activeChildId());
     if (data?.modules) {
       setModules(data.modules.filter((m) => (m.subject || 'en') === key));
       setStreak(data.streak || { current: 0, total_xp: 0 });
@@ -61,7 +62,7 @@ export default function RoadmapView() {
   }, [loadModules]);
 
   async function openLesson(lesson) {
-    const data = await getLearningLesson(lesson.lesson_id);
+    const data = await getLearningLesson(lesson.lesson_id, activeChildId());
     if (!data?.items?.length) {
       showToast('Không tải được bài học');
       return;
@@ -92,7 +93,7 @@ export default function RoadmapView() {
         setOptions(shuffleArray(lessonData.items[next].options));
       } else {
         setSubmitting(true);
-        const res = await submitLearningLesson(lessonData.lesson.lesson_id, newAnswers);
+        const res = await submitLearningLesson(lessonData.lesson.lesson_id, newAnswers, activeChildId());
         setSubmitting(false);
         if (res) {
           setResult(res);

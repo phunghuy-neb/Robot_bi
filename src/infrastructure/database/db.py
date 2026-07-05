@@ -1478,6 +1478,7 @@ def init_db() -> None:
                 CREATE TABLE IF NOT EXISTS game_scores (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     family_id TEXT NOT NULL,
+                    child_id TEXT NOT NULL DEFAULT '',
                     score INTEGER NOT NULL,
                     created_at TEXT NOT NULL
                 )
@@ -1558,6 +1559,7 @@ def init_db() -> None:
                 CREATE TABLE IF NOT EXISTS learning_progress (
                     progress_id TEXT PRIMARY KEY,
                     family_id TEXT NOT NULL,
+                    child_id TEXT NOT NULL DEFAULT '',
                     lesson_id TEXT NOT NULL
                         REFERENCES learning_lessons(lesson_id) ON DELETE CASCADE,
                     completed INTEGER NOT NULL DEFAULT 0,
@@ -1565,7 +1567,7 @@ def init_db() -> None:
                     xp_earned INTEGER NOT NULL DEFAULT 0,
                     completed_at TEXT,
                     attempts INTEGER NOT NULL DEFAULT 0,
-                    UNIQUE(family_id, lesson_id)
+                    UNIQUE(family_id, child_id, lesson_id)
                 )
                 '''
             )
@@ -1573,11 +1575,13 @@ def init_db() -> None:
                 '''
                 CREATE TABLE IF NOT EXISTS learning_streaks (
                     streak_id TEXT PRIMARY KEY,
-                    family_id TEXT NOT NULL UNIQUE,
+                    family_id TEXT NOT NULL,
+                    child_id TEXT NOT NULL DEFAULT '',
                     current_streak INTEGER NOT NULL DEFAULT 0,
                     longest_streak INTEGER NOT NULL DEFAULT 0,
                     last_activity_date TEXT,
-                    total_xp INTEGER NOT NULL DEFAULT 0
+                    total_xp INTEGER NOT NULL DEFAULT 0,
+                    UNIQUE(family_id, child_id)
                 )
                 '''
             )
@@ -1657,6 +1661,7 @@ def init_db() -> None:
                 CREATE TABLE IF NOT EXISTS exam_sessions (
                     session_id TEXT PRIMARY KEY,
                     family_id TEXT NOT NULL,
+                    child_id TEXT NOT NULL DEFAULT '',
                     paper_id TEXT NOT NULL,
                     started_at TEXT NOT NULL,
                     completed_at TEXT,
@@ -1670,6 +1675,79 @@ def init_db() -> None:
                 )
                 '''
             )
+            # ── Per-child learning data (Phase 3 — PLAN_BACKEND_PHASE3 cụm A) ──
+            # child_id = '' nghĩa là dữ liệu cũ/chưa gắn bé (đọc ở chế độ "cả nhà").
+            for _tbl in ("exam_sessions", "game_scores"):
+                _cols = {row[1] for row in conn.execute(f"PRAGMA table_info({_tbl})").fetchall()}
+                if "child_id" not in _cols:
+                    conn.execute(
+                        f"ALTER TABLE {_tbl} ADD COLUMN child_id TEXT NOT NULL DEFAULT ''"
+                    )
+            # learning_progress / learning_streaks đổi UNIQUE → SQLite phải rebuild
+            # (CREATE mới → copy child_id='' → DROP cũ → giữ tên). Dữ liệu hiện là mẫu.
+            _lp_cols = {
+                row[1] for row in conn.execute("PRAGMA table_info(learning_progress)").fetchall()
+            }
+            if "child_id" not in _lp_cols:
+                conn.execute("ALTER TABLE learning_progress RENAME TO learning_progress_old")
+                conn.execute(
+                    '''
+                    CREATE TABLE learning_progress (
+                        progress_id TEXT PRIMARY KEY,
+                        family_id TEXT NOT NULL,
+                        child_id TEXT NOT NULL DEFAULT '',
+                        lesson_id TEXT NOT NULL
+                            REFERENCES learning_lessons(lesson_id) ON DELETE CASCADE,
+                        completed INTEGER NOT NULL DEFAULT 0,
+                        score INTEGER NOT NULL DEFAULT 0,
+                        xp_earned INTEGER NOT NULL DEFAULT 0,
+                        completed_at TEXT,
+                        attempts INTEGER NOT NULL DEFAULT 0,
+                        UNIQUE(family_id, child_id, lesson_id)
+                    )
+                    '''
+                )
+                conn.execute(
+                    '''
+                    INSERT INTO learning_progress
+                        (progress_id, family_id, child_id, lesson_id, completed,
+                         score, xp_earned, completed_at, attempts)
+                    SELECT progress_id, family_id, '', lesson_id, completed,
+                           score, xp_earned, completed_at, attempts
+                    FROM learning_progress_old
+                    '''
+                )
+                conn.execute("DROP TABLE learning_progress_old")
+            _ls_cols = {
+                row[1] for row in conn.execute("PRAGMA table_info(learning_streaks)").fetchall()
+            }
+            if "child_id" not in _ls_cols:
+                conn.execute("ALTER TABLE learning_streaks RENAME TO learning_streaks_old")
+                conn.execute(
+                    '''
+                    CREATE TABLE learning_streaks (
+                        streak_id TEXT PRIMARY KEY,
+                        family_id TEXT NOT NULL,
+                        child_id TEXT NOT NULL DEFAULT '',
+                        current_streak INTEGER NOT NULL DEFAULT 0,
+                        longest_streak INTEGER NOT NULL DEFAULT 0,
+                        last_activity_date TEXT,
+                        total_xp INTEGER NOT NULL DEFAULT 0,
+                        UNIQUE(family_id, child_id)
+                    )
+                    '''
+                )
+                conn.execute(
+                    '''
+                    INSERT INTO learning_streaks
+                        (streak_id, family_id, child_id, current_streak,
+                         longest_streak, last_activity_date, total_xp)
+                    SELECT streak_id, family_id, '', current_streak,
+                           longest_streak, last_activity_date, total_xp
+                    FROM learning_streaks_old
+                    '''
+                )
+                conn.execute("DROP TABLE learning_streaks_old")
             # youtube_channels: kênh YouTube DUYỆT theo gia đình (allowlist global
             # giữ ở resources/youtube_channels.json; bảng này chỉ cho kênh family thêm).
             conn.execute(
