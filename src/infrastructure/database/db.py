@@ -1371,10 +1371,20 @@ def init_db() -> None:
                     child_can_safety INTEGER NOT NULL DEFAULT 0,
                     child_can_device INTEGER NOT NULL DEFAULT 0,
                     child_can_members INTEGER NOT NULL DEFAULT 0,
+                    child_can_upload_exam INTEGER NOT NULL DEFAULT 0,
                     updated_at TEXT NOT NULL
                 )
                 '''
             )
+            # Phase 3 cụm B: quyền cho con tự thêm đề (mặc định 0 — DB cũ ALTER thêm).
+            _fp_cols = {
+                row[1] for row in conn.execute("PRAGMA table_info(family_permissions)").fetchall()
+            }
+            if "child_can_upload_exam" not in _fp_cols:
+                conn.execute(
+                    "ALTER TABLE family_permissions "
+                    "ADD COLUMN child_can_upload_exam INTEGER NOT NULL DEFAULT 0"
+                )
 
             # Tao bang auth_tokens (JWT refresh token rotation)
             conn.execute(
@@ -1672,6 +1682,24 @@ def init_db() -> None:
                     time_spent_seconds INTEGER NOT NULL DEFAULT 0,
                     answers_json TEXT NOT NULL DEFAULT '{}',
                     status TEXT NOT NULL DEFAULT 'completed'
+                )
+                '''
+            )
+            # ── Upload đề file gốc (Phase 3 — PLAN_BACKEND_PHASE3 cụm B) ──
+            # File lưu runtime/uploads/exams/{family_id}/{upload_id}.{ext} (không git-track).
+            conn.execute(
+                '''
+                CREATE TABLE IF NOT EXISTS exam_uploads (
+                    upload_id TEXT PRIMARY KEY,
+                    family_id TEXT NOT NULL,
+                    uploaded_by TEXT NOT NULL DEFAULT '',
+                    paper_id TEXT,
+                    original_name TEXT NOT NULL DEFAULT '',
+                    mime TEXT NOT NULL DEFAULT '',
+                    size_bytes INTEGER NOT NULL DEFAULT 0,
+                    extract_method TEXT NOT NULL DEFAULT '',
+                    status TEXT NOT NULL DEFAULT 'uploaded',
+                    created_at TEXT NOT NULL
                 )
                 '''
             )
@@ -2666,6 +2694,7 @@ def revoke_all_tokens_for_user(user_id: str) -> int:
 _FAMILY_PERM_COLS = (
     "child_can_monitor", "child_can_journal", "child_can_notifications",
     "child_can_sleep", "child_can_safety", "child_can_device", "child_can_members",
+    "child_can_upload_exam",
 )
 
 

@@ -22,6 +22,7 @@ __pycache__/
 # ChromaDB database & test data
 chroma_db/
 **/chroma_db/
+runtime/uploads/
 runtime/_test_db/
 runtime/_audit_test_db/
 runtime/_family_*_test_db/

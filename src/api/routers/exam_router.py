@@ -801,6 +801,7 @@ class CreateCustomExam(BaseModel):
     pass_percent: int = Field(default=60, ge=0, le=100)
     is_global: bool = False  # chỉ admin mới được tạo đề global
     questions: list[CustomQuestion] = Field(..., min_length=1, max_length=100)
+    upload_id: str = Field(default="", max_length=64)  # gắn file gốc đã upload (cụm B)
 
 
 @router.post("/api/learning/exams/custom")
@@ -849,6 +850,10 @@ async def create_custom_exam(body: CreateCustomExam, current_user: dict = Depend
                 "INSERT INTO exam_paper_questions (paper_id, question_id, order_index, points) VALUES (?, ?, ?, 1)",
                 (paper_id, qid, idx),
             )
+        if body.upload_id and not make_global:
+            # Gắn file gốc đã upload vào đề (Phase 3 cụm B) — sai id/family thì bỏ qua.
+            from src.api.routers.exam_upload_router import attach_upload_to_paper
+            attach_upload_to_paper(conn, family_id, body.upload_id.strip(), paper_id)
         conn.commit()
     return {"ok": True, "paper_id": paper_id, "total_questions": len(valid), "is_global": make_global}
 

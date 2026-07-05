@@ -762,13 +762,9 @@ def _llm_parse_exam(text: str) -> list:
         return []
 
 
-@router.post("/api/learning/exams/parse-text")
-async def parse_exam_text(body: ParseExamIn, current_user: dict = Depends(get_current_user)):
-    """Tách đề từ văn bản (dán/upload) → list câu hỏi đã lọc an toàn, để phụ huynh xem lại trước khi lưu."""
-    _require_family(current_user)
-    if not (body.text or "").strip():
-        raise HTTPException(status_code=400, detail="Chua co noi dung de tach")
-    raw_qs = await run_in_threadpool(_llm_parse_exam, body.text)
+def clean_parsed_questions(raw_qs: list) -> list:
+    """Validate + lọc an toàn list câu do LLM tách (dùng chung parse-text và upload file).
+    Giữ câu có: question, ≥2 options, answer nằm trong options, nội dung qua SafetyFilter."""
     out = []
     for q in (raw_qs or [])[:40]:
         if not isinstance(q, dict):
@@ -783,4 +779,15 @@ async def parse_exam_text(body: ParseExamIn, current_user: dict = Depends(get_cu
         if not _lh_is_safe(" ".join([question, *options, explanation])):
             continue
         out.append({"question": question, "options": options, "answer": answer, "explanation": explanation})
+    return out
+
+
+@router.post("/api/learning/exams/parse-text")
+async def parse_exam_text(body: ParseExamIn, current_user: dict = Depends(get_current_user)):
+    """Tách đề từ văn bản (dán/upload) → list câu hỏi đã lọc an toàn, để phụ huynh xem lại trước khi lưu."""
+    _require_family(current_user)
+    if not (body.text or "").strip():
+        raise HTTPException(status_code=400, detail="Chua co noi dung de tach")
+    raw_qs = await run_in_threadpool(_llm_parse_exam, body.text)
+    out = clean_parsed_questions(raw_qs)
     return {"questions": out, "count": len(out)}

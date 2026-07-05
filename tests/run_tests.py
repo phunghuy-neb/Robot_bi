@@ -9695,6 +9695,179 @@ test("107.1 per-child: child_id khác family → 404 (isolation)",   test_107_1_
 test("107.2 per-child: streak tách riêng từng bé + cả nhà",       test_107_2_streak_separated_per_child)
 test("107.3 per-child: exam session gắn bé + overview + filter",  test_107_3_exam_submit_stores_child_and_overview)
 
+# == GROUP 108: Upload đề file + sửa đề (Phase 3 cụm B) =====================
+print("\n[Group 108] Upload đề file + sửa đề (Phase 3 cụm B)")
+
+
+def test_108_1_upload_validates_and_saves():
+    """Upload: chặn ext lạ (422), file rỗng (422), TXT hợp lệ → lưu file gốc + tải lại được;
+    family khác không tải được file (isolation)."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+
+    fam = f"up-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("upl", fam, False)
+    _, h_other = _admin_mk_user("uplother", f"up-o-{_uuid.uuid4().hex[:6]}", False)
+    client = TestClient(app)
+
+    bad = client.post(
+        "/api/learning/exams/upload",
+        files={"file": ("virus.exe", b"MZ...", "application/octet-stream")},
+        headers=h,
+    )
+    assert bad.status_code == 422, f"ext lạ phải 422, got {bad.status_code}"
+
+    empty = client.post(
+        "/api/learning/exams/upload",
+        files={"file": ("de.txt", b"", "text/plain")},
+        headers=h,
+    )
+    assert empty.status_code == 422, "file rỗng phải 422"
+
+    content = "1. 1+1=?\nA. 1  B. 2\nĐáp án: B".encode("utf-8")
+    ok = client.post(
+        "/api/learning/exams/upload",
+        files={"file": ("de-toan.txt", content, "text/plain")},
+        headers=h,
+    )
+    assert ok.status_code == 200, ok.text
+    body = ok.json()
+    upload_id = body["upload_id"]
+    assert body["extract_method"] == "text"
+
+    got = client.get(f"/api/learning/exams/uploads/{upload_id}/file", headers=h)
+    assert got.status_code == 200 and got.content == content, "phải tải lại được file gốc"
+    stolen = client.get(f"/api/learning/exams/uploads/{upload_id}/file", headers=h_other)
+    assert stolen.status_code == 404, "family khác phải 404"
+
+
+def test_108_2_pdf_magic_sniff_and_attach():
+    """PDF giả (đuôi .pdf ruột không phải %PDF) → 422; custom exam nhận upload_id → attached."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+    from src.infrastructure.database.db import get_db_connection
+
+    fam = f"up2-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("upl2", fam, False)
+    client = TestClient(app)
+
+    fake = client.post(
+        "/api/learning/exams/upload",
+        files={"file": ("gia.pdf", b"khong phai pdf", "application/pdf")},
+        headers=h,
+    )
+    assert fake.status_code == 422, "PDF giả phải bị sniff chặn 422"
+
+    up = client.post(
+        "/api/learning/exams/upload",
+        files={"file": ("de.txt", "2+2=?\nA.3 B.4\nDap an: B".encode(), "text/plain")},
+        headers=h,
+    )
+    assert up.status_code == 200
+    upload_id = up.json()["upload_id"]
+
+    created = client.post(
+        "/api/learning/exams/custom",
+        json={
+            "title": "Đề từ file", "subject": "math",
+            "questions": [{"question": "2+2=?", "options": ["3", "4"], "answer": "4"}],
+            "upload_id": upload_id,
+        },
+        headers=h,
+    )
+    assert created.status_code == 200, created.text
+    with get_db_connection() as conn:
+        row = conn.execute(
+            "SELECT paper_id, status FROM exam_uploads WHERE upload_id = ?", (upload_id,)
+        ).fetchone()
+    assert row["status"] == "attached" and row["paper_id"] == created.json()["paper_id"]
+
+
+def test_108_3_edit_exam_and_permissions():
+    """PUT sửa đề: đổi title + thay bộ câu; đề family khác → 404; GET /edit trả đáp án."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+
+    fam = f"ed-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("edt", fam, False)
+    _, h_other = _admin_mk_user("edtother", f"ed-o-{_uuid.uuid4().hex[:6]}", False)
+    client = TestClient(app)
+
+    created = client.post(
+        "/api/learning/exams/custom",
+        json={
+            "title": "Đề gốc", "subject": "math",
+            "questions": [{"question": "1+2=?", "options": ["2", "3"], "answer": "3"}],
+        },
+        headers=h,
+    )
+    paper_id = created.json()["paper_id"]
+
+    edit_view = client.get(f"/api/learning/exams/{paper_id}/edit", headers=h)
+    assert edit_view.status_code == 200
+    q0 = edit_view.json()["questions"][0]
+    assert q0["answer"] == "3", "GET /edit phải trả đáp án để sửa"
+
+    stolen = client.put(
+        f"/api/learning/exams/{paper_id}",
+        json={"title": "Hack"},
+        headers=h_other,
+    )
+    assert stolen.status_code == 404, "family khác sửa đề phải 404"
+
+    updated = client.put(
+        f"/api/learning/exams/{paper_id}",
+        json={
+            "title": "Đề đã sửa",
+            "questions": [
+                {"question_id": q0["question_id"], "question": "1+2 bằng mấy?",
+                 "options": ["2", "3", "4"], "answer": "3"},
+                {"question": "5-1=?", "options": ["4", "5"], "answer": "4"},
+            ],
+        },
+        headers=h,
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["paper"]["title"] == "Đề đã sửa"
+    assert updated.json()["paper"]["total_questions"] == 2
+
+    full = client.get(f"/api/learning/exams/{paper_id}", headers=h)
+    assert full.status_code == 200
+    assert len(full.json()["questions"]) == 2
+
+
+def test_108_4_child_upload_permission_gate():
+    """Role child: mặc định 403 upload; owner bật child_can_upload_exam → được."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+    from src.infrastructure.auth.auth import create_user, create_access_token
+    from src.infrastructure.database.db import get_db_connection, set_family_permissions
+
+    fam = f"cu-{_uuid.uuid4().hex[:6]}"
+    _, h_owner = _admin_mk_user("cuown", fam, False)
+    child = create_user(f"cukid_{_uuid.uuid4().hex[:8]}", "Password1!", fam)
+    with get_db_connection() as conn:
+        conn.execute("UPDATE users SET role = 'child' WHERE user_id = ?", (str(child["user_id"]),))
+        conn.commit()
+    token = create_access_token(str(child["user_id"]), fam)
+    h_child = {"Authorization": f"Bearer {token}"}
+    client = TestClient(app)
+
+    files = {"file": ("cau.txt", "3+3=?\nA.5 B.6\nDap an: B".encode(), "text/plain")}
+    denied = client.post("/api/learning/exams/upload", files=files, headers=h_child)
+    assert denied.status_code == 403, f"con chưa mở quyền phải 403, got {denied.status_code}"
+
+    perms = set_family_permissions(fam, {"child_can_upload_exam": True})
+    assert perms["child_can_upload_exam"] == 1
+    allowed = client.post("/api/learning/exams/upload", files=files, headers=h_child)
+    assert allowed.status_code == 200, allowed.text
+
+
+test("108.1 upload: validate ext/rỗng + lưu & tải lại file gốc + isolation", test_108_1_upload_validates_and_saves)
+test("108.2 upload: sniff PDF giả 422 + gắn upload vào đề custom",           test_108_2_pdf_magic_sniff_and_attach)
+test("108.3 sửa đề: PUT đổi title/câu + 404 khác family + GET /edit",        test_108_3_edit_exam_and_permissions)
+test("108.4 quyền con upload: 403 mặc định → bật cờ thì được",               test_108_4_child_upload_permission_gate)
+
 # == RESULTS ================================================================
 print("\n" + "=" * 60)
 total = len(passed) + len(failed)

@@ -1038,3 +1038,37 @@ export async function setMusicVolume(level) {
 export async function getLearningOverview() {
   return apiFetch('/api/learning/overview');
 }
+
+// —— Upload đề file + sửa đề + upload câu hỏi (Phase 3 cụm B) ——
+export async function uploadExamFile(file) {
+  const fd = new FormData();
+  fd.append('file', file);
+  return apiFetch('/api/learning/exams/upload', { method: 'POST', body: fd });
+}
+
+export async function openUploadedExamFile(uploadId) {
+  // File gốc cần JWT — fetch blob rồi mở tab (thẻ <a> trần không mang được header).
+  const r = await fetch(`/api/learning/exams/uploads/${uploadId}/file`, { headers: authHeader() });
+  if (!r.ok) return false;
+  const blob = await r.blob();
+  window.open(URL.createObjectURL(blob), '_blank', 'noopener');
+  return true;
+}
+
+export async function getExamForEdit(paperId) {
+  return apiFetch(`/api/learning/exams/${paperId}/edit`);
+}
+
+export async function updateCustomExam(paperId, payload) {
+  return apiFetch(`/api/learning/exams/${paperId}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function uploadQuestionsText({ subject, topic = '', text }) {
+  return apiFetch('/api/learning/questions/upload', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ subject, topic, text }),
+  });
+}

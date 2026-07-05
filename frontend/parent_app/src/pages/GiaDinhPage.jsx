@@ -25,6 +25,7 @@ const PERM_LABELS = [
   ['child_can_safety', 'Con xem Nội dung & An toàn'],
   ['child_can_device', 'Con xem Kết nối thiết bị'],
   ['child_can_members', 'Con xem Thành viên'],
+  ['child_can_upload_exam', 'Con tự thêm đề / câu hỏi (Học tập)'],
 ];
 
 const ROLE_BADGE = {
