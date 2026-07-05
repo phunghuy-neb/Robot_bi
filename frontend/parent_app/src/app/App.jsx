@@ -1,19 +1,16 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import AppShell from './AppShell.jsx';
 import { AuthProvider, RequireAuth, useAuth } from './auth.jsx';
+import { RobotProvider } from './robot.jsx';
 import PageStub from '../pages/PageStub.jsx';
 import DangNhapPage from '../pages/DangNhapPage.jsx';
+import TrangChuPage from '../pages/TrangChuPage.jsx';
 
 // Trang chủ là màn của phụ huynh — tài khoản con vào thẳng Học tập.
 function HomeGate() {
   const { user } = useAuth();
   if (user?.role === 'child') return <Navigate to="/hoc-tap" replace />;
-  return (
-    <PageStub
-      title="Trang chủ"
-      desc="Tổng quan gia đình: trạng thái robot, hoạt động hôm nay, lối tắt nhanh."
-    />
-  );
+  return <TrangChuPage />;
 }
 
 // Khung route bản rebuild — mỗi màn sẽ được thay stub bằng trang thật theo từng lát.
@@ -26,7 +23,9 @@ export default function App() {
           <Route
             element={
               <RequireAuth>
-                <AppShell />
+                <RobotProvider>
+                  <AppShell />
+                </RobotProvider>
               </RequireAuth>
             }
           >
