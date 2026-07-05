@@ -977,3 +977,46 @@ export async function adminGetLogs({ level = '', component = '', limit = 100 } =
   const data = await apiFetch(`/api/admin/logs?${p.toString()}`);
   return data || { logs: [], total: 0 };
 }
+
+// —— Truyện kể (story_router) — trang Khám phá (009-rebuild) ——
+export async function getStories(category = null) {
+  const q = category ? `?category=${encodeURIComponent(category)}` : '';
+  const data = await apiFetch(`/api/story/list${q}`);
+  return data?.stories || null;
+}
+
+export async function tellStory({ storyId = null, customRequest = null, characterName = null } = {}) {
+  return apiFetch('/api/story/tell', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ story_id: storyId, custom_request: customRequest, character_name: characterName }),
+  });
+}
+
+export async function getBedtimeStory() {
+  return apiFetch('/api/story/bedtime', { method: 'POST' });
+}
+
+// —— Nhạc trên robot (music_router) — trang Khám phá (009-rebuild) ——
+export async function getMusicPlaylist(category = 'vietnamese') {
+  const data = await apiFetch(`/api/music/playlist?category=${encodeURIComponent(category)}`);
+  return data?.tracks || null;
+}
+
+export async function playMusicTrack(trackId = null, category = null) {
+  return apiFetch('/api/music/play', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ track_id: trackId, category }),
+  });
+}
+
+export async function musicCommand(cmd) {
+  // cmd: stop | pause | next | previous | shuffle
+  return apiFetch(`/api/music/${cmd}`, { method: 'POST' });
+}
+
+export async function setMusicVolume(level) {
+  return apiFetch('/api/music/volume', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ level: Number(level) }),
+  });
+}

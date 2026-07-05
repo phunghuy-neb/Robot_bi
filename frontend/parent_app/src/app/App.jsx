@@ -8,6 +8,8 @@ import TrangChuPage from '../pages/TrangChuPage.jsx';
 import GiamSatPage from '../pages/GiamSatPage.jsx';
 import NhatKyPage from '../pages/NhatKyPage.jsx';
 import NhiemVuPage from '../pages/NhiemVuPage.jsx';
+import KhamPhaPage from '../pages/KhamPhaPage.jsx';
+import CaiDatPage from '../pages/CaiDatPage.jsx';
 
 // Trang chủ là màn của phụ huynh — tài khoản con vào thẳng Học tập.
 function HomeGate() {
@@ -48,10 +50,7 @@ export default function App() {
               element={<PageStub title="Nhịp sinh hoạt" desc="5 chế độ sinh hoạt gia đình (sáng/học/chơi/yên tĩnh/ngủ) + lịch + override nhanh." />}
             />
             <Route path="nhiem-vu" element={<NhiemVuPage />} />
-            <Route
-              path="kham-pha"
-              element={<PageStub kid title="Khám phá" desc="Nhạc, truyện, video, radio, trò chơi và tri thức an toàn cho bé." />}
-            />
+            <Route path="kham-pha" element={<KhamPhaPage />} />
             <Route
               path="ban-be/*"
               element={<PageStub title="Bạn bè & tin nhắn" desc="Kết bạn giữa các phụ huynh, chat và chia sẻ đề cho nhau." />}
@@ -64,10 +63,7 @@ export default function App() {
               path="tai-khoan"
               element={<PageStub title="Tài khoản & gói" desc="Gói hiện tại, quota upload đề, nâng cấp bằng quét QR / ZaloPay / VNPay / MoMo." />}
             />
-            <Route
-              path="cai-dat"
-              element={<PageStub title="Cài đặt" desc="Tên robot, giọng nói, thông báo, giờ ngủ, nội dung & an toàn, WiFi robot." />}
-            />
+            <Route path="cai-dat" element={<CaiDatPage />} />
             <Route
               path="*"
               element={<PageStub title="Không tìm thấy trang" desc="Đường dẫn này không tồn tại — dùng menu để quay lại." />}
