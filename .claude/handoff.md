@@ -54,7 +54,10 @@
     vite base './'→'/' (fix deep-link react-router, smoke test preview OK). Build PASS.
     ⚠ Login end-to-end với backend thật CHƯA verify browser (backend 8443 đang tắt lúc làm)
     — test account robotbi_test/TestRobotBi2026!.
-  - NEXT (thứ tự dự kiến): (1) Trang chủ (parent dashboard); (2) tab Học tập (màn lớn nhất, mood kid);
+  - Commit `4019343`: lát Trang chủ XONG — RobotProvider (app/robot.jsx, WS status + realtime event),
+    TrangChuPage (hero + chip robot, alert cry/safety, 4 stat hôm nay, card tuần, feed sự kiện,
+    3 lối tắt), ui/StateBox dùng chung. Build PASS; verify browser chờ backend bật.
+  - NEXT (thứ tự dự kiến): (1) ~~Trang chủ~~ XONG; (2) tab Học tập (màn lớn nhất, mood kid);
     (3) Theo dõi học tập (per-child cần BE mới → stub phần thiếu); (4) các màn còn lại; (5) teardown
     file cũ (App.jsx/pages/components cũ không còn import) kèm danh sách file; các màn độc lập có thể
     fan-out ultracode (max 4 agent, worktree) sau khi api layer ổn định. Backend Phase 3 làm sau FE
