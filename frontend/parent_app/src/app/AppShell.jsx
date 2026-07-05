@@ -4,7 +4,7 @@ import { Sun, Moon, Menu, X, LogOut } from 'lucide-react';
 import { navItemsFor } from './nav.js';
 import { useAuth } from './auth.jsx';
 import { toggleTheme, isDark } from './theme.js';
-import { registerToast, stopCamera, stopMomMic } from '../services/api.js';
+import { registerToast, showToast, stopCamera, stopMomMic } from '../services/api.js';
 import logoUrl from '../assets/robot/logo.png';
 
 // Toast singleton — mọi trang gọi showToast() từ services/api.js
@@ -107,6 +107,15 @@ export default function AppShell() {
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, []);
+
+  // Chạm hạn mức gói (HTTP 402 từ apiFetch) → toast gợi ý nâng cấp (Phase 3 cụm D).
+  useEffect(() => {
+    const onQuota = (e) => {
+      showToast(e.detail?.message || 'Đã chạm hạn mức gói — xem trang Tài khoản & gói để nâng cấp.');
+    };
+    window.addEventListener('bi:quota', onQuota);
+    return () => window.removeEventListener('bi:quota', onQuota);
   }, []);
 
   const items = navItemsFor(user);

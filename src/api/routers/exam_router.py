@@ -811,6 +811,10 @@ async def create_custom_exam(body: CreateCustomExam, current_user: dict = Depend
     is_admin = is_user_admin(str(current_user.get("user_id", "")))
     make_global = bool(body.is_global and is_admin)
     owner_family = None if make_global else family_id
+    if not make_global:
+        # Quota gói (Phase 3 cụm D): vượt số đề tự tạo → 402 để FE hiện màn nâng cấp.
+        from src.api.routers.billing_router import check_quota
+        check_quota(family_id, "custom_papers")
 
     valid = []
     for q in body.questions:

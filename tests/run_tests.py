@@ -9868,6 +9868,136 @@ test("108.2 upload: sniff PDF giả 422 + gắn upload vào đề custom",      
 test("108.3 sửa đề: PUT đổi title/câu + 404 khác family + GET /edit",        test_108_3_edit_exam_and_permissions)
 test("108.4 quyền con upload: 403 mặc định → bật cờ thì được",               test_108_4_child_upload_permission_gate)
 
+# == GROUP 109: Quota + gói trả phí (Phase 3 cụm D) =========================
+print("\n[Group 109] Quota + gói trả phí (Phase 3 cụm D)")
+
+
+def test_109_1_free_plan_and_paper_quota():
+    """Mặc định gói free; tạo đề custom quá hạn mức 10 → HTTP 402 kèm chi tiết quota."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+
+    fam = f"bi-q-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("biq", fam, False)
+    client = TestClient(app)
+
+    plan = client.get("/api/billing/plan", headers=h)
+    assert plan.status_code == 200, plan.text
+    body = plan.json()
+    assert body["plan"]["plan_id"] == "free"
+    assert body["plan"]["limits"]["custom_papers_max"] == 10
+
+    payload = {
+        "title": "Đề quota", "subject": "math",
+        "questions": [{"question": "1+1=?", "options": ["1", "2"], "answer": "2"}],
+    }
+    for i in range(10):
+        r = client.post("/api/learning/exams/custom", json=payload, headers=h)
+        assert r.status_code == 200, f"đề {i + 1}: {r.text}"
+    over = client.post("/api/learning/exams/custom", json=payload, headers=h)
+    assert over.status_code == 402, f"đề 11 phải 402, got {over.status_code}"
+    detail = over.json()["detail"]
+    assert detail["quota"]["kind"] == "custom_papers" and detail["quota"]["limit"] == 10
+
+    usage = client.get("/api/billing/plan", headers=h).json()["usage"]
+    assert usage["custom_papers"] == 10
+
+
+def test_109_2_vietqr_order_flow_and_admin_confirm():
+    """Đơn VietQR: thiếu env → 503; có env → pending + QR; admin confirm → gói mở;
+    confirm lần 2 → 409; con tạo đơn → 403."""
+    import os as _os
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+    from src.infrastructure.auth.auth import create_user, create_access_token
+    from src.infrastructure.database.db import get_db_connection
+
+    fam = f"bi-o-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("bio", fam, False)
+    _, h_admin = _admin_mk_user("bioadm", f"bi-adm-{_uuid.uuid4().hex[:6]}", True)
+    client = TestClient(app)
+
+    saved = {k: _os.environ.get(k) for k in ("PAY_BANK_BIN", "PAY_BANK_ACCOUNT", "PAY_ACCOUNT_NAME")}
+    try:
+        for k in saved:
+            _os.environ.pop(k, None)
+        no_cfg = client.post("/api/billing/orders", json={"plan_id": "gia_dinh"}, headers=h)
+        assert no_cfg.status_code == 503, f"thiếu PAY_* phải 503, got {no_cfg.status_code}"
+
+        _os.environ.update({
+            "PAY_BANK_BIN": "970436", "PAY_BANK_ACCOUNT": "0123456789",
+            "PAY_ACCOUNT_NAME": "TEST ROBOT BI",
+        })
+        bad_plan = client.post("/api/billing/orders", json={"plan_id": "free"}, headers=h)
+        assert bad_plan.status_code == 422, "gói 0đ không mua được"
+
+        created = client.post("/api/billing/orders", json={"plan_id": "gia_dinh"}, headers=h)
+        assert created.status_code == 200, created.text
+        order = created.json()
+        assert order["status"] == "pending" and order["ref_code"].startswith("BI")
+        assert "img.vietqr.io" in order["qr_image_url"]
+        assert order["bank"]["account"] == "0123456789"
+
+        # Con không mua gói được
+        kid = create_user(f"biokid_{_uuid.uuid4().hex[:8]}", "Password1!", fam)
+        with get_db_connection() as conn:
+            conn.execute("UPDATE users SET role='child' WHERE user_id = ?", (str(kid["user_id"]),))
+            conn.commit()
+        kid_h = {"Authorization": f"Bearer {create_access_token(str(kid['user_id']), fam)}"}
+        kid_try = client.post("/api/billing/orders", json={"plan_id": "gia_dinh"}, headers=kid_h)
+        assert kid_try.status_code == 403
+
+        # Non-admin gọi endpoint admin → 403
+        steal = client.post(f"/api/admin/billing/orders/{order['order_id']}/confirm", headers=h)
+        assert steal.status_code == 403
+
+        ok = client.post(f"/api/admin/billing/orders/{order['order_id']}/confirm", headers=h_admin)
+        assert ok.status_code == 200, ok.text
+        again = client.post(f"/api/admin/billing/orders/{order['order_id']}/confirm", headers=h_admin)
+        assert again.status_code == 409, "confirm lần 2 phải 409"
+
+        cur = client.get("/api/billing/plan", headers=h).json()
+        assert cur["plan"]["plan_id"] == "gia_dinh", cur
+        assert cur["subscription"]["expires_at"], "gói trả phí phải có hạn"
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                _os.environ.pop(k, None)
+            else:
+                _os.environ[k] = v
+
+
+def test_109_3_admin_grant_and_ai_parse_counter():
+    """Admin grant tay → gói đổi ngay; lượt AI tách đề tính vào usage tháng."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+
+    fam = f"bi-g-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("big", fam, False)
+    _, h_admin = _admin_mk_user("bigadm", f"bi-ga-{_uuid.uuid4().hex[:6]}", True)
+    client = TestClient(app)
+
+    granted = client.post(
+        f"/api/admin/billing/families/{fam}/grant",
+        json={"plan_id": "khong_gioi_han", "days": 7},
+        headers=h_admin,
+    )
+    assert granted.status_code == 200, granted.text
+    cur = client.get("/api/billing/plan", headers=h).json()
+    assert cur["plan"]["plan_id"] == "khong_gioi_han"
+    assert cur["subscription"]["activated_by"] == "admin"
+
+    before = cur["usage"]["ai_parse"]
+    r = client.post("/api/learning/exams/parse-text", json={"text": "1+1=? A.1 B.2 Dap an B"}, headers=h)
+    assert r.status_code == 200, r.text
+    after = client.get("/api/billing/plan", headers=h).json()["usage"]["ai_parse"]
+    assert after == before + 1, f"ai_parse phải tăng 1 ({before} → {after})"
+
+
+test("109.1 quota: gói free mặc định + đề thứ 11 → 402 kèm chi tiết",   test_109_1_free_plan_and_paper_quota)
+test("109.2 VietQR: 503 thiếu env → đơn pending + QR → admin confirm",  test_109_2_vietqr_order_flow_and_admin_confirm)
+test("109.3 admin grant tay + counter AI tách theo tháng",              test_109_3_admin_grant_and_ai_parse_counter)
+
 # == RESULTS ================================================================
 print("\n" + "=" * 60)
 total = len(passed) + len(failed)

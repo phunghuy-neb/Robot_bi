@@ -8,6 +8,7 @@ import ContentAdminPage from './ContentAdminPage.jsx';
 import LogsAdminPage from './LogsAdminPage.jsx';
 import StatsAdminPage from './StatsAdminPage.jsx';
 import PersonaAdminPage from './PersonaAdminPage.jsx';
+import BillingAdminPage from './BillingAdminPage.jsx';
 import Toast from '../../components/Toast.jsx';
 
 // Khu vực Admin — hiển thị khi đăng nhập bằng tài khoản is_admin.
@@ -22,6 +23,7 @@ const SECTIONS = [
   { key: 'content',   label: 'Nội dung',      icon: '🎬' },
   { key: 'logs',      label: 'Nhật ký',       icon: '📋' },
   { key: 'stats',     label: 'Thống kê',      icon: '📊' },
+  { key: 'billing',   label: 'Thanh toán',    icon: '💳' },
 ];
 
 export default function AdminApp({ user, onLogout }) {
@@ -64,6 +66,7 @@ export default function AdminApp({ user, onLogout }) {
         {section === 'content' && <ContentAdminPage />}
         {section === 'logs' && <LogsAdminPage />}
         {section === 'stats' && <StatsAdminPage />}
+        {section === 'billing' && <BillingAdminPage />}
         {section === 'persona' && <PersonaAdminPage />}
       </main>
 

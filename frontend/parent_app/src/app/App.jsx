@@ -16,6 +16,7 @@ import HocTapPage from '../pages/hoctap/HocTapPage.jsx';
 import TheoDoiPage from '../pages/TheoDoiPage.jsx';
 import GiaDinhPage from '../pages/GiaDinhPage.jsx';
 import NhipSinhHoatPage from '../pages/NhipSinhHoatPage.jsx';
+import TaiKhoanPage from '../pages/TaiKhoanPage.jsx';
 
 // Trang chủ là màn của phụ huynh — tài khoản con vào thẳng Học tập.
 function HomeGate() {
@@ -73,10 +74,7 @@ export default function App() {
               element={<PageStub title="Bạn bè & tin nhắn" desc="Kết bạn giữa các phụ huynh, chat và chia sẻ đề cho nhau." />}
             />
             <Route path="gia-dinh" element={<GiaDinhPage />} />
-            <Route
-              path="tai-khoan"
-              element={<PageStub title="Tài khoản & gói" desc="Gói hiện tại, quota upload đề, nâng cấp bằng quét QR / ZaloPay / VNPay / MoMo." />}
-            />
+            <Route path="tai-khoan" element={<TaiKhoanPage />} />
             <Route path="cai-dat" element={<CaiDatPage />} />
             <Route
               path="*"
