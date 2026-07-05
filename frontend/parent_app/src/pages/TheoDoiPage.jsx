@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Flame,
   BookOpenText,
@@ -283,14 +284,22 @@ export default function TheoDoiPage() {
               </p>
             </>
           )}
-          <button
-            type="button"
-            onClick={onSummary}
-            disabled={summaryBusy}
-            className="mt-3 flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-on-brand hover:bg-brand-strong disabled:opacity-60"
-          >
-            🤖 {summaryBusy ? 'Bi đang viết…' : 'Bi tóm tắt ngày học (ghi vào Nhật ký)'}
-          </button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={onSummary}
+              disabled={summaryBusy}
+              className="flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-on-brand hover:bg-brand-strong disabled:opacity-60"
+            >
+              🤖 {summaryBusy ? 'Bi đang viết…' : 'Bi tóm tắt ngày học (ghi vào Nhật ký)'}
+            </button>
+            <Link
+              to="/cach-hoc"
+              className="flex min-h-11 items-center gap-1.5 rounded-xl bg-surface-2 px-4 text-sm font-semibold text-ink-2 hover:bg-brand/10"
+            >
+              💡 Xem gợi ý cách học
+            </Link>
+          </div>
         </Card>
       )}
 

@@ -12,6 +12,7 @@ import {
   Crown,
   Settings,
   Wrench,
+  Lightbulb,
 } from 'lucide-react';
 
 // Danh sách màn chính của Parent App bản rebuild (đường dẫn tiếng Việt không dấu).
@@ -24,6 +25,7 @@ export const NAV_ITEMS = [
   { path: '/', label: 'Trang chủ', icon: Home, bottom: true },
   { path: '/hoc-tap', label: 'Học tập', icon: GraduationCap, kid: true, bottom: true, child: true },
   { path: '/theo-doi', label: 'Theo dõi học tập', icon: BarChart3, bottom: true },
+  { path: '/cach-hoc', label: 'Cách học', icon: Lightbulb },
   { path: '/giam-sat', label: 'Giám sát', icon: Camera, bottom: true, childPerm: 'child_can_monitor' },
   { path: '/nhat-ky', label: 'Nhật ký', icon: BookOpen, childPerm: 'child_can_journal' },
   { path: '/nhip-sinh-hoat', label: 'Nhịp sinh hoạt', icon: Clock },

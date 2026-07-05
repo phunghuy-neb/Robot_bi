@@ -7,6 +7,7 @@ import {
   getLearningLesson,
   submitLearningLesson,
   getGamify,
+  getMethodSettings,
   showToast,
 } from '../../services/api.js';
 import { SubHeader, SpeakButton, kidBtnCls, ghostBtnCls, useSubject } from './shared.jsx';
@@ -49,6 +50,7 @@ export default function RoadmapView() {
   const [submitting, setSubmitting] = useState(false);
 
   const [gamify, setGamify] = useState(null);
+  const [masteryGate, setMasteryGate] = useState(false);
 
   const loadModules = useCallback(async () => {
     const data = await getLearningModules(activeChildId());
@@ -59,6 +61,8 @@ export default function RoadmapView() {
       setModules([]);
     }
     setGamify(await getGamify(activeChildId()));
+    const ms = await getMethodSettings(activeChildId());
+    setMasteryGate(!!ms?.settings?.mastery_gate);
   }, [key]);
 
   useEffect(() => {
@@ -271,17 +275,26 @@ export default function RoadmapView() {
             </div>
           </div>
           <ul className="flex flex-col gap-2.5">
-            {selectedModule.lessons.map((lesson, i) => (
+            {selectedModule.lessons.map((lesson, i) => {
+              // Mastery gate (V1 cách học): khóa bài sau bài đầu tiên chưa hoàn thành.
+              const firstIncomplete = selectedModule.lessons.findIndex((l) => !l.completed);
+              const locked = masteryGate && firstIncomplete >= 0 && i > firstIncomplete;
+              return (
               <li key={lesson.lesson_id}>
                 <button
                   type="button"
-                  onClick={() => openLesson(lesson)}
+                  disabled={locked}
+                  onClick={() =>
+                    locked
+                      ? showToast('Hoàn thành bài trước đã nhé — chế độ học chắc từng bài 🔒')
+                      : openLesson(lesson)
+                  }
                   className={`flex min-h-14 w-full items-center gap-3 rounded-3xl p-3.5 text-left shadow-c-sm transition-transform hover:-translate-y-0.5 ${
                     lesson.completed ? 'bg-ok-soft' : 'bg-surface'
-                  }`}
+                  } ${locked ? 'opacity-60' : ''}`}
                 >
                   <span className="text-2xl" aria-hidden="true">
-                    {lesson.completed ? '✅' : '⭐'}
+                    {lesson.completed ? '✅' : locked ? '🔒' : '⭐'}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-display text-base font-bold">Bài {i + 1}</span>
@@ -290,11 +303,12 @@ export default function RoadmapView() {
                     </span>
                   </span>
                   <span aria-hidden="true" className="text-muted">
-                    ▶
+                    {locked ? '🔒' : '▶'}
                   </span>
                 </button>
               </li>
-            ))}
+              );
+            })}
           </ul>
         </div>
       </div>
