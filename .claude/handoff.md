@@ -157,6 +157,13 @@
     SYSTEM_MAP đã cập nhật (3 router mới + per-child/gamify/quota/social/queue + 2 section
     AdminApp). Chuỗi commit phase 3: 0d647de(A) cd9a88e(B) 9a9f6dc(D) 962a57c(C)
     add53d5(E) 92318b1(F) + badd483 fix FE.
+  - **Ý TƯỞNG MỚI (2026-07-06, commit `b5a9d8f`)**: "Cách học cá nhân hóa + thư viện phương
+    pháp" ghi vào docs/IDEA_BACKLOG.md (mục mới) — hồ sơ hành vi học (KHÔNG nhãn VAK),
+    Bi huấn luyện viên, ~18 phương pháp kinh điển gắn dải tuổi, đề xuất V1/V2/V3.
+    **User chốt mở rộng tuổi 3–18** ("3-18 luôn đi") — đụng control_router:254 (validation
+    5-12), age-filter, persona, test 61.2, PROJECT.md mission. CHƯA chốt scope triển khai —
+    trình plan + chờ duyệt trước khi code. Web search hết quota phiên (reset 5:20am) —
+    tổng hợp từ sách/tác giả kinh điển, chưa kèm link.
   - CÒN LẠI NGOÀI PHASE (không chặn): verify browser end-to-end với backend thật
     (login → học per-child → upload PDF/ảnh thật xem OCR Gemini → VietQR quét app ngân hàng
     → chat 2 tài khoản → admin promote); Routine engine + robot registry theo
