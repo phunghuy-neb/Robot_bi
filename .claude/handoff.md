@@ -127,10 +127,17 @@
   - `.env.example` đã có PHẦN 6 THANH TOÁN (commit `0b1acf2`): PAY_BANK_BIN/PAY_BANK_ACCOUNT/
     PAY_ACCOUNT_NAME (kèm bảng mã BIN ngân hàng) + placeholder cổng merchant V2 (comment).
     User TỰ điền vào .env (AI không đụng .env). Backend D2 sẽ đọc 3 biến này.
-  - NEXT (theo plan §8): Slice D1 — quota Free + usage_counters + check_quota trả 402
-    (gate: tạo đề custom, AI parse text/file, upload file, thêm hồ sơ con) → D2 VietQR
-    (bảng plans/family_subscriptions/payment_orders, adapter, admin confirm/grant, FE
-    /tai-khoan) → C social WS → E admin queue AdminApp → F US11-14.
+  - **SLICE D (quota + VietQR) XONG — commit `9a9f6dc`**: plans seed 3 gói (user duyệt giá),
+    check_quota 402 tại 4 điểm (đề custom/AI parse/dung lượng file/hồ sơ con — chú ý: quota
+    hồ sơ con check SAU validate payload để giữ contract 422), VietQR adapter (env PAY_* user
+    đã điền, thiếu → 503), admin confirm/cancel/grant; FE: TaiKhoanPage thật (QR modal + poll
+    10s), toast 402 qua event bi:quota, AdminApp thêm section 'Thanh toán' 💳.
+    Test nhóm 109 (3). **750/750 PASS**, build PASS.
+    ⚠ Chưa verify QR bằng app ngân hàng thật (img.vietqr.io cần đúng BIN/STK user điền).
+  - NEXT (theo plan §8): Slice C — social kết bạn/chat/share đề (WS qua notifier sẵn có,
+    child 403 toàn bộ, share = COPY đề, share-link /de/{token}) + FE /ban-be →
+    E admin queue duyệt đề + AdminApp section 'Duyệt đề' → F US11-14 (gamification per-child,
+    ôn giãn cách SM-2, báo cáo + Bi tóm tắt ngày, seed lộ trình vietnamese+logic).
     Sửa backend xong PHẢI chạy .venv/bin/python tests/run_tests.py (python3 hệ thống thiếu deps).
     (3) Theo dõi học tập (per-child cần BE mới → stub phần thiếu); (4) các màn còn lại; (5) teardown
     file cũ (App.jsx/pages/components cũ không còn import) kèm danh sách file; các màn độc lập có thể
