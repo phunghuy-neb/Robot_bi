@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import UsersAdminPage from './UsersAdminPage.jsx';
 import ApiKeysPage from './ApiKeysPage.jsx';
 import ExamsAdminPage from './ExamsAdminPage.jsx';
@@ -11,6 +11,7 @@ import PersonaAdminPage from './PersonaAdminPage.jsx';
 import BillingAdminPage from './BillingAdminPage.jsx';
 import ReviewExamsAdminPage from './ReviewExamsAdminPage.jsx';
 import Toast from '../../components/Toast.jsx';
+import { adminExamQueue } from '../../services/api.js';
 
 // Khu vực Admin — hiển thị khi đăng nhập bằng tài khoản is_admin.
 // Tất cả mục trong sidebar đang trỏ tới màn hình quản trị thật.
@@ -18,7 +19,7 @@ const SECTIONS = [
   { key: 'users',     label: 'Tài khoản',     icon: '👤' },
   { key: 'apikeys',   label: 'API key',       icon: '🔑' },
   { key: 'exams',     label: 'Đề thi',        icon: '📝' },
-  { key: 'examqueue', label: 'Duyệt đề',      icon: '📥' },
+  { key: 'examqueue', label: 'Đề gia đình',   icon: '📥' },
   { key: 'youtube',   label: 'Kênh YouTube',  icon: '📺' },
   { key: 'safety',    label: 'An toàn trẻ',   icon: '🛡️' },
   { key: 'persona',   label: 'Tính cách Bi',  icon: '🤖' },
@@ -30,6 +31,11 @@ const SECTIONS = [
 
 export default function AdminApp({ user, onLogout }) {
   const [section, setSection] = useState('users');
+  // Thông báo cho admin: số đề gia đình MỚI gửi lên (badge trên sidebar).
+  const [newExamCount, setNewExamCount] = useState(0);
+  useEffect(() => {
+    adminExamQueue('new').then(d => setNewExamCount((d?.queue || []).length));
+  }, [section]);
   const active = SECTIONS.find(s => s.key === section) || SECTIONS[0];
 
   return (
@@ -47,6 +53,9 @@ export default function AdminApp({ user, onLogout }) {
             >
               <span className="admin-nav-icon">{s.icon}</span>
               <span className="admin-nav-label">{s.label}</span>
+              {s.key === 'examqueue' && newExamCount > 0 && (
+                <span className="admin-count">{newExamCount}</span>
+              )}
             </button>
           ))}
         </nav>

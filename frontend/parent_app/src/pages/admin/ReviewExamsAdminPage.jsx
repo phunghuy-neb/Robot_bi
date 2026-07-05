@@ -7,14 +7,15 @@ import {
   showToast,
 } from '../../services/api.js';
 
-// Admin · Duyệt đề (Phase 3 cụm E) — section MỚI thêm vào AdminApp legacy (user duyệt).
-// Gia đình tạo đề mới → vào hàng chờ; admin xem nội dung, đề hay thì Promote thành bản
-// COPY global cho mọi nhà dùng (bản gốc gia đình giữ nguyên), không hay thì Bỏ qua.
+// Admin · Đề gia đình (Phase 3 cụm E — user chỉnh 2026-07-06: KHÔNG phải cổng duyệt).
+// Đề phụ huynh gửi lên DÙNG ĐƯỢC NGAY trong gia đình họ, nhà khác không thấy.
+// Đây chỉ là khu vực riêng để admin xem các đề mới gửi; thấy đề hay thì tự Promote
+// thành bản COPY vào kho tổng cho mọi nhà (bản gốc giữ nguyên), không thì Ẩn khỏi danh sách.
 
 const STATUS_LABEL = {
-  new: '🆕 Chờ duyệt',
+  new: '🆕 Mới gửi',
   promoted: '🌍 Đã lên kho chung',
-  dismissed: '➖ Bỏ qua',
+  dismissed: '➖ Đã ẩn',
 };
 
 export default function ReviewExamsAdminPage() {
@@ -44,7 +45,7 @@ export default function ReviewExamsAdminPage() {
   }
 
   async function promote(paperId) {
-    if (!window.confirm('Promote đề này vào KHO CHUNG cho mọi gia đình dùng?')) return;
+    if (!window.confirm('Thêm bản copy của đề này vào KHO CHUNG cho mọi gia đình dùng?')) return;
     setBusy(true);
     const r = await adminPromoteExam(paperId);
     setBusy(false);
@@ -74,7 +75,7 @@ export default function ReviewExamsAdminPage() {
       <div className="admin-card">
         <div className="admin-toolbar">
           <div className="admin-toolbar-left">
-            <div className="admin-section-title">📥 Đề gia đình mới tạo</div>
+            <div className="admin-section-title">📥 Đề các gia đình gửi lên</div>
             {['new', 'promoted', 'dismissed', 'all'].map((s) => (
               <button key={s} type="button"
                 className={`admin-chip${status === s ? ' active' : ''}`}
@@ -125,7 +126,7 @@ export default function ReviewExamsAdminPage() {
                               🌍 Promote
                             </button>
                             <button type="button" className="admin-btn ghost small"
-                              disabled={busy} onClick={() => dismiss(it.paper_id)}>Bỏ qua</button>
+                              disabled={busy} onClick={() => dismiss(it.paper_id)}>Ẩn</button>
                           </>
                         )}
                       </span>
@@ -137,8 +138,10 @@ export default function ReviewExamsAdminPage() {
           </div>
         )}
         <div className="admin-page-note">
-          Promote tạo BẢN COPY global (mọi gia đình thấy) — bản gốc của gia đình giữ nguyên.
-          Cần biên tập sau khi promote: dùng trang "Đề thi".
+          Lưu ý: đề gia đình gửi lên DÙNG ĐƯỢC NGAY trong nhà họ — mục này KHÔNG phải cổng
+          duyệt, chỉ để admin xem và chọn đề hay. Promote tạo BẢN COPY vào kho chung (mọi
+          gia đình thấy) — bản gốc giữ nguyên; "Ẩn" chỉ ẩn khỏi danh sách này. Biên tập sau
+          khi promote: dùng trang "Đề thi".
         </div>
       </div>
 
