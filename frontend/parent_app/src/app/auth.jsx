@@ -5,6 +5,8 @@ import {
   childLogin as apiChildLogin,
   logout as apiLogout,
   checkExistingSession,
+  stopCamera,
+  stopMomMic,
 } from '../services/api.js';
 
 // user = { username, isAdmin, role: 'owner'|'parent'|'child', permissions: {child_can_*} } | null
@@ -42,6 +44,9 @@ export function AuthProvider({ children }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    // Tắt camera + mic 2 chiều TRƯỚC khi hủy phiên (hành vi protected của bản cũ).
+    stopCamera();
+    stopMomMic();
     await apiLogout();
     setUser(null);
   }, []);
