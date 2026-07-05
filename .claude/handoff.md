@@ -149,6 +149,10 @@
     idempotent; FIX bug so ngày local vs UTC); US14 seed Tiếng Việt + Logic (2 module × 3 bài
     × 5 câu mỗi môn, tự soạn lớp 1-3, mở khóa ROADMAP_SUBJECTS). Test nhóm 112 (4);
     test seed 78.8/78.9 cập nhật count chủ đích. **758/758 PASS**, build PASS.
+  - **User chỉnh cụm E (2026-07-06)** → commit `aaeb7e1`: khẳng định KHÔNG có cổng duyệt
+    (đề gia đình dùng ngay — hành vi vốn vậy, chỉ đổi chữ): section 'Duyệt đề' → 'Đề gia
+    đình', 'Chờ duyệt' → 'Mới gửi', 'Bỏ qua' → 'Ẩn' + note giải thích; badge số đề mới
+    gửi trên sidebar AdminApp (= thông báo cho admin).
   - **🎉 PHASE 3 HOÀN TẤT — đủ 6 cụm A-F theo PLAN_BACKEND_PHASE3 (user duyệt)**.
     SYSTEM_MAP đã cập nhật (3 router mới + per-child/gamify/quota/social/queue + 2 section
     AdminApp). Chuỗi commit phase 3: 0d647de(A) cd9a88e(B) 9a9f6dc(D) 962a57c(C)
