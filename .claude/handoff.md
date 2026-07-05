@@ -139,12 +139,26 @@
     kèm nội dung, share đề = COPY (nhân bản câu family), share link /de/{token} claim/revoke;
     FE BanBePage + NhanDePage + nút Link2 ở danh sách đề. Test nhóm 110 (3). **753/753 PASS**,
     build PASS. ⚠ Chat WS realtime chưa verify 2 browser thật (đã có poll 10s fallback).
-  - NEXT (theo plan §8): Slice E — admin_exam_queue (ghi khi tạo đề custom) + API admin
-    queue/preview/promote/dismiss + AdminApp section 'Duyệt đề' → F US11-14 (gamification
-    per-child: streak freeze/daily goal/badges/leaderboard gia đình; ôn giãn cách SM-2
-    bảng review_queue + adaptive practice; báo cáo /api/learning/report + Bi tóm tắt ngày
-    qua SafetyFilter ghi events type learning; seed lộ trình vietnamese + logic).
-    Sửa backend xong PHẢI chạy .venv/bin/python tests/run_tests.py (python3 hệ thống thiếu deps).
+  - **SLICE E XONG — `add53d5`**: admin_exam_queue tự ghi khi tạo đề custom; API admin
+    queue/preview (đủ đáp án)/promote (copy global, gốc giữ nguyên, 409 nếu đã xử lý)/dismiss;
+    AdminApp section 'Duyệt đề' 📥. Test 111.1.
+  - **SLICE F XONG — `92318b1`**: US11 (streak freeze + vé 7-ngày cap 3, daily_goal_xp,
+    child_badges 6 mốc, /gamify + /gamify/goal; leaderboard = thẻ các bé /theo-doi);
+    US12 (review_queue SM-2 1→3→7→16→35, ghi từ grade + exam submit, /practice due-first);
+    US13 (/report ngày + /report/summary 'Bi tóm tắt' SafetyFilter → event learning
+    idempotent; FIX bug so ngày local vs UTC); US14 seed Tiếng Việt + Logic (2 module × 3 bài
+    × 5 câu mỗi môn, tự soạn lớp 1-3, mở khóa ROADMAP_SUBJECTS). Test nhóm 112 (4);
+    test seed 78.8/78.9 cập nhật count chủ đích. **758/758 PASS**, build PASS.
+  - **🎉 PHASE 3 HOÀN TẤT — đủ 6 cụm A-F theo PLAN_BACKEND_PHASE3 (user duyệt)**.
+    SYSTEM_MAP đã cập nhật (3 router mới + per-child/gamify/quota/social/queue + 2 section
+    AdminApp). Chuỗi commit phase 3: 0d647de(A) cd9a88e(B) 9a9f6dc(D) 962a57c(C)
+    add53d5(E) 92318b1(F) + badd483 fix FE.
+  - CÒN LẠI NGOÀI PHASE (không chặn): verify browser end-to-end với backend thật
+    (login → học per-child → upload PDF/ảnh thật xem OCR Gemini → VietQR quét app ngân hàng
+    → chat 2 tài khoản → admin promote); Routine engine + robot registry theo
+    PLAN_BACKEND_V1 (đợt riêng); cổng ZaloPay/VNPay/MoMo khi có merchant.
+    Test lưu ý: "stress: safety filter" flaky theo API LLM thật (ngưỡng ≤1 block/20 câu).
+    Chạy test bằng .venv/bin/python tests/run_tests.py (python3 hệ thống thiếu deps).
     (3) Theo dõi học tập (per-child cần BE mới → stub phần thiếu); (4) các màn còn lại; (5) teardown
     file cũ (App.jsx/pages/components cũ không còn import) kèm danh sách file; các màn độc lập có thể
     fan-out ultracode (max 4 agent, worktree) sau khi api layer ổn định. Backend Phase 3 làm sau FE
