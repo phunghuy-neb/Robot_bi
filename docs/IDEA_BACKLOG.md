@@ -50,6 +50,82 @@
 
 ---
 
+## Ý Tưởng Mới — Cách học cá nhân hóa + Thư viện phương pháp học (user nêu 2026-07-06)
+
+*Trạng thái: ĐÃ THẢO LUẬN, user chốt mở rộng độ tuổi **3–18**. CHƯA chốt scope triển khai —
+phải trình plan và được duyệt trước khi code (change-control). Tổng hợp phương pháp dựa trên
+sách/tác giả kinh điển (ghi tên để tra chéo); phiên tra web bị giới hạn quota nên chưa kèm link.*
+
+### 1. Nguyên tắc nền (user + AI thống nhất khi thảo luận)
+- KHÔNG dán nhãn "kiểu học" VAK (visual/auditory/kinesthetic) — lý thuyết này không có bằng
+  chứng. Thay bằng **hồ sơ hành vi học** đo được: nhịp giờ học tốt, sức bền phiên, kiểu sai
+  (vội vs khó), cảm xúc quanh giờ học, sở thích.
+- Bi là **huấn luyện viên học tập**: gợi ý/thảo luận cách học với phụ huynh (và bé, giọng phù
+  hợp tuổi) — số liệu quyết định, LLM chỉ diễn đạt, luôn qua SafetyFilter, không bao giờ nói
+  kiểu "con học chậm". Phụ huynh thấy hết và tắt được.
+- Mục tiêu độ khó: bé đúng ~80–85% ("khó vừa đủ" — vùng phát triển gần).
+
+### 2. Thư viện phương pháp (chọn lọc từ người giỏi/sách kinh điển, gắn dải tuổi)
+
+**Ghi nhớ & ôn tập**
+| Phương pháp | Nguồn cảm hứng | Tuổi | Ghi chú áp dụng |
+|---|---|---|---|
+| Active recall (tự kiểm tra thay vì đọc lại) | *Make It Stick* (Roediger/McDaniel/Brown) | 6–18 | Đã là lõi Luyện theo bài/đề |
+| Ôn giãn cách (spaced repetition) | Ebbinghaus → SuperMemo (Wozniak) → Anki | 6–18 | ĐÃ LÀM (review_queue SM-2, Phase 3F) |
+| Trộn dạng bài (interleaving) | R. Bjork "desirable difficulties" | 8–18 | Đổi câu lệnh chọn câu trong phiên luyện |
+| Dual coding (hình + lời) | Paivio | 3–12 | Flashcard emoji đã chớm; tăng hình minh họa |
+| Cung điện ký ức (memory palace) | Joshua Foer *Moonwalking with Einstein*; các nhà vô địch trí nhớ | 12–18 | Thẻ hướng dẫn cho teen học thuộc Sử/Địa/từ vựng |
+
+**Hiểu sâu**
+| Feynman technique ("giảng lại đơn giản như dạy em bé") | Richard Feynman | 8–18 | = tính năng "Con dạy lại Bi" (Bi giả vờ không hiểu, bé giải thích — nói qua mic hoặc gõ) |
+| Hỏi "tại sao?" (elaborative interrogation) | Dunlosky 2013 | 6–18 | Bi hỏi ngược 1 câu "vì sao đáp án này đúng?" sau câu trả lời đúng |
+| Tự giải thích từng bước (self-explanation) | M. Chi | 8–18 | Trong Hỏi Bi/giải toán |
+| 4 bước giải toán Pólya (hiểu đề → lập kế hoạch → làm → nhìn lại) | *How to Solve It* | 10–18 | Khung gợi ý của Bi khi bé kẹt bài toán |
+
+**Tập trung & thói quen**
+| Pomodoro (bản trẻ em 10–15′, teen 25′) | Francesco Cirillo | 6–18 | Timer phiên học + nhắc nghỉ |
+| Focused/Diffuse mode (nghỉ đúng lúc, "ngủ trên bài khó") | Barbara Oakley *Learning How to Learn* (khóa Coursera lớn nhất thế giới) | 8–18 | Bi khuyên nghỉ khi 3 câu sai liên tiếp thay vì ép cày |
+| Habit stacking + chuỗi nhỏ mỗi ngày | BJ Fogg *Tiny Habits*, James Clear *Atomic Habits* | 3–18 | Gắn với Nhiệm vụ & sao + streak/freeze đã có |
+| Deep work (học không điện thoại, time-block) | Cal Newport | 13–18 | Thẻ hướng dẫn cho teen + chế độ Nhịp sinh hoạt "giờ học" |
+
+**Động lực & tư duy**
+| Growth mindset (khen NỖ LỰC/CHIẾN LƯỢC, không khen "thông minh") | Carol Dweck | 3–18 | Sửa toàn bộ script khen của Bi theo chuẩn này |
+| Deliberate practice (luyện đúng điểm yếu ở rìa năng lực) | Anders Ericsson *Peak* | 8–18 | Mastery + weak topics + mix 80–85% đã có nền |
+| Mastery learning (chưa ≥N% chưa qua bài mới) | Bloom "2 sigma", Khan Academy | 6–18 | Gate tùy chọn trên Lộ trình |
+| Metacognition wrapper (đoán kết quả trước/sau phiên) | nghiên cứu metacognition | 8–18 | 2 câu hỏi 30 giây trước/sau phiên |
+
+**Đặc thù 3–5 tuổi (mầm non — MỚI theo scope 3–18)**: học qua chơi (play-based/Montessori),
+đọc to tương tác (dialogic reading — Bi đọc truyện và HỎI bé), hội thoại qua-lại
+(serve-and-return), bài hát/vần điệu; phiên siêu ngắn 3–5 phút, không điểm số, chỉ khích lệ.
+Bi voice-first cực hợp dải tuổi này.
+
+**Đặc thù 15–18 tuổi**: luyện đề thật + kỹ thuật làm bài (đã có HSG/chuyển cấp/IELTS-TOEIC),
+sổ lỗi kỷ luật (đã có), blurting/Cornell notes/SQ3R (thẻ hướng dẫn), quản lý thời gian ôn thi,
+teach-back với Bi.
+
+### 3. Áp dụng vào dự án (đề xuất, chờ duyệt scope)
+- **A. Thư viện "Cách học hay"** trong Parent App: mỗi phương pháp = 1 thẻ tiếng Việt
+  (tinh thần 1 câu + 3 bước làm + hợp tuổi + nguồn cảm hứng) + nút **"Áp dụng cho bé"**.
+- **B. Setup cách học per-child** (bảng mới `learning_method_settings`): độ dài phiên/pomodoro,
+  cỡ phiên (số câu), tỷ lệ ôn/mới, mastery-gate on/off, teach-back on/off, kiểu khen growth-mindset,
+  chế độ "chậm mà chắc" vs "thử thách". Bi đọc setup khi sinh phiên + khi trò chuyện.
+- **C. Bi gợi ý phương pháp TỪ DỮ LIỆU (rule-based trước, LLM chỉ diễn đạt)**: sai-vì-vội →
+  "đọc đề 2 lần + Bi đọc to"; quên sau 1 tuần → tăng ôn giãn cách; cuối phiên tụt điểm →
+  Pomodoro ngắn hơn; cảm xúc nản → script growth mindset + hạ độ khó; đúng >90% → tăng độ khó.
+  Kênh: nâng cấp "Bi tóm tắt ngày học" thành "Bi trao đổi cách học" hàng tuần với phụ huynh
+  (parent-chat hỏi tiếp được).
+- **D. 3 tín hiệu đo mới (rẻ, giá trị)**: thời gian trả lời TỪNG câu (phân biệt vội/khó),
+  mốc bắt đầu-kết thúc phiên, cảm nhận sau phiên (dễ/vừa/khó).
+- **E. Mở rộng độ tuổi 3–18 (user chốt 2026-07-06 "3-18 luôn")** — điểm đụng đã xác minh:
+  `control_router.py:254` chặn tuổi ngoài 5–12 (422), age-filter mặc định 5–12, persona/giọng
+  theo tuổi, nội dung theo khối (mầm non/tiểu học/THCS/THPT), test 61.2 giả định tuổi 4 bị 422.
+  Đổi cái này phải đồng bộ validation + settings + test + PROJECT.md (mission ghi 5–12).
+- **Phân đợt đề xuất**: V1 = thư viện thẻ + setup per-child + rule-based gợi ý dùng dữ liệu
+  sẵn có + sửa script khen growth-mindset; V2 = 3 tín hiệu đo mới + thực đơn phiên học +
+  mở tuổi 3–18 đầy đủ; V3 = "Con dạy lại Bi" (STT) + câu hỏi sinh theo sở thích + interleaving.
+
+---
+
 ## Vision
 
 Robot Bi không chỉ nói chuyện mà còn giúp trẻ học tập trực tiếp trên web/app theo cách vui vẻ, cá nhân hóa và có cảm giác như đang học cùng một người bạn.
