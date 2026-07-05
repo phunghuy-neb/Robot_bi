@@ -34,7 +34,7 @@ from pydantic import BaseModel, Field
 from src.infrastructure.auth.auth import get_current_user
 from src.infrastructure.database.db import get_db_connection, is_user_admin
 from src.api.routers.conversation_router import _require_family
-from src.api.routers.learning_hub_router import resolve_child_id
+from src.api.routers.learning_hub_router import record_review, resolve_child_id
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -614,6 +614,7 @@ async def submit_exam(
                 "explanation": it["explanation"], "correct": is_correct,
                 "auto_graded": True,
             })
+            record_review(conn, family_id, cid, qid, is_correct)  # US12 ôn giãn cách
 
         percent = round(score * 100.0 / max_score, 1) if max_score > 0 else 0.0
         passed = percent >= paper["pass_percent"]

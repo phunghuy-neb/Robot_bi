@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import StateBox from '../../ui/StateBox.jsx';
+import { activeChildId } from '../../app/activeChild.js';
 import {
   getPracticeQuestions,
   gradePractice,
@@ -122,7 +123,7 @@ export function QuestionRunner({ subject, title, providedQuestions, onExit, uplo
 
   async function start() {
     setStep('loading');
-    const data = await getPracticeQuestions(subject, undefined, count);
+    const data = await getPracticeQuestions(subject, undefined, count, activeChildId());
     const qs = data?.questions || [];
     if (!qs.length) {
       setStep('config');
@@ -141,7 +142,7 @@ export function QuestionRunner({ subject, title, providedQuestions, onExit, uplo
     if (busy || feedback) return;
     setAnswer(opt);
     setBusy(true);
-    const res = await gradePractice(questions[idx].question_id, opt);
+    const res = await gradePractice(questions[idx].question_id, opt, activeChildId());
     setBusy(false);
     if (res) {
       setFeedback(res);

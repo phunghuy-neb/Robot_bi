@@ -436,6 +436,138 @@ def _seed_learning_content(conn) -> None:
                  word, _json.dumps(options)),
             )
 
+    # ── Lộ trình MỚI (Phase 3 cụm F — US14, user chốt 2 môn seed đầu): ──
+    # Tiếng Việt (chính tả + từ ngữ) và Tư duy logic (quy luật + đố vui) lớp 1-3.
+    VIET_LESSONS = [
+        ("viet_chinhta", "Chính tả s/x", "Spelling s/x", "✍️", 1, [
+            ("sông",  "Dòng nước lớn chảy ra biển: con …",  "🏞️", ["sông", "xông"]),
+            ("xe",    "Phương tiện có bánh để đi: chiếc …", "🚗", ["xe", "se"]),
+            ("sao",   "Ban đêm lấp lánh trên trời: ngôi …", "⭐", ["sao", "xao"]),
+            ("xanh",  "Màu của lá cây: màu …",              "🍃", ["xanh", "sanh"]),
+            ("sách",  "Đồ để đọc và học: quyển …",          "📖", ["sách", "xách"]),
+        ]),
+        ("viet_chinhta", "Chính tả l/n", "Spelling l/n", "✍️", 2, [
+            ("nước",  "Uống mỗi ngày cho khỏe: … lọc",      "💧", ["nước", "lước"]),
+            ("lá",    "Mọc trên cành cây: chiếc …",         "🍂", ["lá", "ná"]),
+            ("nón",   "Đội lên đầu che nắng: chiếc …",      "👒", ["nón", "lón"]),
+            ("làng",  "Nơi có nhiều nhà ở quê: ngôi …",     "🏘️", ["làng", "nàng"]),
+            ("no",    "Ăn xong bụng thấy …",                "🍚", ["no", "lo"]),
+        ]),
+        ("viet_chinhta", "Ôn tập chính tả", "Spelling Review", "📝", 3, [
+            ("sông",  "Dòng nước lớn chảy ra biển: con …",  "🏞️", ["sông", "xông"]),
+            ("lá",    "Mọc trên cành cây: chiếc …",         "🍂", ["lá", "ná"]),
+            ("xanh",  "Màu của lá cây: màu …",              "🍃", ["xanh", "sanh"]),
+            ("nón",   "Đội lên đầu che nắng: chiếc …",      "👒", ["nón", "lón"]),
+            ("sách",  "Đồ để đọc và học: quyển …",          "📖", ["sách", "xách"]),
+        ]),
+        ("viet_tuvung", "Từ trái nghĩa", "Opposites", "🔄", 1, [
+            ("thấp",  "Trái nghĩa với CAO là gì?",    "📏", ["thấp", "dài", "to", "nhỏ"]),
+            ("đêm",   "Trái nghĩa với NGÀY là gì?",   "🌙", ["đêm", "sáng", "chiều", "trưa"]),
+            ("lạnh",  "Trái nghĩa với NÓNG là gì?",   "🧊", ["lạnh", "ấm", "mát", "khô"]),
+            ("buồn",  "Trái nghĩa với VUI là gì?",    "😢", ["buồn", "cười", "giận", "sợ"]),
+            ("nhỏ",   "Trái nghĩa với TO là gì?",     "🐜", ["nhỏ", "ngắn", "gầy", "thấp"]),
+        ]),
+        ("viet_tuvung", "Từ chỉ sự vật", "Nouns", "🏷️", 2, [
+            ("cái bàn",   "Từ nào chỉ ĐỒ VẬT?",          "🪑", ["cái bàn", "chạy nhảy", "xinh đẹp", "nhanh nhẹn"]),
+            ("con mèo",   "Từ nào chỉ CON VẬT?",         "🐈", ["con mèo", "màu đỏ", "đi học", "rất cao"]),
+            ("cây bàng",  "Từ nào chỉ CÂY CỐI?",         "🌳", ["cây bàng", "cái ghế", "con cá", "đôi dép"]),
+            ("bác sĩ",    "Từ nào chỉ NGHỀ NGHIỆP?",     "🩺", ["bác sĩ", "bông hoa", "cái cặp", "con đường"]),
+            ("Hà Nội",    "Từ nào là TÊN RIÊNG?",        "🏙️", ["Hà Nội", "thành phố", "ngôi nhà", "dòng sông"]),
+        ]),
+        ("viet_tuvung", "Ôn tập từ ngữ", "Vocabulary Review", "📚", 3, [
+            ("thấp",  "Trái nghĩa với CAO là gì?",    "📏", ["thấp", "dài", "to", "nhỏ"]),
+            ("con mèo","Từ nào chỉ CON VẬT?",         "🐈", ["con mèo", "màu đỏ", "đi học", "rất cao"]),
+            ("lạnh",  "Trái nghĩa với NÓNG là gì?",   "🧊", ["lạnh", "ấm", "mát", "khô"]),
+            ("bác sĩ","Từ nào chỉ NGHỀ NGHIỆP?",      "🩺", ["bác sĩ", "bông hoa", "cái cặp", "con đường"]),
+            ("đêm",   "Trái nghĩa với NGÀY là gì?",   "🌙", ["đêm", "sáng", "chiều", "trưa"]),
+        ]),
+    ]
+
+    LOGIC_LESSONS = [
+        ("logic_quyluat", "Quy luật hình", "Patterns 1", "🔵", 1, [
+            ("🔴", "🔵 🔴 🔵 🔴 🔵 … tiếp theo là gì?",  "❓", ["🔴", "🔵", "🟢", "🟡"]),
+            ("🟢", "🟢 🟡 🟢 🟡 🟢 🟡 … tiếp theo?",     "❓", ["🟢", "🟡", "🔴", "🔵"]),
+            ("⭐", "⭐ ⭐ 🌙 ⭐ ⭐ 🌙 ⭐ ⭐ … tiếp theo?", "❓", ["🌙", "⭐", "☀️", "☁️"]),
+            ("🔺", "🔺 🟦 🔺 🟦 🔺 … tiếp theo?",        "❓", ["🟦", "🔺", "⭕", "💠"]),
+            ("🍎", "🍎 🍌 🍎 🍌 🍎 … tiếp theo?",        "❓", ["🍌", "🍎", "🍇", "🍊"]),
+        ]),
+        ("logic_quyluat", "Quy luật số", "Patterns 2", "🔢", 2, [
+            ("8",  "2, 4, 6, … số tiếp theo là?",     "🧮", ["7", "8", "9", "10"]),
+            ("9",  "1, 3, 5, 7, … số tiếp theo là?",  "🧮", ["8", "9", "10", "11"]),
+            ("15", "5, 10, … số tiếp theo là?",       "🧮", ["12", "14", "15", "20"]),
+            ("16", "2, 4, 8, … số tiếp theo là?",     "🧮", ["10", "12", "16", "18"]),
+            ("25", "5, 10, 15, 20, … tiếp theo là?",  "🧮", ["22", "24", "25", "30"]),
+        ]),
+        ("logic_quyluat", "Ôn tập quy luật", "Pattern Review", "🧩", 3, [
+            ("🔴", "🔵 🔴 🔵 🔴 🔵 … tiếp theo là gì?", "❓", ["🔴", "🔵", "🟢", "🟡"]),
+            ("9",  "1, 3, 5, 7, … số tiếp theo là?",   "🧮", ["8", "9", "10", "11"]),
+            ("🍌", "🍎 🍌 🍎 🍌 🍎 … tiếp theo?",       "❓", ["🍌", "🍎", "🍇", "🍊"]),
+            ("8",  "2, 4, 6, … số tiếp theo là?",      "🧮", ["7", "8", "9", "10"]),
+            ("25", "5, 10, 15, 20, … tiếp theo là?",   "🧮", ["22", "24", "25", "30"]),
+        ]),
+        ("logic_dovui", "Đố vui suy luận", "Riddles 1", "💡", 1, [
+            ("Cái bóng",  "Cái gì luôn đi theo bạn khi trời nắng?",          "🌞", ["Cái bóng", "Cái mũ", "Con mèo", "Chiếc dép"]),
+            ("Quả trứng", "Cái gì phải đập vỡ mới dùng được?",               "🥚", ["Quả trứng", "Cái ly", "Hòn đá", "Quả bóng"]),
+            ("Cây nến",   "Cái gì càng cháy càng ngắn?",                     "🕯️", ["Cây nến", "Cây bút", "Cây thước", "Cây tre"]),
+            ("Bàn chải",  "Cái gì sáng nào cũng vào miệng bạn mà không bị ăn?", "🪥", ["Bàn chải", "Cái kẹo", "Cái muỗng", "Ống hút"]),
+            ("Cái ô",     "Trời mưa thì mở ra, trời tạnh thì gập lại?",      "🌧️", ["Cái ô", "Cái quạt", "Cái nón", "Cái áo"]),
+        ]),
+        ("logic_dovui", "Suy luận nhanh", "Riddles 2", "🧠", 2, [
+            ("3 con",  "Trên cây có 5 con chim, bay đi 2 con. Còn mấy con?",       "🐦", ["2 con", "3 con", "4 con", "5 con"]),
+            ("Thứ ba", "Hôm nay thứ hai, ngày mai là thứ mấy?",                    "📅", ["Thứ ba", "Thứ tư", "Chủ nhật", "Thứ hai"]),
+            ("Bằng nhau", "1kg bông và 1kg sắt, bên nào nặng hơn?",                "⚖️", ["Bằng nhau", "Bông", "Sắt", "Không biết"]),
+            ("6 tuổi", "Em 4 tuổi, anh hơn em 2 tuổi. Anh mấy tuổi?",              "🎂", ["5 tuổi", "6 tuổi", "7 tuổi", "8 tuổi"]),
+            ("4 chân", "Một con bò có mấy chân?",                                  "🐄", ["2 chân", "3 chân", "4 chân", "6 chân"]),
+        ]),
+        ("logic_dovui", "Ôn tập đố vui", "Riddle Review", "🏆", 3, [
+            ("Cái bóng",  "Cái gì luôn đi theo bạn khi trời nắng?",     "🌞", ["Cái bóng", "Cái mũ", "Con mèo", "Chiếc dép"]),
+            ("3 con",  "Trên cây có 5 con chim, bay đi 2 con. Còn mấy con?", "🐦", ["2 con", "3 con", "4 con", "5 con"]),
+            ("Cây nến",   "Cái gì càng cháy càng ngắn?",                "🕯️", ["Cây nến", "Cây bút", "Cây thước", "Cây tre"]),
+            ("Bằng nhau", "1kg bông và 1kg sắt, bên nào nặng hơn?",     "⚖️", ["Bằng nhau", "Bông", "Sắt", "Không biết"]),
+            ("Thứ ba", "Hôm nay thứ hai, ngày mai là thứ mấy?",         "📅", ["Thứ ba", "Thứ tư", "Chủ nhật", "Thứ hai"]),
+        ]),
+    ]
+
+    viet_module_order = {"viet_chinhta": 1, "viet_tuvung": 2}
+    for (module, title, title_vi, emoji, lesson_order, items) in VIET_LESSONS:
+        lesson_id = f"vn13_{module.split('_')[1]}_{lesson_order}"
+        conn.execute(
+            """INSERT OR IGNORE INTO learning_lessons
+               (lesson_id, language, age_group, module, title, title_vi, emoji, order_index, xp_reward)
+               VALUES (?, 'vi', '6-9', ?, ?, ?, ?, ?, 10)""",
+            (lesson_id, module, title, title_vi, emoji,
+             viet_module_order[module] * 100 + lesson_order),
+        )
+        for idx, (word, word_vi, word_emoji, options) in enumerate(items):
+            item_id = f"{lesson_id}_q{idx + 1}"
+            conn.execute(
+                """INSERT OR IGNORE INTO learning_items
+                   (item_id, lesson_id, order_index, question, question_vi, emoji, answer, options_json)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (item_id, lesson_id, idx, word, word_vi, word_emoji,
+                 word, _json.dumps(options)),
+            )
+
+    logic_module_order = {"logic_quyluat": 1, "logic_dovui": 2}
+    for (module, title, title_vi, emoji, lesson_order, items) in LOGIC_LESSONS:
+        lesson_id = f"lg13_{module.split('_')[1]}_{lesson_order}"
+        conn.execute(
+            """INSERT OR IGNORE INTO learning_lessons
+               (lesson_id, language, age_group, module, title, title_vi, emoji, order_index, xp_reward)
+               VALUES (?, 'vi', '6-9', ?, ?, ?, ?, ?, 10)""",
+            (lesson_id, module, title, title_vi, emoji,
+             logic_module_order[module] * 100 + lesson_order),
+        )
+        for idx, (word, word_vi, word_emoji, options) in enumerate(items):
+            item_id = f"{lesson_id}_q{idx + 1}"
+            conn.execute(
+                """INSERT OR IGNORE INTO learning_items
+                   (item_id, lesson_id, order_index, question, question_vi, emoji, answer, options_json)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (item_id, lesson_id, idx, word, word_vi, word_emoji,
+                 word, _json.dumps(options)),
+            )
+
 
 def _seed_exam_content(conn) -> None:
     """Seed starter exam papers + question bank. Idempotent (INSERT OR IGNORE).
@@ -1591,6 +1723,10 @@ def init_db() -> None:
                     longest_streak INTEGER NOT NULL DEFAULT 0,
                     last_activity_date TEXT,
                     total_xp INTEGER NOT NULL DEFAULT 0,
+                    daily_goal_xp INTEGER NOT NULL DEFAULT 20,
+                    freeze_count INTEGER NOT NULL DEFAULT 0,
+                    xp_today INTEGER NOT NULL DEFAULT 0,
+                    xp_today_date TEXT,
                     UNIQUE(family_id, child_id)
                 )
                 '''
@@ -1891,6 +2027,10 @@ def init_db() -> None:
                         longest_streak INTEGER NOT NULL DEFAULT 0,
                         last_activity_date TEXT,
                         total_xp INTEGER NOT NULL DEFAULT 0,
+                        daily_goal_xp INTEGER NOT NULL DEFAULT 20,
+                        freeze_count INTEGER NOT NULL DEFAULT 0,
+                        xp_today INTEGER NOT NULL DEFAULT 0,
+                        xp_today_date TEXT,
                         UNIQUE(family_id, child_id)
                     )
                     '''
@@ -1906,6 +2046,43 @@ def init_db() -> None:
                     '''
                 )
                 conn.execute("DROP TABLE learning_streaks_old")
+            # ── Gamification per-child (Phase 3 cụm F — spec 007 US11/US12) ──
+            _ls2_cols = {
+                row[1] for row in conn.execute("PRAGMA table_info(learning_streaks)").fetchall()
+            }
+            for _col, _ddl in (
+                ("daily_goal_xp", "ALTER TABLE learning_streaks ADD COLUMN daily_goal_xp INTEGER NOT NULL DEFAULT 20"),
+                ("freeze_count", "ALTER TABLE learning_streaks ADD COLUMN freeze_count INTEGER NOT NULL DEFAULT 0"),
+                ("xp_today", "ALTER TABLE learning_streaks ADD COLUMN xp_today INTEGER NOT NULL DEFAULT 0"),
+                ("xp_today_date", "ALTER TABLE learning_streaks ADD COLUMN xp_today_date TEXT"),
+            ):
+                if _col not in _ls2_cols:
+                    conn.execute(_ddl)
+            conn.execute(
+                '''
+                CREATE TABLE IF NOT EXISTS child_badges (
+                    family_id TEXT NOT NULL,
+                    child_id TEXT NOT NULL DEFAULT '',
+                    badge_key TEXT NOT NULL,
+                    earned_at TEXT NOT NULL,
+                    UNIQUE(family_id, child_id, badge_key)
+                )
+                '''
+            )
+            # Ôn tập giãn cách (SM-2 rút gọn): hàng chờ ôn câu theo bé.
+            conn.execute(
+                '''
+                CREATE TABLE IF NOT EXISTS review_queue (
+                    family_id TEXT NOT NULL,
+                    child_id TEXT NOT NULL DEFAULT '',
+                    question_id TEXT NOT NULL,
+                    due_at TEXT NOT NULL,
+                    interval_days INTEGER NOT NULL DEFAULT 1,
+                    correct_streak INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY (family_id, child_id, question_id)
+                )
+                '''
+            )
             # youtube_channels: kênh YouTube DUYỆT theo gia đình (allowlist global
             # giữ ở resources/youtube_channels.json; bảng này chỉ cho kênh family thêm).
             conn.execute(

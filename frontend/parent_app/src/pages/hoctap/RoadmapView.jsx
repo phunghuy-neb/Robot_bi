@@ -6,6 +6,7 @@ import {
   getLearningModules,
   getLearningLesson,
   submitLearningLesson,
+  getGamify,
   showToast,
 } from '../../services/api.js';
 import { SubHeader, SpeakButton, kidBtnCls, ghostBtnCls, useSubject } from './shared.jsx';
@@ -17,6 +18,7 @@ const MODULE_ICONS = {
   colors: '🎨', animals: '🐾', numbers: '🔢', family: '👨‍👩‍👧',
   math_shapes: '🔺', math_add: '➕', math_count: '🔢',
   sci_weather: '☀️', sci_body: '🧠', sci_plant: '🌱',
+  viet_chinhta: '✍️', viet_tuvung: '🏷️', logic_quyluat: '🧩', logic_dovui: '💡',
 };
 
 function shuffleArray(arr) {
@@ -46,6 +48,8 @@ export default function RoadmapView() {
   const [result, setResult] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const [gamify, setGamify] = useState(null);
+
   const loadModules = useCallback(async () => {
     const data = await getLearningModules(activeChildId());
     if (data?.modules) {
@@ -54,6 +58,7 @@ export default function RoadmapView() {
     } else {
       setModules([]);
     }
+    setGamify(await getGamify(activeChildId()));
   }, [key]);
 
   useEffect(() => {
@@ -301,7 +306,7 @@ export default function RoadmapView() {
     <div>
       <SubHeader backTo={`/hoc-tap/mon/${key}`} backLabel={subject?.label || 'Môn'} title={title} />
 
-      <div className="kid-surface mb-4 flex justify-around rounded-3xl p-4 text-center">
+      <div className="kid-surface mb-4 flex flex-wrap items-center justify-around gap-3 rounded-3xl p-4 text-center">
         <div>
           <p className="tabular font-display text-2xl font-bold">🔥 {streak.current}</p>
           <p className="text-xs text-muted">Chuỗi ngày học</p>
@@ -310,6 +315,36 @@ export default function RoadmapView() {
           <p className="tabular font-display text-2xl font-bold">⭐ {streak.total_xp}</p>
           <p className="text-xs text-muted">Tổng XP</p>
         </div>
+        {gamify && (
+          <>
+            <div className="min-w-36">
+              <p className="tabular text-sm font-bold">
+                {gamify.goal_met ? '🎉 Đạt mục tiêu!' : `⚡ ${gamify.xp_today}/${gamify.daily_goal_xp} XP`}
+              </p>
+              <div
+                className="mt-1 h-2 overflow-hidden rounded-full bg-surface"
+                role="img"
+                aria-label={`Mục tiêu hôm nay: ${gamify.xp_today} trên ${gamify.daily_goal_xp} XP`}
+              >
+                <div
+                  className={`h-full rounded-full ${gamify.goal_met ? 'bg-ok' : 'bg-brand'}`}
+                  style={{ width: `${Math.min(100, Math.round((gamify.xp_today / Math.max(1, gamify.daily_goal_xp)) * 100))}%` }}
+                />
+              </div>
+              <p className="mt-0.5 text-[11px] text-muted">Mục tiêu hôm nay</p>
+            </div>
+            <div>
+              <p className="tabular font-display text-2xl font-bold">🧊 {gamify.freeze_count}</p>
+              <p className="text-xs text-muted">Vé giữ chuỗi</p>
+            </div>
+            {gamify.badges?.length > 0 && (
+              <div>
+                <p className="tabular font-display text-2xl font-bold">🏅 {gamify.badges.length}</p>
+                <p className="text-xs text-muted">Huy hiệu</p>
+              </div>
+            )}
+          </>
+        )}
       </div>
 
       {modules === null ? (

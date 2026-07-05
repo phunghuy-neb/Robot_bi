@@ -40,6 +40,11 @@ MODULE_META = {
     "sci_weather":  {"label": "Thiên nhiên",    "label_vi": "Nature",       "emoji": "☀️", "subject": "science"},
     "sci_body":     {"label": "Cơ thể người",   "label_vi": "Human Body",   "emoji": "🧠", "subject": "science"},
     "sci_plant":    {"label": "Thực vật",       "label_vi": "Plants",       "emoji": "🌱", "subject": "science"},
+    # Phase 3 cụm F (US14) — 2 môn lộ trình mới user chốt
+    "viet_chinhta": {"label": "Chính tả",       "label_vi": "Spelling",     "emoji": "✍️", "subject": "vietnamese"},
+    "viet_tuvung":  {"label": "Từ ngữ",         "label_vi": "Vocabulary",   "emoji": "🏷️", "subject": "vietnamese"},
+    "logic_quyluat":{"label": "Quy luật",       "label_vi": "Patterns",     "emoji": "🧩", "subject": "logic"},
+    "logic_dovui":  {"label": "Đố vui suy luận","label_vi": "Riddles",      "emoji": "💡", "subject": "logic"},
 }
 
 
@@ -99,11 +104,37 @@ def _get_or_create_streak(conn, family_id: str, child_id: str = "") -> dict:
     }
 
 
+# Huy hiệu cột mốc (US11) — key cố định trong code, FE map nhãn/emoji.
+BADGE_RULES = (
+    ("streak_3", lambda s: s["current_streak"] >= 3),
+    ("streak_7", lambda s: s["current_streak"] >= 7),
+    ("streak_30", lambda s: s["current_streak"] >= 30),
+    ("xp_100", lambda s: s["total_xp"] >= 100),
+    ("xp_500", lambda s: s["total_xp"] >= 500),
+    ("xp_1000", lambda s: s["total_xp"] >= 1000),
+)
+
+
+def _award_badges(conn, family_id: str, child_id: str, streak: dict) -> list[str]:
+    earned = []
+    for key, rule in BADGE_RULES:
+        if rule(streak):
+            cur = conn.execute(
+                """INSERT OR IGNORE INTO child_badges (family_id, child_id, badge_key, earned_at)
+                   VALUES (?, ?, ?, ?)""",
+                (family_id, child_id, key, _utc_now()),
+            )
+            if cur.rowcount:
+                earned.append(key)
+    return earned
+
+
 def _update_streak(conn, family_id: str, xp_delta: int, child_id: str = "") -> dict:
     streak = _get_or_create_streak(conn, family_id, child_id)
     today = _today()
     last = streak["last_activity_date"]
     current = streak["current_streak"]
+    freeze = streak.get("freeze_count", 0) or 0
 
     if last is None:
         current = 1
@@ -112,22 +143,71 @@ def _update_streak(conn, family_id: str, xp_delta: int, child_id: str = "") -> d
     else:
         try:
             delta = (date.fromisoformat(today) - date.fromisoformat(last)).days
-            current = current + 1 if delta == 1 else 1
+            if delta == 1:
+                current += 1
+            else:
+                # US11: đóng băng streak — ngày nghỉ được bù bằng freeze (nếu đủ).
+                missed = max(0, delta - 1)
+                if 0 < missed <= freeze:
+                    freeze -= missed
+                    current += 1
+                else:
+                    current = 1
         except ValueError:
             current = 1
 
+    # Kiếm freeze: mỗi mốc 7 ngày liên tục +1 (tối đa 3).
+    if last != today and current > 0 and current % 7 == 0:
+        freeze = min(freeze + 1, 3)
+
     longest = max(streak["longest_streak"], current)
     total_xp = streak["total_xp"] + xp_delta
+    xp_today = (streak.get("xp_today", 0) or 0) + xp_delta \
+        if streak.get("xp_today_date") == today else xp_delta
 
     conn.execute(
         """UPDATE learning_streaks
-           SET current_streak = ?, longest_streak = ?,
-               last_activity_date = ?, total_xp = ?
+           SET current_streak = ?, longest_streak = ?, last_activity_date = ?,
+               total_xp = ?, freeze_count = ?, xp_today = ?, xp_today_date = ?
            WHERE family_id = ? AND child_id = ?""",
-        (current, longest, today, total_xp, family_id, child_id),
+        (current, longest, today, total_xp, freeze, xp_today, today, family_id, child_id),
     )
-    return {**streak, "current_streak": current, "longest_streak": longest,
-            "last_activity_date": today, "total_xp": total_xp}
+    out = {**streak, "current_streak": current, "longest_streak": longest,
+           "last_activity_date": today, "total_xp": total_xp,
+           "freeze_count": freeze, "xp_today": xp_today, "xp_today_date": today}
+    _award_badges(conn, family_id, child_id, out)
+    return out
+
+
+# ── Ôn tập giãn cách (US12 — SM-2 rút gọn) ──────────────────────────────────────
+# Đúng → giãn 1→3→7→16→35 ngày; sai → về 1 ngày (ôn lại ngay hôm sau).
+_REVIEW_INTERVALS = (1, 3, 7, 16, 35)
+
+
+def record_review(conn, family_id: str, child_id: str, question_id: str, correct: bool) -> None:
+    """Cập nhật hàng chờ ôn cho 1 câu vừa trả lời (gọi từ practice/grade + exam submit)."""
+    from datetime import timedelta
+    row = conn.execute(
+        """SELECT interval_days, correct_streak FROM review_queue
+           WHERE family_id = ? AND child_id = ? AND question_id = ?""",
+        (family_id, child_id, question_id),
+    ).fetchone()
+    streak_ok = (row["correct_streak"] if row else 0)
+    if correct:
+        streak_ok += 1
+        interval = _REVIEW_INTERVALS[min(streak_ok, len(_REVIEW_INTERVALS) - 1)]
+    else:
+        streak_ok = 0
+        interval = 1
+    due = (datetime.now(timezone.utc) + timedelta(days=interval)).isoformat()
+    conn.execute(
+        """INSERT INTO review_queue (family_id, child_id, question_id, due_at, interval_days, correct_streak)
+           VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT(family_id, child_id, question_id) DO UPDATE SET
+             due_at = excluded.due_at, interval_days = excluded.interval_days,
+             correct_streak = excluded.correct_streak""",
+        (family_id, child_id, question_id, due, interval, streak_ok),
+    )
 
 
 @router.get("/api/learning/modules")
@@ -393,6 +473,7 @@ async def get_streak(
 class PracticeGradeIn(BaseModel):
     question_id: str
     answer: str = ""
+    child_id: str = ""
 
 
 @router.get("/api/learning/practice")
@@ -400,22 +481,30 @@ async def practice_questions(
     subject: str = Query(..., max_length=40),
     topic: Optional[str] = Query(default=None, max_length=80),
     limit: int = Query(default=10, ge=1, le=50),
+    child_id: Optional[str] = Query(default=None, max_length=64),
     current_user: dict = Depends(get_current_user),
 ):
-    """Câu hỏi luyện theo bài cho 1 môn (family-scoped, chỉ MCQ). KHÔNG trả đáp án."""
+    """Câu hỏi luyện theo bài cho 1 môn (family-scoped, chỉ MCQ). KHÔNG trả đáp án.
+    US12: câu ĐẾN HẠN ôn (review_queue) của bé xếp TRƯỚC, còn lại random."""
     family_id = _require_family(current_user)
-    params = [subject, family_id]
-    topic_clause = ""
-    if topic:
-        topic_clause = " AND topic = ?"
-        params.append(topic)
     with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, child_id)
+        params = [family_id, cid, _utc_now(), subject, family_id]
+        topic_clause = ""
+        if topic:
+            topic_clause = " AND topic = ?"
+            params.append(topic)
         rows = conn.execute(
-            f"""SELECT question_id, subject, topic, question, question_vi, emoji, options_json
-                FROM question_bank
-                WHERE subject = ? AND status = 'published' AND question_type = 'mcq'
-                  AND (family_id IS NULL OR family_id = ?){topic_clause}
-                ORDER BY RANDOM() LIMIT {int(limit)}""",
+            f"""SELECT q.question_id, q.subject, q.topic, q.question, q.question_vi,
+                       q.emoji, q.options_json,
+                       CASE WHEN rq.question_id IS NOT NULL THEN 0 ELSE 1 END AS due_rank
+                FROM question_bank q
+                LEFT JOIN review_queue rq
+                  ON rq.question_id = q.question_id AND rq.family_id = ?
+                 AND rq.child_id = ? AND rq.due_at <= ?
+                WHERE q.subject = ? AND q.status = 'published' AND q.question_type = 'mcq'
+                  AND (q.family_id IS NULL OR q.family_id = ?){topic_clause}
+                ORDER BY due_rank, RANDOM() LIMIT {int(limit)}""",
             tuple(params),
         ).fetchall()
     questions = []
@@ -701,15 +790,18 @@ async def practice_grade(body: PracticeGradeIn, current_user: dict = Depends(get
     """Chấm 1 câu luyện tập, trả đúng/sai + đáp án đúng + giải thích (family-scoped)."""
     family_id = _require_family(current_user)
     with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, body.child_id)
         row = conn.execute(
             """SELECT answer, explanation FROM question_bank
                WHERE question_id = ? AND (family_id IS NULL OR family_id = ?)""",
             (body.question_id, family_id),
         ).fetchone()
-    if not row:
-        raise HTTPException(status_code=404, detail="Khong tim thay cau hoi")
-    correct_answer = (row["answer"] or "").strip()
-    is_correct = body.answer.strip() == correct_answer
+        if not row:
+            raise HTTPException(status_code=404, detail="Khong tim thay cau hoi")
+        correct_answer = (row["answer"] or "").strip()
+        is_correct = body.answer.strip() == correct_answer
+        record_review(conn, family_id, cid, body.question_id, is_correct)  # US12
+        conn.commit()
     return {
         "correct": is_correct,
         "correct_answer": correct_answer,
@@ -795,3 +887,199 @@ async def parse_exam_text(body: ParseExamIn, current_user: dict = Depends(get_cu
     bump_usage(family_id, "ai_parse")
     out = clean_parsed_questions(raw_qs)
     return {"questions": out, "count": len(out)}
+
+
+# ── Gamification (Phase 3 cụm F — spec 007 US11) ────────────────────────────────
+
+@router.get("/api/learning/gamify")
+async def get_gamify(
+    child_id: Optional[str] = Query(default=None, max_length=64),
+    current_user: dict = Depends(get_current_user),
+):
+    """Streak + freeze + mục tiêu ngày + huy hiệu của 1 bé (hoặc chế độ cả nhà '')."""
+    family_id = _require_family(current_user)
+    with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, child_id)
+        streak = _get_or_create_streak(conn, family_id, cid)
+        badges = conn.execute(
+            "SELECT badge_key, earned_at FROM child_badges WHERE family_id = ? AND child_id = ? ORDER BY earned_at",
+            (family_id, cid),
+        ).fetchall()
+        conn.commit()
+    today = _today()
+    xp_today = streak.get("xp_today", 0) if streak.get("xp_today_date") == today else 0
+    goal = streak.get("daily_goal_xp", 20) or 20
+    return {
+        "current_streak": streak["current_streak"],
+        "longest_streak": streak["longest_streak"],
+        "freeze_count": streak.get("freeze_count", 0) or 0,
+        "daily_goal_xp": goal,
+        "xp_today": xp_today,
+        "goal_met": xp_today >= goal,
+        "total_xp": streak["total_xp"],
+        "badges": [dict(b) for b in badges],
+    }
+
+
+class GoalIn(BaseModel):
+    daily_goal_xp: int = 20
+    child_id: str = ""
+
+
+@router.put("/api/learning/gamify/goal")
+async def set_daily_goal(body: GoalIn, current_user: dict = Depends(get_current_user)):
+    """Mục tiêu XP mỗi ngày (US11 — tùy chỉnh, 10-200)."""
+    family_id = _require_family(current_user)
+    goal = max(10, min(200, int(body.daily_goal_xp)))
+    with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, body.child_id)
+        _get_or_create_streak(conn, family_id, cid)
+        conn.execute(
+            "UPDATE learning_streaks SET daily_goal_xp = ? WHERE family_id = ? AND child_id = ?",
+            (goal, family_id, cid),
+        )
+        conn.commit()
+    return {"ok": True, "daily_goal_xp": goal}
+
+
+# ── Báo cáo phụ huynh nâng cao (Phase 3 cụm F — spec 007 US13) ─────────────────
+
+@router.get("/api/learning/report")
+async def learning_report(
+    child_id: Optional[str] = Query(default=None, max_length=64),
+    days: int = Query(default=7, ge=1, le=30),
+    current_user: dict = Depends(get_current_user),
+):
+    """Báo cáo N ngày gần nhất: mỗi ngày số đề/câu đúng/phút + bài lộ trình;
+    chủ đề mạnh/yếu mã màu (từ mastery)."""
+    from datetime import timedelta
+    family_id = _require_family(current_user)
+    with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, child_id)
+        child_clause = " AND child_id = ?" if cid else ""
+        child_params = (cid,) if cid else ()
+
+        start = (datetime.now(timezone.utc) - timedelta(days=days - 1)).date().isoformat()
+        exam_rows = conn.execute(
+            f"""SELECT substr(completed_at, 1, 10) AS d, COUNT(*) AS exams,
+                       COALESCE(SUM(correct_count), 0) AS correct,
+                       COALESCE(SUM(total_questions), 0) AS total,
+                       COALESCE(SUM(time_spent_seconds), 0) AS seconds
+                FROM exam_sessions
+                WHERE family_id = ? AND status = 'completed'
+                  AND substr(completed_at, 1, 10) >= ?{child_clause}
+                GROUP BY d""",
+            (family_id, start, *child_params),
+        ).fetchall()
+        lesson_rows = conn.execute(
+            f"""SELECT substr(completed_at, 1, 10) AS d, COUNT(*) AS lessons
+                FROM learning_progress
+                WHERE family_id = ? AND completed = 1 AND completed_at IS NOT NULL
+                  AND substr(completed_at, 1, 10) >= ?{child_clause}
+                GROUP BY d""",
+            (family_id, start, *child_params),
+        ).fetchall()
+        mastery = _mastery_topics(conn, family_id, cid)
+
+    exam_map = {r["d"]: dict(r) for r in exam_rows}
+    lesson_map = {r["d"]: r["lessons"] for r in lesson_rows}
+    out_days = []
+    for i in range(days):
+        d = (date.fromisoformat(start) + timedelta(days=i)).isoformat()
+        e = exam_map.get(d, {})
+        out_days.append({
+            "date": d,
+            "exams": e.get("exams", 0),
+            "correct": e.get("correct", 0),
+            "total": e.get("total", 0),
+            "minutes": round((e.get("seconds", 0) or 0) / 60),
+            "lessons": lesson_map.get(d, 0),
+        })
+    topics = mastery["topics"]
+    return {
+        "days": out_days,
+        "weak_topics": topics[:3],
+        "strong_topics": list(reversed(topics[-3:])) if topics else [],
+        "overall": mastery["overall"],
+    }
+
+
+class SummaryIn(BaseModel):
+    child_id: str = ""
+
+
+@router.post("/api/learning/report/summary")
+async def daily_learning_summary(body: SummaryIn, current_user: dict = Depends(get_current_user)):
+    """US13 'Bi tóm tắt ngày học': LLM tóm 1 đoạn thân thiện từ số liệu hôm nay →
+    qua SafetyFilter → ghi vào Nhật ký sự kiện (type learning, idempotent theo ngày)."""
+    family_id = _require_family(current_user)
+    with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, body.child_id)
+        child_clause = " AND child_id = ?" if cid else ""
+        child_params = (cid,) if cid else ()
+        # completed_at lưu UTC → so theo NGÀY UTC (tránh lệch 00:00-07:00 giờ VN)
+        today = datetime.now(timezone.utc).date().isoformat()
+        stat = conn.execute(
+            f"""SELECT COUNT(*) AS exams, COALESCE(SUM(correct_count), 0) AS correct,
+                       COALESCE(SUM(total_questions), 0) AS total
+                FROM exam_sessions
+                WHERE family_id = ? AND status = 'completed'
+                  AND substr(completed_at, 1, 10) = ?{child_clause}""",
+            (family_id, today, *child_params),
+        ).fetchone()
+        streak = _get_or_create_streak(conn, family_id, cid)
+        child_name = "bé"
+        if cid:
+            row = conn.execute(
+                "SELECT name FROM child_profiles WHERE child_id = ?", (cid,)
+            ).fetchone()
+            if row:
+                child_name = row["name"]
+        conn.commit()
+
+    if not stat["exams"] and not (streak.get("xp_today_date") == _today() and streak.get("xp_today")):
+        return {"ok": False, "summary": "", "detail": "Hôm nay chưa có hoạt động học để tóm tắt."}
+
+    facts = (
+        f"Hôm nay {child_name} làm {stat['exams']} đề, đúng {stat['correct']}/{stat['total']} câu; "
+        f"XP hôm nay {streak.get('xp_today', 0)}; chuỗi ngày học {streak['current_streak']} ngày."
+    )
+    summary = facts  # fallback offline: chính số liệu, không bịa
+    if os.getenv("SKIP_LLM", "").strip().lower() not in ("1", "true", "yes"):
+        try:
+            from src.ai.ai_engine import stream_chat
+            raw = "".join(stream_chat(
+                [{"role": "user", "content": facts}],
+                system_context=(
+                    "Bạn là Bi — robot gia sư thân thiện. Viết 2-3 câu tiếng Việt tóm tắt "
+                    "ngày học cho PHỤ HUYNH đọc, ấm áp, dựa ĐÚNG số liệu được đưa, không bịa thêm."
+                ),
+                role="teacher",
+            ))
+            if raw.strip():
+                summary = _lh_safe_text(raw.strip(), facts)
+        except Exception:
+            logger.warning("[LearningSummary] LLM lỗi — dùng bản số liệu thô")
+
+    # Ghi vào Nhật ký sự kiện (idempotent theo ngày/bé)
+    import_key = f"learning-summary:{family_id}:{cid or 'all'}:{today}"
+    with get_db_connection() as conn:
+        existed = conn.execute(
+            "SELECT db_id FROM events WHERE family_id = ? AND import_key = ?",
+            (family_id, import_key),
+        ).fetchone()
+        if existed:
+            conn.execute(
+                "UPDATE events SET message = ?, timestamp = ? WHERE db_id = ?",
+                (summary, _utc_now(), existed["db_id"]),
+            )
+        else:
+            conn.execute(
+                """INSERT INTO events (family_id, event_id, timestamp, type, message,
+                                       clip_path, metadata_json, is_read, import_key)
+                   VALUES (?, ?, ?, 'learning', ?, NULL, '{}', 0, ?)""",
+                (family_id, f"learning-summary-{today}-{cid or 'all'}", _utc_now(),
+                 summary, import_key),
+            )
+        conn.commit()
+    return {"ok": True, "summary": summary}
