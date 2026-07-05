@@ -105,12 +105,14 @@
   - **PHASE 2 CƠ BẢN XONG.** Còn lại trong Phase 2: /ban-be + /tai-khoan cố ý giữ stub
     (user chọn 4B — chờ Phase 3 chốt nghiệp vụ social/quota mới dựng UI); verify browser
     end-to-end với backend thật chưa làm (backend 8443 tắt trong lúc build).
-  - NEXT: **Phase 3 backend** — trình kế hoạch chi tiết cho user DUYỆT TRƯỚC khi sửa backend
-    (scope đã chốt trong docs/IDEA_BACKLOG.md "Ý tưởng mới 2026-07-05": upload đề file+OCR
-    pypdf/python-docx/Gemini-vision, per-child learning data, quota + gói trả phí VietQR +
-    adapter cổng, kết bạn/chat/chia sẻ đề, notify admin promote đề global, Learning Hub Lớp 2
-    spec 007 US11-US14, Routine engine PLAN_BACKEND_V1). Sửa backend xong PHẢI chạy
-    .venv/bin/python tests/run_tests.py (không dùng python3 hệ thống — thiếu deps).
+  - **PLAN PHASE 3 ĐÃ TRÌNH (2026-07-06)**: `docs/PLAN_BACKEND_PHASE3.md` — 6 cụm A-F
+    (per-child → upload file+OCR+sửa đề → quota Free → VietQR+admin confirm → social →
+    admin promote → US11-14), 8 slice có thứ tự, schema/API chi tiết từng cụm, hiện trạng
+    đã verify trên code (exam_sessions/learning_progress/learning_streaks chưa có child_id,
+    2 bảng phải rebuild UNIQUE). Routine engine KHÔNG thuộc phase này (PLAN_BACKEND_V1 riêng).
+    **CHỜ USER DUYỆT + trả lời 6 câu ở §9** (bảng giá gói, thông tin VietQR vào .env, cap 10MB,
+    chat polling vs WS, 2 môn seed US14, xác nhận admin đọc đề khi duyệt). CHƯA sửa backend.
+    Sửa backend xong PHẢI chạy .venv/bin/python tests/run_tests.py (python3 hệ thống thiếu deps).
     (3) Theo dõi học tập (per-child cần BE mới → stub phần thiếu); (4) các màn còn lại; (5) teardown
     file cũ (App.jsx/pages/components cũ không còn import) kèm danh sách file; các màn độc lập có thể
     fan-out ultracode (max 4 agent, worktree) sau khi api layer ổn định. Backend Phase 3 làm sau FE
