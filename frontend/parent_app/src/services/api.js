@@ -471,14 +471,15 @@ export async function getTopicMastery(subject, childId = '') {
   const q = qs.toString();
   return apiFetch(`/api/learning/mastery${q ? `?${q}` : ''}`);
 }
-export async function getPracticeQuestions(subject, topic, limit = 10) {
+export async function getPracticeQuestions(subject, topic, limit = 10, childId = '') {
   const qs = new URLSearchParams({ subject, ...(topic ? { topic } : {}), limit: String(limit) });
+  if (childId) qs.set('child_id', childId);
   return apiFetch(`/api/learning/practice?${qs.toString()}`);
 }
-export async function gradePractice(questionId, answer) {
+export async function gradePractice(questionId, answer, childId = '') {
   return apiFetch('/api/learning/practice/grade', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question_id: questionId, answer }),
+    body: JSON.stringify({ question_id: questionId, answer, child_id: childId }),
   });
 }
 export async function askBiExplain({ question, childAnswer, correctAnswer }) {
@@ -1173,4 +1174,30 @@ export async function adminPromoteExam(paperId) {
 }
 export async function adminDismissExam(paperId) {
   return apiFetch(`/api/learning/admin/queue/${paperId}/dismiss`, { method: 'POST' });
+}
+
+// —— Gamification + báo cáo học tập (Phase 3 cụm F — spec 007 US11-US13) ——
+export async function getGamify(childId = '') {
+  const q = childId ? `?child_id=${encodeURIComponent(childId)}` : '';
+  return apiFetch(`/api/learning/gamify${q}`);
+}
+
+export async function setDailyGoal(dailyGoalXp, childId = '') {
+  return apiFetch('/api/learning/gamify/goal', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ daily_goal_xp: dailyGoalXp, child_id: childId }),
+  });
+}
+
+export async function getLearningReport(childId = '', days = 7) {
+  const qs = new URLSearchParams({ days: String(days) });
+  if (childId) qs.set('child_id', childId);
+  return apiFetch(`/api/learning/report?${qs.toString()}`);
+}
+
+export async function requestLearningSummary(childId = '') {
+  return apiFetch('/api/learning/report/summary', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ child_id: childId }),
+  });
 }

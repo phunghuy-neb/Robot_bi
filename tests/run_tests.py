@@ -7056,9 +7056,10 @@ def test_78_seed_content_lessons_count():
 
 
 def test_78_seed_content_items_count():
+    # Phase 3 cụm F (US14) thêm 12 lesson Tiếng Việt + Logic (60 item) → 210 tổng.
     with _get_db_connection() as conn:
         count = conn.execute("SELECT COUNT(*) FROM learning_items").fetchone()[0]
-    assert count == 150, f"Phải có 150 item (30 lesson × 5), thực tế: {count}"
+    assert count == 210, f"Phải có 210 item (42 lesson × 5), thực tế: {count}"
 
 
 def test_78_get_modules_via_testclient():
@@ -7071,7 +7072,7 @@ def test_78_get_modules_via_testclient():
     assert r.status_code == 200, f"status={r.status_code} body={r.text[:200]}"
     body = r.json()
     assert "modules" in body, "missing modules key"
-    assert len(body["modules"]) == 10, f"phải có 10 module (4 EN + 3 Toán + 3 KH), có {len(body['modules'])}"
+    assert len(body["modules"]) == 14, f"phải có 14 module (4 EN + 3 Toán + 3 KH + 2 TV + 2 Logic), có {len(body['modules'])}"
     assert "streak" in body
     # Language filter
     r2 = client.get("/api/learning/modules?language=en", headers=headers)
@@ -7079,7 +7080,7 @@ def test_78_get_modules_via_testclient():
     assert len(r2.json()["modules"]) == 4, "filter language=en phải trả 4 module"
     r3 = client.get("/api/learning/modules?language=vi", headers=headers)
     assert r3.status_code == 200
-    assert len(r3.json()["modules"]) == 6, "filter language=vi phải trả 6 module (3 Toán + 3 KH)"
+    assert len(r3.json()["modules"]) == 10, "filter language=vi phải trả 10 module (3 Toán + 3 KH + 2 TV + 2 Logic)"
 
 
 def test_78_submit_correct_answers():
@@ -10213,6 +10214,194 @@ def test_111_1_queue_promote_dismiss():
 
 
 test("111.1 queue duyệt đề: new → preview/promote global/dismiss + 403/409", test_111_1_queue_promote_dismiss)
+
+# == GROUP 112: Gamification + ôn giãn cách + báo cáo (Phase 3 cụm F) =======
+print("\n[Group 112] Gamification + ôn giãn cách + báo cáo (Phase 3 cụm F)")
+
+
+def test_112_1_new_roadmap_subjects_seeded():
+    """US14: lộ trình Tiếng Việt + Logic được seed và trả qua /api/learning/modules."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+
+    fam = f"rm-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("rm", fam, False)
+    client = TestClient(app)
+    mods = client.get("/api/learning/modules", headers=h).json()["modules"]
+    by_subject = {}
+    for m in mods:
+        by_subject.setdefault(m["subject"], []).append(m["module"])
+    assert "vietnamese" in by_subject, f"thiếu lộ trình vietnamese: {sorted(by_subject)}"
+    assert "logic" in by_subject, "thiếu lộ trình logic"
+    assert set(by_subject["vietnamese"]) == {"viet_chinhta", "viet_tuvung"}
+    assert set(by_subject["logic"]) == {"logic_quyluat", "logic_dovui"}
+    # Mỗi module 3 bài, mỗi bài mở được với items
+    viet_mod = next(m for m in mods if m["module"] == "viet_chinhta")
+    assert viet_mod["total_lessons"] == 3
+    lesson = client.get(
+        f"/api/learning/lessons/{viet_mod['lessons'][0]['lesson_id']}", headers=h
+    ).json()
+    assert len(lesson["items"]) == 5
+    assert lesson["items"][0]["options"], "item phải có options"
+
+
+def test_112_2_streak_freeze_goal_badges():
+    """US11: freeze giữ chuỗi qua ngày nghỉ; mục tiêu ngày set/get; badge mốc streak/xp."""
+    import datetime as _dt
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+    from src.infrastructure.database.db import get_db_connection
+    from src.api.routers.learning_hub_router import _update_streak
+
+    fam = f"gm-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("gm", fam, False)
+    client = TestClient(app)
+
+    # Đặt mục tiêu ngày
+    goal = client.put("/api/learning/gamify/goal", json={"daily_goal_xp": 30}, headers=h)
+    assert goal.status_code == 200 and goal.json()["daily_goal_xp"] == 30
+
+    today = _dt.date.today()
+    with get_db_connection() as conn:
+        # Mô phỏng: hoạt động hôm qua, chuỗi 2 → hôm nay học → chuỗi 3 + badge streak_3
+        s = _update_streak(conn, fam, 10)  # tạo dòng, chuỗi 1, xp 10
+        conn.execute(
+            "UPDATE learning_streaks SET current_streak = 2, last_activity_date = ? "
+            "WHERE family_id = ? AND child_id = ''",
+            ((today - _dt.timedelta(days=1)).isoformat(), fam),
+        )
+        s = _update_streak(conn, fam, 25)
+        assert s["current_streak"] == 3, s
+        # 2 lần học cùng ngày → xp_today cộng dồn (10 + 25)
+        assert s["xp_today"] == 35, s["xp_today"]
+        # Nghỉ 2 ngày nhưng có 2 freeze → chuỗi tiếp tục
+        conn.execute(
+            "UPDATE learning_streaks SET last_activity_date = ?, freeze_count = 2 "
+            "WHERE family_id = ? AND child_id = ''",
+            ((today - _dt.timedelta(days=3)).isoformat(), fam),
+        )
+        s = _update_streak(conn, fam, 5)
+        assert s["current_streak"] == 4 and s["freeze_count"] == 0, s
+        # Nghỉ 2 ngày không freeze → reset 1
+        conn.execute(
+            "UPDATE learning_streaks SET last_activity_date = ? "
+            "WHERE family_id = ? AND child_id = ''",
+            ((today - _dt.timedelta(days=3)).isoformat(), fam),
+        )
+        s = _update_streak(conn, fam, 5)
+        assert s["current_streak"] == 1, s
+        conn.commit()
+
+    g = client.get("/api/learning/gamify", headers=h).json()
+    assert g["daily_goal_xp"] == 30
+    badge_keys = {b["badge_key"] for b in g["badges"]}
+    assert "streak_3" in badge_keys, f"phải có badge streak_3: {badge_keys}"
+
+
+def test_112_3_review_queue_and_practice_priority():
+    """US12: chấm sai → ôn interval 1; đúng liên tục → giãn dần; câu đến hạn xếp đầu practice."""
+    import datetime as _dt
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+    from src.infrastructure.database.db import get_db_connection
+
+    fam = f"rv-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("rv", fam, False)
+    client = TestClient(app)
+    paper = client.post(
+        "/api/learning/exams/custom",
+        json={"title": "Đề ôn", "subject": "math",
+              "questions": [{"question": "10-3=?", "options": ["6", "7"], "answer": "7"}]},
+        headers=h,
+    )
+    with get_db_connection() as conn:
+        qid = conn.execute(
+            "SELECT question_id FROM question_bank WHERE family_id = ? LIMIT 1", (fam,)
+        ).fetchone()["question_id"]
+
+    # Sai → interval 1
+    r = client.post("/api/learning/practice/grade",
+                    json={"question_id": qid, "answer": "6"}, headers=h)
+    assert r.status_code == 200 and r.json()["correct"] is False
+    with get_db_connection() as conn:
+        row = conn.execute(
+            "SELECT interval_days, correct_streak FROM review_queue WHERE family_id = ? AND question_id = ?",
+            (fam, qid),
+        ).fetchone()
+    assert row["interval_days"] == 1 and row["correct_streak"] == 0
+
+    # Đúng 2 lần → interval giãn (3 rồi 7)
+    for expect in (3, 7):
+        client.post("/api/learning/practice/grade",
+                    json={"question_id": qid, "answer": "7"}, headers=h)
+        with get_db_connection() as conn:
+            row = conn.execute(
+                "SELECT interval_days FROM review_queue WHERE family_id = ? AND question_id = ?",
+                (fam, qid),
+            ).fetchone()
+        assert row["interval_days"] == expect, f"interval phải {expect}, got {row['interval_days']}"
+
+    # Ép đến hạn → practice xếp câu này ĐẦU danh sách
+    with get_db_connection() as conn:
+        conn.execute(
+            "UPDATE review_queue SET due_at = ? WHERE family_id = ? AND question_id = ?",
+            ((_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(hours=1)).isoformat(), fam, qid),
+        )
+        conn.commit()
+    practice = client.get("/api/learning/practice?subject=math&limit=5", headers=h).json()
+    assert practice["questions"][0]["question_id"] == qid, "câu đến hạn ôn phải xếp đầu"
+
+
+def test_112_4_report_and_offline_summary_event():
+    """US13: report 7 ngày có ngày hôm nay; SKIP_LLM → tóm tắt = số liệu thật, ghi event
+    type learning idempotent theo ngày."""
+    import os as _os
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+    from src.infrastructure.database.db import get_db_connection
+
+    fam = f"rp-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("rp", fam, False)
+    client = TestClient(app)
+    paper = client.post(
+        "/api/learning/exams/custom",
+        json={"title": "Đề hôm nay", "subject": "math",
+              "questions": [{"question": "4+4=?", "options": ["7", "8"], "answer": "8"}]},
+        headers=h,
+    ).json()["paper_id"]
+    client.post(f"/api/learning/exams/{paper}/submit",
+                json={"answers": {}, "time_spent_seconds": 60}, headers=h)
+
+    rep = client.get("/api/learning/report?days=7", headers=h)
+    assert rep.status_code == 200, rep.text
+    today_row = rep.json()["days"][-1]
+    assert today_row["exams"] == 1 and today_row["total"] == 1
+
+    prev = _os.environ.get("SKIP_LLM")
+    _os.environ["SKIP_LLM"] = "1"
+    try:
+        s1 = client.post("/api/learning/report/summary", json={}, headers=h)
+        assert s1.status_code == 200 and s1.json()["ok"], s1.text
+        assert "1 đề" in s1.json()["summary"], s1.json()
+        s2 = client.post("/api/learning/report/summary", json={}, headers=h)
+        assert s2.status_code == 200
+        with get_db_connection() as conn:
+            n = conn.execute(
+                "SELECT COUNT(*) AS n FROM events WHERE family_id = ? AND type = 'learning'",
+                (fam,),
+            ).fetchone()["n"]
+        assert n == 1, f"tóm tắt phải idempotent theo ngày (1 event, got {n})"
+    finally:
+        if prev is None:
+            _os.environ.pop("SKIP_LLM", None)
+        else:
+            _os.environ["SKIP_LLM"] = prev
+
+
+test("112.1 US14: seed lộ trình Tiếng Việt + Logic đủ module/bài/items",  test_112_1_new_roadmap_subjects_seeded)
+test("112.2 US11: freeze giữ chuỗi + mục tiêu ngày + badge mốc",          test_112_2_streak_freeze_goal_badges)
+test("112.3 US12: ôn giãn cách 1→3→7 + câu đến hạn xếp đầu practice",     test_112_3_review_queue_and_practice_priority)
+test("112.4 US13: report 7 ngày + Bi tóm tắt offline ghi event idempotent", test_112_4_report_and_offline_summary_event)
 
 # == RESULTS ================================================================
 print("\n" + "=" * 60)

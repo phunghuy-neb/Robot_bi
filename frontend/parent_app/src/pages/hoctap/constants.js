@@ -23,7 +23,7 @@ export const BO_GD_SUBJECTS = [
 export const MOCK_EXAM_SUBJECTS = ['ielts', 'toeic_lr', 'toeic_sw'];
 
 // Môn có Lộ trình học từng bước (learning modules backend).
-export const ROADMAP_SUBJECTS = ['en', 'math', 'science'];
+export const ROADMAP_SUBJECTS = ['en', 'math', 'science', 'vietnamese', 'logic'];
 
 // Chip cấu hình giờ làm đề: null = theo đề, 0 = không giờ, n = phút.
 export const TIMER_OPTIONS = [
