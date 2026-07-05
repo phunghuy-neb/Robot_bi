@@ -1118,3 +1118,45 @@ export async function adminGrantPlan(familyId, planId, days = 0) {
     body: JSON.stringify({ plan_id: planId, days }),
   });
 }
+
+// —— Social phụ huynh: kết bạn + chat + chia sẻ đề (Phase 3 cụm C) ——
+export async function getFriends() {
+  return apiFetch('/api/friends');
+}
+export async function sendFriendRequest(username) {
+  return apiFetch('/api/friends/request', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username }),
+  });
+}
+export async function respondFriend(friendshipId, action) {
+  // action: accept | decline | block
+  return apiFetch(`/api/friends/${friendshipId}/${action}`, { method: 'POST' });
+}
+export async function unfriend(friendshipId) {
+  return apiFetch(`/api/friends/${friendshipId}`, { method: 'DELETE' });
+}
+export async function getFriendMessages(friendshipId, afterId = 0) {
+  return apiFetch(`/api/friends/${friendshipId}/messages?after_id=${afterId}`);
+}
+export async function sendFriendMessage(friendshipId, body) {
+  return apiFetch(`/api/friends/${friendshipId}/messages`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ body }),
+  });
+}
+export async function shareExamWithFriend(friendshipId, paperId) {
+  return apiFetch(`/api/friends/${friendshipId}/share-exam`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ paper_id: paperId }),
+  });
+}
+export async function createExamShareLink(paperId) {
+  return apiFetch(`/api/learning/exams/${paperId}/share-link`, { method: 'POST' });
+}
+export async function previewSharedExam(token) {
+  return apiFetch(`/api/exam-share/${encodeURIComponent(token)}`);
+}
+export async function claimSharedExam(token) {
+  return apiFetch(`/api/exam-share/${encodeURIComponent(token)}/claim`, { method: 'POST' });
+}

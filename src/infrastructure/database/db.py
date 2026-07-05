@@ -1776,6 +1776,50 @@ def init_db() -> None:
                 )
                 '''
             )
+            # ── Social người lớn: kết bạn + chat + chia sẻ đề (Phase 3 — cụm C) ──
+            # CHỈ owner/parent; tài khoản con bị 403 toàn bộ nhóm API (an toàn trẻ em).
+            conn.execute(
+                '''
+                CREATE TABLE IF NOT EXISTS friendships (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_lo TEXT NOT NULL,
+                    user_hi TEXT NOT NULL,
+                    requester_user_id TEXT NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    created_at TEXT NOT NULL,
+                    responded_at TEXT,
+                    UNIQUE(user_lo, user_hi)
+                )
+                '''
+            )
+            conn.execute(
+                '''
+                CREATE TABLE IF NOT EXISTS friend_messages (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    friendship_id INTEGER NOT NULL
+                        REFERENCES friendships(id) ON DELETE CASCADE,
+                    sender_user_id TEXT NOT NULL,
+                    kind TEXT NOT NULL DEFAULT 'text',
+                    body TEXT NOT NULL DEFAULT '',
+                    paper_id TEXT,
+                    created_at TEXT NOT NULL,
+                    is_read INTEGER NOT NULL DEFAULT 0
+                )
+                '''
+            )
+            conn.execute(
+                '''
+                CREATE TABLE IF NOT EXISTS exam_share_links (
+                    token TEXT PRIMARY KEY,
+                    paper_id TEXT NOT NULL,
+                    owner_family_id TEXT NOT NULL,
+                    created_by TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    expires_at TEXT,
+                    revoked INTEGER NOT NULL DEFAULT 0
+                )
+                '''
+            )
             # ── Per-child learning data (Phase 3 — PLAN_BACKEND_PHASE3 cụm A) ──
             # child_id = '' nghĩa là dữ liệu cũ/chưa gắn bé (đọc ở chế độ "cả nhà").
             for _tbl in ("exam_sessions", "game_scores"):
