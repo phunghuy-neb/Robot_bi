@@ -91,57 +91,43 @@ Robot Bi is a Python/FastAPI AI tutor robot project with a voice conversation lo
 | `frontend/parent_app/` | React + Vite SPA. Source in `src/`; build output in `dist/`; `package.json`, `vite.config.js`, `index.html` (Vite mount shell), `manifest.json`, `sw.js`, `icon-192.png`, `icon-512.png`. |
 | `frontend/robot_display/` | `index.html`, `face.html`, `flashcard.html`, `.codex`. |
 
-### Parent App — React + Vite SPA (spec 001-parent-app-redesign, implemented 2026-05-13)
+### Parent App — React + Vite SPA (rebuilt 2026-07, initiative "FE Rebuild + BE Alignment", branch 009-parent-app-rebuild)
 
-`frontend/parent_app/` contains a React 18 + Vite 5 SPA serving as the parent-facing management interface.
+`frontend/parent_app/` contains a React 18 + Vite 5 SPA, rebuilt 100% on Design System v2 (`docs/DESIGN_SYSTEM.md`): semantic tokens only in `src/styles.css` (Tailwind v4 `@theme`, `.dark` variant, brand "Tím Bi" #6D5FE8/#8B7CF2, Baloo 2 + Be Vietnam Pro, two moods — parent flat / kid playful `kid-surface` + clay buttons), lucide-react icons, 44px tap targets, dark mode via `.dark` class.
 
-**Navigation**: 6-tab sidebar (Trang chủ, Giám sát, Theo dõi học tập, Học tập, Nhật ký, Thêm) on desktop ≥768px; mobile bottom navigation bar (6 tabs) on smaller screens. Tabs are **role-filtered**: owner/parent see all; a child account sees only Học tập + Thêm, plus Giám sát/Nhật ký if the owner enabled those in family permissions. Sidebar bottom order (locked): RobotStatusCard → UserCard → Cài đặt → Đăng xuất.
+**Navigation**: react-router-dom SPA with Vietnamese non-accented routes registered in `src/app/App.jsx`; `AppShell` renders sidebar (≥768px) / bottom-nav + drawer (mobile), topbar h1 from nav label, dark-mode toggle. Menu is role-filtered by `navItemsFor()` in `src/app/nav.js`: owner/parent see all; child accounts see only whitelisted screens (Học tập, Khám phá, Cài đặt) plus permission-gated ones (`child_can_*`); a "Quản trị" item appears only for `is_admin`.
 
-**Design system**: "Công nghệ ấm áp" — Be Vietnam Pro font, 16px body, 48px tap targets, WCAG AA contrast, card radius 22px, primary #2563eb.
+**Routes**: `/` Trang chủ (parent dashboard; child redirects to `/hoc-tap`), `/hoc-tap/*` (kid mood, spec 007 subject-first: subject grid → subject page → Lộ trình / Luyện theo bài / Luyện theo đề `?che-do=hsg|chuyen-cap|thi-thu` / Sổ lỗi + Mastery; ExamRunner with MCQ + TOEIC S&W recording, absolute-deadline timer, sessionStorage resume; create-exam by pasted text — file upload is a Phase 3 placeholder), `/theo-doi` (family-level stats + child selector stub for Phase 3 per-child), `/giam-sat` (spec 008 port: camera, mom-talk, joystick), `/nhat-ky` (conversations + emotions + special memories), `/nhip-sinh-hoat` (Routine UI mock-up per PLAN_BACKEND_V1 §5.6-5.8 — backend does not exist yet, all actions honest placeholders), `/nhiem-vu` (tasks + stars), `/kham-pha` (kid mood: videos + family YouTube allowlist, robot music + radio, word/voice quiz modal, stories, knowledge explorer), `/ban-be` and `/tai-khoan` (honest stubs pending Phase 3 social/quota backends), `/gia-dinh` (family members, child accounts + PIN, `child_can_*` permission toggles — owner manages), `/cai-dat` (child profiles, sleep hours, content & safety, robot WiFi; child role sees only WiFi + avatar placeholder), `/dang-nhap` (parent username/pw + child family-code → profile → PIN), `/quan-tri` (AdminApp).
 
-**Settings overlay**: full-screen panel with Hồ sơ trẻ, Thông báo, Giờ hoạt động, Nội dung & An toàn, Kết nối thiết bị, Chế độ kỹ thuật (admin only).
+**AdminApp** (`src/pages/admin/`) is preserved unchanged from the pre-rebuild app: full-screen sidebar shell + 9 sections (Users, ApiKeys, Exams, YouTube, Safety, Persona, Content, Logs, Stats). It mounts at `/quan-tri` behind an `is_admin` gate and keeps its legacy look via `admin-legacy.css` (old tokens + `.admin*`/`.toast`/`.spinner` rules scoped under `.admin-legacy`).
 
 **Tier 1 APIs active (real backend)**: auth (`/api/auth/login`, `/logout`, `/refresh`, `/me`), WebSocket robot status (`/ws?token=`), camera MJPEG (`/api/camera`), conversations (`/api/conversations`, `/{id}`), parent chat (`/api/conversations/parent`), events with filters (`/api/events`), parent event notes (`/api/events/{event_id}/notes`), reports (`/api/reports/export`), weekly analytics (`/api/analytics/weekly`), emotion today/monthly (`/api/emotion/today`, `/api/emotion/monthly`, `/api/emotions/monthly`), child profiles (`/api/children`), special memories (`/api/memories/special`, `/api/memories/special/remind-due`), parent settings (`/api/settings/age-filter`, `/api/settings/time-limits`, `/api/settings/sleep`, `/api/settings/notifications`), daily usage (`/api/usage/today`), device connection QR metadata (`/api/device/connection-qr`), robot location (`/api/robot/location`), music (`/api/music/*`), quiz games (`/api/game/*`), content metadata (`/api/entertainment/radio`, `/api/entertainment/videos`, `/api/games/interactive`), family YouTube channels (`/api/entertainment/youtube/channels`), admin global YouTube allowlist (`/api/admin/youtube/channels`), education vocabulary/summary/schedule (`/api/education/*`), stories (`/api/stories`), tasks (`/api/tasks/*`), motor joystick/stop (`/api/motor/*`), puppet (`/api/puppet`), persona (`/api/persona`), admin families (`/api/admin/families`), admin logs (`/api/admin/logs`), mom-talk start/stop/WS (`/api/mom/*`).
 
-**Parent App content UI**: `MorePage` shows backend radio/video/game content. Word Quiz and Voice Quiz game metadata open a playable in-app modal (Voice Quiz accepts typed answers when mic/loa hardware is unavailable); external game URLs open in a new tab. Admin Content has game presets for these in-app modes.
-
-**Parent App monitor UI**: `MonitorPage` groups Camera, mom-talk, motor controls, and recent events into collapsible sections. Weekly analytics remain on HomePage to avoid duplicate weekly-report content in the monitor view.
-
-**Parent App journal/profile UI**: `JournalPage` has real client-side advanced conversation filters (search, minimum turns, sort), the "Trò chuyện" tab excludes homework sessions, and conversation detail playback uses browser `speechSynthesis` with stop/highlight controls. `SpecialMemories` can write today's due memories into the family event journal as idempotent `special_memory_due` events. The sidebar user card opens a real child-profile picker backed by `/api/children` and links to Settings for profile management.
-
-**Remaining visible device-backed validation**: Camera, mom-talk audio, motor movement, and other hardware views can be opened in the UI but still need real devices for end-to-end validation.
+**Remaining visible device-backed validation**: Camera, mom-talk audio, motor movement, and other hardware views can be opened in the UI but still need real devices for end-to-end validation. The rebuilt UI has not yet been fully verified in a browser against a running backend.
 
 **Source structure**:
 ```
 src/
-  main.jsx           — React entry point
-  App.jsx            — Auth gate + tab routing + layout + WebSocket
-                       (is_admin login → Admin UI instead of the parent tabs);
-                       parent users can select the active child profile locally.
-                       Role-aware: filters visible tabs + hides settings sections
-                       for a child account based on family permissions
-  pages/admin/       — AdminApp (sidebar shell, admin-only) + 9 sections:
-                       UsersAdminPage, ApiKeysPage, ExamsAdminPage,
-                       YouTubeAdminPage, SafetyAdminPage, PersonaAdminPage,
-                       ContentAdminPage, LogsAdminPage, StatsAdminPage
-  styles.css         — Design tokens, base styles, responsive layout
-  services/api.js    — All API/WebSocket/auth behavior; radio/video/games/emotions return real backend data (empty when none) — no mock fallback. Knowledge explorer via knowledgeQuery(); in-app Word Quiz/Voice Quiz helpers back MorePage. WiFi (get/addWifi), family roles (createFamily/members/permissions), and child login (getChildProfilesPublic/childLogin) helpers; login/session expose role + permissions.
-  data/mockData.js   — legacy Vietnamese mock data (no longer used as a runtime fallback)
-  components/        — Sidebar, BottomNav (both role-filter tabs), RobotStatusCard,
-                       UserCard, SettingsOverlay (WiFi section; hides parent-only
-                       sections for child), FamilyMembers (owner-only: members +
-                       child accounts + permission toggles), CollapsibleSection,
-                       admin/Toggle, SpecialMemories, FeatureBadge, SectionState, Toast
-  pages/             — LoginPage (parent username/pw + "child login" by family code →
-                       profile grid → PIN), HomePage, MonitorPage (collapsible sections),
-                       LearningPage,
-                       LearningHubPage (spec 007 — subject-first: cửa trước = LƯỚI MÔN
-                       nhóm theo danh mục + search → trang chi tiết môn với THẺ CHẾ ĐỘ
-                       [Lộ trình · Luyện theo bài · Luyện theo đề · +HSG/Chuyển cấp môn Bộ GD
-                       / Thi thử như thật IELTS-TOEIC / Nâng cao]; smart-tutor: Sổ lỗi,
-                       Mastery theo chủ đề, "Hỏi Bi vì sao sai", "Bi đọc đề" (TTS trình duyệt);
-                       Lộ trình kiểu Duolingo en/math/science thật, môn khác "Sắp có";
-                       luồng đề + TOEIC S&W tái dùng), JournalPage, MorePage
+  main.jsx             — React entry point (initTheme + App)
+  styles.css           — Design System v2 tokens (Tailwind v4 @theme, .dark variant,
+                         kid-surface/tabular utilities) — the only style source for the new app
+  app/                 — App.jsx (routes + HomeGate + QuanTriGate), AppShell.jsx (sidebar/
+                         bottom-nav/drawer/topbar/ToastHost), auth.jsx (AuthProvider/RequireAuth),
+                         robot.jsx (WS status + realtime events), nav.js (NAV_ITEMS + role filter),
+                         theme.js (dark-mode persistence)
+  ui/                  — StateBox (loading/error/empty), Joystick (pointer-events, 150ms interval)
+  services/api.js      — All API/WebSocket/auth helpers (kept from the old app, only extended:
+                         stories + robot-music helpers added during the rebuild)
+  pages/               — DangNhapPage, TrangChuPage, GiamSatPage, NhatKyPage, NhiemVuPage,
+                         KhamPhaPage, CaiDatPage, TheoDoiPage, GiaDinhPage, NhipSinhHoatPage,
+                         PageStub (honest stub for /ban-be, /tai-khoan)
+  pages/hoctap/        — HocTapPage (nested routes + exam resume), SubjectGridView,
+                         SubjectHomeView, RoadmapView, PracticeView (+AskBi), ErrorBookView,
+                         ExamListView (+ExamBuilderPanel), ExamRunner, constants.js, shared.jsx
+  pages/admin/         — AdminApp legacy (unchanged) + 9 section pages + admin-legacy.css
+  components/          — only AdminApp dependencies remain: ExamBuilder, Toast,
+                         YouTubeChannelManager, admin/Toggle
+  assets/robot/        — 9 mascot PNGs (DS v2 asset set)
 ```
 
 `frontend/robot_display/index.html` contains the child-facing display UI with face modes and flashcard/reward/pronunciation display functions. `face.html` and `flashcard.html` are placeholder redirect-style pages.
