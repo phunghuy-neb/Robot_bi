@@ -164,6 +164,12 @@
     5-12), age-filter, persona, test 61.2, PROJECT.md mission. CHƯA chốt scope triển khai —
     trình plan + chờ duyệt trước khi code. Web search hết quota phiên (reset 5:20am) —
     tổng hợp từ sách/tác giả kinh điển, chưa kèm link.
+  - **V1 CÁCH HỌC ĐÃ LÀM (user "làm V1 đi") — commit `9c64f14`**: bảng
+    learning_method_settings + GET/PUT method-settings (con GET-only) + method-advice
+    6 rule + mastery gate 409 + practice theo session_size/review_ratio + growth-mindset
+    prompts; FE trang /cach-hoc (nav 'Cách học' 💡, 14 thẻ phương pháp + setup + gợi ý),
+    RoadmapView khóa 🔒 theo gate, PracticeView chip ✨, TheoDoi link gợi ý.
+    Test nhóm 113. **761/761 PASS**, build PASS. V2/V3 chưa làm (xem backlog).
   - CÒN LẠI NGOÀI PHASE (không chặn): verify browser end-to-end với backend thật
     (login → học per-child → upload PDF/ảnh thật xem OCR Gemini → VietQR quét app ngân hàng
     → chat 2 tài khoản → admin promote); Routine engine + robot registry theo
