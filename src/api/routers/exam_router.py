@@ -858,6 +858,14 @@ async def create_custom_exam(body: CreateCustomExam, current_user: dict = Depend
             # Gắn file gốc đã upload vào đề (Phase 3 cụm B) — sai id/family thì bỏ qua.
             from src.api.routers.exam_upload_router import attach_upload_to_paper
             attach_upload_to_paper(conn, family_id, body.upload_id.strip(), paper_id)
+        if not make_global:
+            # Cụm E: báo admin có đề mới — đề hay được promote vào kho global (user chốt
+            # admin đọc được nội dung khi duyệt). Copy từ share KHÔNG vào queue (tránh trùng).
+            conn.execute(
+                """INSERT OR IGNORE INTO admin_exam_queue (paper_id, family_id, status, created_at)
+                   VALUES (?, ?, 'new', ?)""",
+                (paper_id, family_id, now),
+            )
         conn.commit()
     return {"ok": True, "paper_id": paper_id, "total_questions": len(valid), "is_global": make_global}
 
@@ -1253,3 +1261,149 @@ async def admin_assemble_exam(
             )
         conn.commit()
     return {"ok": True, "paper_id": paper_id, "total_questions": len(qids)}
+
+
+# ── Cụm E (Phase 3): admin duyệt đề gia đình → promote vào kho global ──────────
+# User chốt 2026-07-06: admin đọc được nội dung đề khi duyệt (hệ quả luồng promote).
+
+def _require_admin_user(current_user: dict) -> str:
+    uid = str(current_user.get("user_id", ""))
+    if not is_user_admin(uid):
+        raise HTTPException(status_code=403, detail="Chỉ quản trị viên")
+    return uid
+
+
+@router.get("/api/learning/admin/queue")
+async def admin_exam_queue(
+    status: str = Query(default="new", max_length=20),
+    current_user: dict = Depends(get_current_user),
+):
+    _require_admin_user(current_user)
+    with get_db_connection() as conn:
+        clause = "" if status == "all" else " AND q.status = ?"
+        params = () if status == "all" else (status,)
+        rows = conn.execute(
+            f"""SELECT q.paper_id, q.family_id, q.status, q.created_at, q.reviewed_at,
+                       p.title, p.subject, p.total_questions
+                FROM admin_exam_queue q
+                LEFT JOIN exam_papers p ON p.paper_id = q.paper_id
+                WHERE 1=1{clause}
+                ORDER BY q.created_at DESC LIMIT 200""",
+            params,
+        ).fetchall()
+    return {"queue": [dict(r) for r in rows]}
+
+
+@router.get("/api/learning/admin/queue/{paper_id}/preview")
+async def admin_exam_preview(paper_id: str, current_user: dict = Depends(get_current_user)):
+    """Xem đủ câu + đáp án để thẩm định trước khi promote."""
+    _require_admin_user(current_user)
+    with get_db_connection() as conn:
+        paper = conn.execute(
+            "SELECT paper_id, title, subject, track, total_questions, family_id FROM exam_papers WHERE paper_id = ?",
+            (paper_id,),
+        ).fetchone()
+        if not paper:
+            raise HTTPException(status_code=404, detail="Đề không còn tồn tại")
+        rows = conn.execute(
+            """SELECT q.question, q.question_vi, q.options_json, q.answer, q.explanation, pq.order_index
+               FROM exam_paper_questions pq JOIN question_bank q ON q.question_id = pq.question_id
+               WHERE pq.paper_id = ? ORDER BY pq.order_index""",
+            (paper_id,),
+        ).fetchall()
+    return {
+        "paper": dict(paper),
+        "questions": [
+            {
+                "question": r["question"], "question_vi": r["question_vi"],
+                "options": json.loads(r["options_json"] or "[]"),
+                "answer": r["answer"], "explanation": r["explanation"],
+            }
+            for r in rows
+        ],
+    }
+
+
+def _promote_paper_to_global(conn, paper_id: str) -> str:
+    """Copy đề gia đình thành đề GLOBAL (family NULL, source='global') — bản gốc giữ nguyên.
+    Câu family-owned nhân bản thành câu global; admin biên tập tiếp bằng trang Đề thi."""
+    paper = conn.execute(
+        "SELECT * FROM exam_papers WHERE paper_id = ?", (paper_id,)
+    ).fetchone()
+    if not paper:
+        raise HTTPException(status_code=404, detail="Đề không còn tồn tại")
+    now = _utc_now()
+    new_paper_id = f"global_{uuid4().hex[:12]}"
+    conn.execute(
+        """INSERT INTO exam_papers
+           (paper_id, title, subject, track, comp_level, skill, level, age_group,
+            duration_minutes, total_questions, pass_percent, school_year, source,
+            status, family_id, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'global', 'published', NULL, ?, ?)""",
+        (new_paper_id, paper["title"], paper["subject"], paper["track"],
+         paper["comp_level"], paper["skill"], paper["level"], paper["age_group"],
+         paper["duration_minutes"], paper["total_questions"], paper["pass_percent"],
+         paper["school_year"], now, now),
+    )
+    rows = conn.execute(
+        """SELECT q.*, pq.order_index, pq.points
+           FROM exam_paper_questions pq JOIN question_bank q ON q.question_id = pq.question_id
+           WHERE pq.paper_id = ? ORDER BY pq.order_index""",
+        (paper_id,),
+    ).fetchall()
+    for r in rows:
+        qid = r["question_id"]
+        if r["family_id"] is not None:
+            qid = uuid4().hex
+            conn.execute(
+                """INSERT INTO question_bank
+                   (question_id, subject, topic, age_group, track, skill, level, difficulty,
+                    question_type, question, question_vi, emoji, options_json, answer,
+                    explanation, school_year, source, is_ai_generated, status, family_id,
+                    created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'global', ?, 'published', NULL, ?, ?)""",
+                (qid, r["subject"], r["topic"], r["age_group"], r["track"], r["skill"],
+                 r["level"], r["difficulty"], r["question_type"], r["question"],
+                 r["question_vi"], r["emoji"], r["options_json"], r["answer"],
+                 r["explanation"], r["school_year"], r["is_ai_generated"], now, now),
+            )
+        conn.execute(
+            "INSERT INTO exam_paper_questions (paper_id, question_id, order_index, points) VALUES (?, ?, ?, ?)",
+            (new_paper_id, qid, r["order_index"], r["points"]),
+        )
+    return new_paper_id
+
+
+@router.post("/api/learning/admin/queue/{paper_id}/promote")
+async def admin_promote_exam(paper_id: str, current_user: dict = Depends(get_current_user)):
+    admin_id = _require_admin_user(current_user)
+    with get_db_connection() as conn:
+        entry = conn.execute(
+            "SELECT status FROM admin_exam_queue WHERE paper_id = ?", (paper_id,)
+        ).fetchone()
+        if not entry:
+            raise HTTPException(status_code=404, detail="Đề không có trong hàng chờ")
+        if entry["status"] != "new":
+            raise HTTPException(status_code=409, detail=f"Đề đã được xử lý ({entry['status']})")
+        new_paper_id = _promote_paper_to_global(conn, paper_id)
+        conn.execute(
+            "UPDATE admin_exam_queue SET status = 'promoted', reviewed_at = ?, reviewed_by = ? WHERE paper_id = ?",
+            (_utc_now(), admin_id, paper_id),
+        )
+        conn.commit()
+    return {"ok": True, "global_paper_id": new_paper_id}
+
+
+@router.post("/api/learning/admin/queue/{paper_id}/dismiss")
+async def admin_dismiss_exam(paper_id: str, current_user: dict = Depends(get_current_user)):
+    admin_id = _require_admin_user(current_user)
+    with get_db_connection() as conn:
+        n = conn.execute(
+            "UPDATE admin_exam_queue SET status = 'dismissed', reviewed_at = ?, reviewed_by = ? "
+            "WHERE paper_id = ? AND status = 'new'",
+            (_utc_now(), admin_id, paper_id),
+        ).rowcount
+        conn.commit()
+    if not n:
+        raise HTTPException(status_code=404, detail="Đề không ở trạng thái chờ")
+    return {"ok": True}

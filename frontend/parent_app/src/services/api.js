@@ -1160,3 +1160,17 @@ export async function previewSharedExam(token) {
 export async function claimSharedExam(token) {
   return apiFetch(`/api/exam-share/${encodeURIComponent(token)}/claim`, { method: 'POST' });
 }
+
+// —— Admin duyệt đề gia đình → promote kho global (Phase 3 cụm E) ——
+export async function adminExamQueue(status = 'new') {
+  return apiFetch(`/api/learning/admin/queue?status=${encodeURIComponent(status)}`);
+}
+export async function adminExamQueuePreview(paperId) {
+  return apiFetch(`/api/learning/admin/queue/${paperId}/preview`);
+}
+export async function adminPromoteExam(paperId) {
+  return apiFetch(`/api/learning/admin/queue/${paperId}/promote`, { method: 'POST' });
+}
+export async function adminDismissExam(paperId) {
+  return apiFetch(`/api/learning/admin/queue/${paperId}/dismiss`, { method: 'POST' });
+}

@@ -10148,6 +10148,72 @@ test("110.1 kết bạn: mời/chấp nhận/chat/unread + con 403 + isolation",
 test("110.2 gửi đề cho bạn = copy độc lập sang nhà nhận",               test_110_2_share_exam_copies_to_friend_family)
 test("110.3 share link: preview/claim/revoke + nhà gốc 422",            test_110_3_share_link_claim)
 
+# == GROUP 111: Admin duyệt đề → kho global (Phase 3 cụm E) =================
+print("\n[Group 111] Admin duyệt đề → kho global (Phase 3 cụm E)")
+
+
+def test_111_1_queue_promote_dismiss():
+    """Đề custom mới → vào queue; non-admin 403; promote tạo bản global mọi nhà thấy,
+    bản gốc giữ nguyên; promote lần 2 → 409; dismiss đề khác OK."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+    from src.infrastructure.database.db import get_db_connection
+
+    fam = f"aq-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("aq", fam, False)
+    _, h_admin = _admin_mk_user("aqadm", f"aq-adm-{_uuid.uuid4().hex[:6]}", True)
+    _, h_other = _admin_mk_user("aqoth", f"aq-o-{_uuid.uuid4().hex[:6]}", False)
+    client = TestClient(app)
+
+    def mk(title):
+        return client.post(
+            "/api/learning/exams/custom",
+            json={"title": title, "subject": "math",
+                  "questions": [{"question": "8x2=?", "options": ["14", "16"], "answer": "16"}]},
+            headers=h,
+        ).json()["paper_id"]
+
+    p1, p2 = mk("Đề hay"), mk("Đề thường")
+
+    # Vào queue trạng thái new
+    with get_db_connection() as conn:
+        st = {r["paper_id"]: r["status"] for r in conn.execute(
+            "SELECT paper_id, status FROM admin_exam_queue WHERE family_id = ?", (fam,)
+        ).fetchall()}
+    assert st.get(p1) == "new" and st.get(p2) == "new"
+
+    # Non-admin bị chặn
+    assert client.get("/api/learning/admin/queue", headers=h_other).status_code == 403
+
+    # Admin xem preview đủ đáp án
+    prev = client.get(f"/api/learning/admin/queue/{p1}/preview", headers=h_admin)
+    assert prev.status_code == 200 and prev.json()["questions"][0]["answer"] == "16"
+
+    # Promote → bản global mọi nhà thấy; bản gốc còn nguyên của fam
+    promoted = client.post(f"/api/learning/admin/queue/{p1}/promote", headers=h_admin)
+    assert promoted.status_code == 200, promoted.text
+    gid = promoted.json()["global_paper_id"]
+    with get_db_connection() as conn:
+        g = conn.execute("SELECT family_id, source FROM exam_papers WHERE paper_id = ?", (gid,)).fetchone()
+        o = conn.execute("SELECT family_id FROM exam_papers WHERE paper_id = ?", (p1,)).fetchone()
+        gq = conn.execute(
+            """SELECT q.family_id FROM exam_paper_questions pq
+               JOIN question_bank q ON q.question_id = pq.question_id WHERE pq.paper_id = ?""",
+            (gid,),
+        ).fetchone()
+    assert g["family_id"] is None and g["source"] == "global"
+    assert o["family_id"] == fam, "bản gốc phải giữ nguyên"
+    assert gq["family_id"] is None, "câu promote phải thành global"
+    other_sees = client.get(f"/api/learning/exams/{gid}", headers=h_other)
+    assert other_sees.status_code == 200, "nhà khác phải thấy đề global"
+
+    # Promote lần 2 → 409; dismiss đề còn lại
+    assert client.post(f"/api/learning/admin/queue/{p1}/promote", headers=h_admin).status_code == 409
+    assert client.post(f"/api/learning/admin/queue/{p2}/dismiss", headers=h_admin).status_code == 200
+
+
+test("111.1 queue duyệt đề: new → preview/promote global/dismiss + 403/409", test_111_1_queue_promote_dismiss)
+
 # == RESULTS ================================================================
 print("\n" + "=" * 60)
 total = len(passed) + len(failed)

@@ -1776,6 +1776,19 @@ def init_db() -> None:
                 )
                 '''
             )
+            # ── Hàng chờ admin duyệt đề hay → promote vào kho global (Phase 3 — cụm E) ──
+            conn.execute(
+                '''
+                CREATE TABLE IF NOT EXISTS admin_exam_queue (
+                    paper_id TEXT PRIMARY KEY,
+                    family_id TEXT NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'new',
+                    created_at TEXT NOT NULL,
+                    reviewed_at TEXT,
+                    reviewed_by TEXT
+                )
+                '''
+            )
             # ── Social người lớn: kết bạn + chat + chia sẻ đề (Phase 3 — cụm C) ──
             # CHỈ owner/parent; tài khoản con bị 403 toàn bộ nhóm API (an toàn trẻ em).
             conn.execute(
