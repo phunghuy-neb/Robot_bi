@@ -5,6 +5,7 @@ import { RobotProvider } from './robot.jsx';
 import PageStub from '../pages/PageStub.jsx';
 import DangNhapPage from '../pages/DangNhapPage.jsx';
 import TrangChuPage from '../pages/TrangChuPage.jsx';
+import GiamSatPage from '../pages/GiamSatPage.jsx';
 
 // Trang chủ là màn của phụ huynh — tài khoản con vào thẳng Học tập.
 function HomeGate() {
@@ -38,10 +39,7 @@ export default function App() {
               path="theo-doi/*"
               element={<PageStub title="Theo dõi học tập" desc="Tổng quan mọi bé trong nhà + xem chi tiết từng bé: mastery, sổ lỗi, tiến bộ tuần." />}
             />
-            <Route
-              path="giam-sat"
-              element={<PageStub title="Giám sát" desc="Camera, nói chuyện 2 chiều, joystick điều khiển robot, sự kiện gần đây." />}
-            />
+            <Route path="giam-sat" element={<GiamSatPage />} />
             <Route
               path="nhat-ky"
               element={<PageStub title="Nhật ký" desc="Lịch sử trò chuyện với Bi, cảm xúc theo ngày, ký ức đặc biệt." />}

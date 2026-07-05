@@ -1,10 +1,37 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Sun, Moon, Menu, X, LogOut } from 'lucide-react';
 import { navItemsFor } from './nav.js';
 import { useAuth } from './auth.jsx';
 import { toggleTheme, isDark } from './theme.js';
+import { registerToast, stopCamera, stopMomMic } from '../services/api.js';
 import logoUrl from '../assets/robot/logo.png';
+
+// Toast singleton — mọi trang gọi showToast() từ services/api.js
+function ToastHost() {
+  const [msg, setMsg] = useState('');
+  const timerRef = useRef(null);
+  useEffect(() => {
+    registerToast((m) => {
+      setMsg(m);
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setMsg(''), 3200);
+    });
+    return () => {
+      registerToast(null);
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+  if (!msg) return null;
+  return (
+    <div
+      role="status"
+      className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-2xl bg-overlay px-4 py-2.5 text-sm font-medium shadow-c-lg md:bottom-6"
+    >
+      {msg}
+    </div>
+  );
+}
 
 const ROLE_LABEL = { owner: 'Chủ gia đình', parent: 'Phụ huynh', child: 'Bé' };
 
@@ -63,6 +90,14 @@ export default function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const location = useLocation();
   const { user } = useAuth();
+
+  // Đổi trang: tắt camera + mic 2 chiều (giữ hành vi protected của bản cũ) + cuộn lên đầu
+  useEffect(() => {
+    stopCamera();
+    stopMomMic();
+    window.scrollTo(0, 0);
+    setDrawerOpen(false);
+  }, [location.pathname]);
   const items = navItemsFor(user);
   const current = items.find(
     (it) => (it.path === '/' ? location.pathname === '/' : location.pathname.startsWith(it.path)),
@@ -148,6 +183,7 @@ export default function AppShell() {
         <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 pb-24 md:px-6 md:pb-8 2xl:max-w-[1360px] 3xl:max-w-[1520px]">
           <Outlet />
         </main>
+        <ToastHost />
 
         {/* Bottom nav — mobile */}
         <nav
