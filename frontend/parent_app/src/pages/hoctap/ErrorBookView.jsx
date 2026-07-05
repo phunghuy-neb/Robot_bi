@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import StateBox from '../../ui/StateBox.jsx';
+import { activeChildId } from '../../app/activeChild.js';
 import { getMistakes } from '../../services/api.js';
 import { SubHeader, kidBtnCls, useSubject } from './shared.jsx';
 import { QuestionRunner } from './PracticeView.jsx';
@@ -18,7 +19,7 @@ export default function ErrorBookView() {
 
   const load = useCallback(async () => {
     setState('loading');
-    const d = await getMistakes(key);
+    const d = await getMistakes(key, activeChildId());
     if (!d) {
       setState('error');
       return;

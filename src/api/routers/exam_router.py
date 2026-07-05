@@ -34,6 +34,7 @@ from pydantic import BaseModel, Field
 from src.infrastructure.auth.auth import get_current_user
 from src.infrastructure.database.db import get_db_connection, is_user_admin
 from src.api.routers.conversation_router import _require_family
+from src.api.routers.learning_hub_router import resolve_child_id
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -266,19 +267,23 @@ async def list_exams(
 @router.get("/api/learning/exams/sessions")
 async def list_exam_sessions(
     limit: int = Query(default=50, ge=1, le=200),
+    child_id: str = Query(default="", max_length=64),
     current_user: dict = Depends(get_current_user),
 ):
     family_id = _require_family(current_user)
     with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, child_id)
+        child_clause = " AND s.child_id = ?" if cid else ""
+        child_params = (cid,) if cid else ()
         rows = conn.execute(
-            """SELECT s.session_id, s.paper_id, s.completed_at, s.score, s.max_score,
+            f"""SELECT s.session_id, s.paper_id, s.child_id, s.completed_at, s.score, s.max_score,
                       s.correct_count, s.total_questions, s.time_spent_seconds,
                       p.title, p.subject, p.track
                FROM exam_sessions s
                LEFT JOIN exam_papers p ON p.paper_id = s.paper_id
-               WHERE s.family_id = ? AND s.status = 'completed'
+               WHERE s.family_id = ? AND s.status = 'completed'{child_clause}
                ORDER BY s.completed_at DESC LIMIT ?""",
-            (family_id, limit),
+            (family_id, *child_params, limit),
         ).fetchall()
     sessions = []
     for r in rows:
@@ -364,6 +369,7 @@ async def get_exam(paper_id: str, current_user: dict = Depends(get_current_user)
 class SubmitExam(BaseModel):
     answers: dict[str, str] = Field(default_factory=dict)
     time_spent_seconds: int = Field(default=0, ge=0)
+    child_id: str = Field(default="", max_length=64)
 
 
 class SubmitToeicSW(BaseModel):
@@ -371,6 +377,7 @@ class SubmitToeicSW(BaseModel):
     transcripts: dict[str, str] = Field(default_factory=dict)
     time_spent_seconds: int = Field(default=0, ge=0)
     test_mode: bool = False
+    child_id: str = Field(default="", max_length=64)
 
 
 def _rubric_max_for(item, skill: str) -> int:
@@ -560,6 +567,7 @@ async def submit_exam(
 ):
     family_id = _require_family(current_user)
     with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, body.child_id)
         paper = conn.execute(
             "SELECT * FROM exam_papers WHERE paper_id = ? AND status = 'published'",
             (paper_id,),
@@ -613,11 +621,11 @@ async def submit_exam(
         now = _utc_now()
         conn.execute(
             """INSERT INTO exam_sessions
-               (session_id, family_id, paper_id, started_at, completed_at,
+               (session_id, family_id, child_id, paper_id, started_at, completed_at,
                 score, max_score, correct_count, total_questions,
                 time_spent_seconds, answers_json, status)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed')""",
-            (session_id, family_id, paper_id, now, now,
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed')""",
+            (session_id, family_id, cid, paper_id, now, now,
              score, max_score, correct_count, graded_total,
              int(body.time_spent_seconds),
              json.dumps(body.answers, ensure_ascii=False)),
@@ -646,6 +654,7 @@ async def submit_toeic_sw(
 ):
     family_id = _require_family(current_user)
     with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, body.child_id)
         paper, items = _load_paper_items(conn, paper_id)
         if paper["family_id"] not in (None, family_id):
             raise HTTPException(status_code=404, detail="Exam paper not found")
@@ -662,13 +671,14 @@ async def submit_toeic_sw(
         now = _utc_now()
         conn.execute(
             """INSERT INTO exam_sessions
-               (session_id, family_id, paper_id, started_at, completed_at,
+               (session_id, family_id, child_id, paper_id, started_at, completed_at,
                 score, max_score, correct_count, total_questions,
                 time_spent_seconds, answers_json, status)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed')""",
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed')""",
             (
                 session_id,
                 family_id,
+                cid,
                 paper_id,
                 now,
                 now,
@@ -743,6 +753,7 @@ async def submit_toeic_speaking_audio(
     files: list[UploadFile] = File(...),
     time_spent_seconds: int = Form(0),
     language: str = Form("en"),
+    child_id: str = Form(""),
     current_user: dict = Depends(get_current_user),
 ):
     """Nộp bài Speaking bằng AUDIO THẬT: mỗi câu 1 file ghi âm, server transcribe
@@ -763,7 +774,11 @@ async def submit_toeic_speaking_audio(
             transcripts[str(qid)] = text
     if not transcripts:
         raise HTTPException(status_code=422, detail="Không nhận dạng được nội dung nói từ audio")
-    body = SubmitToeicSW(transcripts=transcripts, time_spent_seconds=max(0, int(time_spent_seconds)))
+    body = SubmitToeicSW(
+        transcripts=transcripts,
+        time_spent_seconds=max(0, int(time_spent_seconds)),
+        child_id=(child_id or "").strip(),
+    )
     return await submit_toeic_sw(paper_id, body, current_user)
 
 

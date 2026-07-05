@@ -8,6 +8,7 @@ import {
 } from '../../services/api.js';
 import { EXAM_RESUME_KEY, SW_TASK_LABELS, fmtClock } from './constants.js';
 import { SpeakButton, kidBtnCls, ghostBtnCls } from './shared.jsx';
+import { activeChildId } from '../../app/activeChild.js';
 
 // Runner làm đề (spec 007 US3/US8): MCQ + TOEIC S&W (Writing gõ / Speaking ghi âm thật →
 // server STT, fallback transcript trình duyệt). Timer đếm ngược theo deadline tuyệt đối,
@@ -192,11 +193,13 @@ export default function ExamRunner({ paperData, timerMin, resumeSnap, subjectKey
           blobs: recordedQids.map((q) => blobMap[q]),
           timeSpentSeconds: timeSpent,
           language: 'en',
+          childId: activeChildId(),
         });
         if (!res && Object.keys(answers).length) {
           res = await submitToeicSW(examData.paper.paper_id, {
             transcripts: answers,
             timeSpentSeconds: timeSpent,
+            childId: activeChildId(),
           });
         }
       } else {
@@ -204,10 +207,11 @@ export default function ExamRunner({ paperData, timerMin, resumeSnap, subjectKey
           responses: isSpeaking ? {} : answers,
           transcripts: isSpeaking ? answers : {},
           timeSpentSeconds: timeSpent,
+          childId: activeChildId(),
         });
       }
     } else {
-      res = await submitExam(examData.paper.paper_id, answers, timeSpent);
+      res = await submitExam(examData.paper.paper_id, answers, timeSpent, activeChildId());
     }
     setSubmitting(false);
     if (res) {

@@ -27,6 +27,7 @@ class ProgressTracker:
                     CREATE TABLE IF NOT EXISTS education_sessions (
                         session_id INTEGER PRIMARY KEY AUTOINCREMENT,
                         family_id TEXT NOT NULL,
+                        child_id TEXT NOT NULL DEFAULT '',
                         subject TEXT NOT NULL,
                         correct INTEGER NOT NULL,
                         incorrect INTEGER NOT NULL,
@@ -35,6 +36,18 @@ class ProgressTracker:
                     )
                     """
                 )
+                # Per-child (Phase 3 cụm A): DB cũ chưa có cột → ALTER thêm.
+                cols = {
+                    row[1]
+                    for row in conn.execute(
+                        "PRAGMA table_info(education_sessions)"
+                    ).fetchall()
+                }
+                if "child_id" not in cols:
+                    conn.execute(
+                        "ALTER TABLE education_sessions "
+                        "ADD COLUMN child_id TEXT NOT NULL DEFAULT ''"
+                    )
                 conn.execute(
                     """
                     CREATE INDEX IF NOT EXISTS idx_education_sessions_family_time
@@ -45,18 +58,19 @@ class ProgressTracker:
         except Exception:
             logger.exception("[ProgressTracker] Khong the tao schema")
 
-    def record_session(self, family_id, subject, correct, incorrect, duration_sec):
-        """Ghi nhan mot phien hoc."""
+    def record_session(self, family_id, subject, correct, incorrect, duration_sec, child_id=""):
+        """Ghi nhan mot phien hoc. child_id='' = phien chung (runtime robot chua ganh be)."""
         try:
             with get_db_connection() as conn:
                 conn.execute(
                     """
                     INSERT INTO education_sessions
-                        (family_id, subject, correct, incorrect, duration_sec, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?)
+                        (family_id, child_id, subject, correct, incorrect, duration_sec, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         str(family_id),
+                        str(child_id or ""),
                         str(subject),
                         max(0, int(correct)),
                         max(0, int(incorrect)),

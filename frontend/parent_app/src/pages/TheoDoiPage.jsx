@@ -5,16 +5,16 @@ import {
   Calculator,
   ListChecks,
   RefreshCw,
-  Info,
+  Star,
+  FileCheck2,
 } from 'lucide-react';
-import { apiFetch, getChildProfiles, getExamSessions } from '../services/api.js';
+import { apiFetch, getLearningOverview, getExamSessions } from '../services/api.js';
 import StateBox from '../ui/StateBox.jsx';
 import { masteryBand } from './hoctap/constants.js';
 
-// Trang THEO DÕI HỌC TẬP (/theo-doi) — mood Phụ huynh.
-// Backend hiện chỉ có số liệu family-level (/api/education/summary, exam sessions).
-// Per-child scoping là việc Phase 3 → bộ chọn bé đã dựng sẵn UI, chọn bé sẽ hiển thị
-// banner trung thực và vẫn dùng số liệu chung cả nhà.
+// Trang THEO DÕI HỌC TẬP (/theo-doi) — mood Phụ huynh. Per-child THẬT (Phase 3 cụm A):
+// /api/learning/overview trả streak/XP/đề/độ chính xác/chủ đề yếu theo TỪNG BÉ;
+// chọn bé → mọi khối bên dưới lọc theo bé đó; "Cả nhà" = gộp (gồm dữ liệu cũ chưa gắn bé).
 
 const SUBJECT_LABELS = { english: '🔤 Tiếng Anh', math: '🔢 Toán', science: '🔬 Khoa học' };
 
@@ -61,14 +61,16 @@ function Card({ title, onRefresh, children }) {
 }
 
 export default function TheoDoiPage() {
-  const [children, setChildren] = useState([]);
+  const [overview, setOverview] = useState(null); // {children, family_totals} | false = lỗi
   const [selectedChild, setSelectedChild] = useState(null); // null = cả nhà
   const [summary, setSummary] = useState(null);
   const [summaryState, setSummaryState] = useState('loading');
   const [sessions, setSessions] = useState(null);
 
-  useEffect(() => {
-    getChildProfiles().then((list) => setChildren(list || []));
+  const loadOverview = useCallback(async () => {
+    setOverview(null);
+    const data = await getLearningOverview();
+    setOverview(data || false);
   }, []);
 
   const loadSummary = useCallback(async () => {
@@ -82,24 +84,36 @@ export default function TheoDoiPage() {
     }
   }, []);
 
-  const loadSessions = useCallback(async () => {
+  const loadSessions = useCallback(async (childId = '') => {
     setSessions(null);
-    const data = await getExamSessions(20);
+    const data = await getExamSessions(20, childId);
     setSessions(data?.sessions || (data ? [] : false));
   }, []);
 
   useEffect(() => {
+    loadOverview();
     loadSummary();
-    loadSessions();
-  }, [loadSummary, loadSessions]);
+  }, [loadOverview, loadSummary]);
+
+  useEffect(() => {
+    loadSessions(selectedChild?.child_id || '');
+  }, [loadSessions, selectedChild]);
+
+  const children = Array.isArray(overview?.children) ? overview.children : [];
 
   return (
     <div className="flex flex-col gap-5">
       <p className="text-sm text-muted">
-        Tiến độ học của các bé: chuỗi ngày học, mức thành thạo từng môn và lịch sử làm đề.
+        Tiến độ học của các bé: chuỗi ngày học, mức thành thạo và lịch sử làm đề — tách riêng
+        từng bé.
       </p>
 
-      {/* Bộ chọn bé — per-child là Phase 3, UI dựng sẵn */}
+      {overview === null && <StateBox state="loading" loadingText="Đang tải tổng quan các bé…" />}
+      {overview === false && (
+        <StateBox state="error" errorText="Không tải được tổng quan học tập." onRetry={loadOverview} />
+      )}
+
+      {/* Bộ chọn bé — dữ liệu per-child thật */}
       {children.length > 0 && (
         <div className="flex flex-wrap gap-2" role="group" aria-label="Chọn bé">
           <button
@@ -116,12 +130,12 @@ export default function TheoDoiPage() {
           </button>
           {children.map((c) => (
             <button
-              key={c.id}
+              key={c.child_id}
               type="button"
-              aria-pressed={selectedChild?.id === c.id}
+              aria-pressed={selectedChild?.child_id === c.child_id}
               onClick={() => setSelectedChild(c)}
               className={`flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold ${
-                selectedChild?.id === c.id
+                selectedChild?.child_id === c.child_id
                   ? 'bg-brand text-on-brand'
                   : 'bg-surface text-ink-2 shadow-c-sm hover:bg-surface-2'
               }`}
@@ -132,25 +146,68 @@ export default function TheoDoiPage() {
         </div>
       )}
 
-      {selectedChild && (
-        <p className="flex items-start gap-2 rounded-xl bg-warn-soft px-4 py-3 text-sm font-medium text-warn">
-          <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
-          Số liệu riêng của bé {selectedChild.name}: chưa hỗ trợ — bên dưới đang là số liệu chung
-          cả nhà. Tách theo từng bé sẽ có ở giai đoạn backend tiếp theo.
-        </p>
+      {/* Thẻ tổng quan từng bé (khi xem Cả nhà) */}
+      {selectedChild === null && children.length > 0 && (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {children.map((c) => (
+            <button
+              key={c.child_id}
+              type="button"
+              onClick={() => setSelectedChild(c)}
+              className="flex flex-col gap-2 rounded-2xl bg-surface p-4 text-left shadow-c-sm transition-transform hover:-translate-y-0.5"
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="text-3xl" aria-hidden="true">{c.avatar || '🧒'}</span>
+                <div className="min-w-0">
+                  <p className="truncate font-display text-base font-bold">{c.name}</p>
+                  <p className="text-xs text-muted">{c.grade ? `Lớp ${c.grade}` : 'Chưa có lớp'}</p>
+                </div>
+              </div>
+              <div className="tabular flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                <span>🔥 {c.streak} ngày</span>
+                <span>⭐ {c.total_xp} XP</span>
+                <span>📄 {c.exams_done} đề</span>
+                <span className={`${masteryBand(c.avg_percent).chip} rounded-full px-2 text-xs font-bold leading-5`}>
+                  {c.avg_percent}%
+                </span>
+              </div>
+              {c.weak_topics?.length > 0 && (
+                <p className="truncate text-xs text-muted">
+                  Cần ôn: {c.weak_topics.map((t) => t.topic).join(' · ')}
+                </p>
+              )}
+            </button>
+          ))}
+        </div>
       )}
 
-      {/* Tổng quan */}
-      {summaryState === 'loading' && <StateBox state="loading" loadingText="Đang tải tổng quan…" />}
-      {summaryState === 'error' && (
-        <StateBox state="error" errorText="Không tải được tổng quan học tập." onRetry={loadSummary} />
+      {/* Chi tiết bé được chọn */}
+      {selectedChild && (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard
+            icon={Flame}
+            value={`${selectedChild.streak} ngày`}
+            label={`Chuỗi ngày học của ${selectedChild.name}`}
+            tint="bg-warn-soft text-warn"
+          />
+          <StatCard icon={Star} value={selectedChild.total_xp} label="Tổng XP" tint="bg-info-soft text-info" />
+          <StatCard icon={FileCheck2} value={selectedChild.exams_done} label="Đề đã làm" tint="bg-ok-soft text-ok" />
+          <StatCard
+            icon={ListChecks}
+            value={`${selectedChild.avg_percent}%`}
+            label="Điểm trung bình"
+            tint="bg-err-soft text-err"
+          />
+        </div>
       )}
-      {summaryState === 'data' && summary && (
+
+      {/* Tổng quan cả nhà (education/summary — gồm cả phiên học giọng nói với robot) */}
+      {selectedChild === null && summaryState === 'data' && summary && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard
             icon={Flame}
             value={`${summary.streak ?? 0} ngày`}
-            label="Chuỗi ngày học liên tục"
+            label="Chuỗi ngày học cả nhà"
             tint="bg-warn-soft text-warn"
           />
           <StatCard
@@ -175,41 +232,75 @@ export default function TheoDoiPage() {
       )}
 
       <div className="grid items-start gap-5 lg:grid-cols-2">
-        {/* Mức thành thạo theo môn lộ trình */}
-        <Card title="🎯 Thành thạo theo môn" onRefresh={loadSummary}>
-          {summaryState === 'loading' && <StateBox state="loading" />}
-          {summaryState === 'error' && (
-            <StateBox state="error" errorText="Không tải được dữ liệu." onRetry={loadSummary} />
-          )}
-          {summaryState === 'data' && summary && (
-            <ul className="flex flex-col gap-4">
-              {Object.entries(summary.subject_progress || {}).map(([key, acc]) => {
-                const band = masteryBand(acc);
-                return (
-                  <li key={key}>
-                    <div className="mb-1 flex items-center justify-between gap-2 text-sm">
-                      <span className="font-semibold">{SUBJECT_LABELS[key] || key}</span>
-                      <span className={`tabular rounded-full px-2 py-0.5 text-xs font-bold ${band.chip}`}>
-                        {Math.round(acc)}% · {band.label}
-                      </span>
-                    </div>
-                    <div
-                      className="h-2.5 overflow-hidden rounded-full bg-surface-2"
-                      role="img"
-                      aria-label={`${SUBJECT_LABELS[key] || key}: ${Math.round(acc)}% — ${band.label}`}
-                    >
-                      <div className={`h-full rounded-full ${band.bar}`} style={{ width: `${acc}%` }} />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          <p className="mt-3 text-xs text-faint">
-            Độ chính xác tích lũy của 3 môn có Lộ trình. Mức theo từng chủ đề nhỏ: xem trong trang
-            môn ở tab Học tập.
-          </p>
-        </Card>
+        {/* Cả nhà: thành thạo theo môn lộ trình · Bé cụ thể: chủ đề cần ôn */}
+        {selectedChild === null ? (
+          <Card title="🎯 Thành thạo theo môn" onRefresh={loadSummary}>
+            {summaryState === 'loading' && <StateBox state="loading" />}
+            {summaryState === 'error' && (
+              <StateBox state="error" errorText="Không tải được dữ liệu." onRetry={loadSummary} />
+            )}
+            {summaryState === 'data' && summary && (
+              <ul className="flex flex-col gap-4">
+                {Object.entries(summary.subject_progress || {}).map(([key, acc]) => {
+                  const band = masteryBand(acc);
+                  return (
+                    <li key={key}>
+                      <div className="mb-1 flex items-center justify-between gap-2 text-sm">
+                        <span className="font-semibold">{SUBJECT_LABELS[key] || key}</span>
+                        <span className={`tabular rounded-full px-2 py-0.5 text-xs font-bold ${band.chip}`}>
+                          {Math.round(acc)}% · {band.label}
+                        </span>
+                      </div>
+                      <div
+                        className="h-2.5 overflow-hidden rounded-full bg-surface-2"
+                        role="img"
+                        aria-label={`${SUBJECT_LABELS[key] || key}: ${Math.round(acc)}% — ${band.label}`}
+                      >
+                        <div className={`h-full rounded-full ${band.bar}`} style={{ width: `${acc}%` }} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <p className="mt-3 text-xs text-faint">
+              Độ chính xác tích lũy của 3 môn có Lộ trình (chung cả nhà — gồm phiên học giọng nói).
+            </p>
+          </Card>
+        ) : (
+          <Card title={`🎯 Chủ đề cần ôn của ${selectedChild.name}`} onRefresh={loadOverview}>
+            {selectedChild.weak_topics?.length ? (
+              <ul className="flex flex-col gap-4">
+                {selectedChild.weak_topics.map((t) => {
+                  const band = masteryBand(t.accuracy);
+                  return (
+                    <li key={t.topic}>
+                      <div className="mb-1 flex items-center justify-between gap-2 text-sm">
+                        <span className="min-w-0 truncate font-semibold">{t.topic}</span>
+                        <span className={`tabular rounded-full px-2 py-0.5 text-xs font-bold ${band.chip}`}>
+                          {t.accuracy}% · {band.label}
+                        </span>
+                      </div>
+                      <div
+                        className="h-2.5 overflow-hidden rounded-full bg-surface-2"
+                        role="img"
+                        aria-label={`${t.topic}: ${t.accuracy}% — ${band.label}`}
+                      >
+                        <div className={`h-full rounded-full ${band.bar}`} style={{ width: `${t.accuracy}%` }} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <StateBox
+                state="empty"
+                emptyText={`${selectedChild.name} chưa có dữ liệu chủ đề — bé làm vài đề là có ngay.`}
+                emptyIcon="📊"
+              />
+            )}
+          </Card>
+        )}
 
         {/* Lịch sử làm đề */}
         <Card title="📄 Lịch sử làm đề" onRefresh={loadSessions}>
