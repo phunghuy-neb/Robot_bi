@@ -11,6 +11,7 @@ import NhiemVuPage from '../pages/NhiemVuPage.jsx';
 import KhamPhaPage from '../pages/KhamPhaPage.jsx';
 import CaiDatPage from '../pages/CaiDatPage.jsx';
 import HocTapPage from '../pages/hoctap/HocTapPage.jsx';
+import TheoDoiPage from '../pages/TheoDoiPage.jsx';
 
 // Trang chủ là màn của phụ huynh — tài khoản con vào thẳng Học tập.
 function HomeGate() {
@@ -37,10 +38,7 @@ export default function App() {
           >
             <Route index element={<HomeGate />} />
             <Route path="hoc-tap/*" element={<HocTapPage />} />
-            <Route
-              path="theo-doi/*"
-              element={<PageStub title="Theo dõi học tập" desc="Tổng quan mọi bé trong nhà + xem chi tiết từng bé: mastery, sổ lỗi, tiến bộ tuần." />}
-            />
+            <Route path="theo-doi/*" element={<TheoDoiPage />} />
             <Route path="giam-sat" element={<GiamSatPage />} />
             <Route path="nhat-ky" element={<NhatKyPage />} />
             <Route
