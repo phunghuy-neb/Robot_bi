@@ -17,6 +17,8 @@ import TheoDoiPage from '../pages/TheoDoiPage.jsx';
 import GiaDinhPage from '../pages/GiaDinhPage.jsx';
 import NhipSinhHoatPage from '../pages/NhipSinhHoatPage.jsx';
 import TaiKhoanPage from '../pages/TaiKhoanPage.jsx';
+import BanBePage from '../pages/BanBePage.jsx';
+import NhanDePage from '../pages/NhanDePage.jsx';
 
 // Trang chủ là màn của phụ huynh — tài khoản con vào thẳng Học tập.
 function HomeGate() {
@@ -69,10 +71,8 @@ export default function App() {
             <Route path="nhip-sinh-hoat" element={<NhipSinhHoatPage />} />
             <Route path="nhiem-vu" element={<NhiemVuPage />} />
             <Route path="kham-pha" element={<KhamPhaPage />} />
-            <Route
-              path="ban-be/*"
-              element={<PageStub title="Bạn bè & tin nhắn" desc="Kết bạn giữa các phụ huynh, chat và chia sẻ đề cho nhau." />}
-            />
+            <Route path="ban-be/*" element={<BanBePage />} />
+            <Route path="de/:token" element={<NhanDePage />} />
             <Route path="gia-dinh" element={<GiaDinhPage />} />
             <Route path="tai-khoan" element={<TaiKhoanPage />} />
             <Route path="cai-dat" element={<CaiDatPage />} />

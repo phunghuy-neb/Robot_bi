@@ -59,6 +59,7 @@ from src.api.routers.parent_chat_router import router as parent_chat_router
 from src.api.routers.learning_hub_router import router as learning_hub_router
 from src.api.routers.exam_upload_router import router as exam_upload_router
 from src.api.routers.billing_router import router as billing_router
+from src.api.routers.social_router import router as social_router
 from src.api.routers.exam_router import router as exam_router
 from src.api.routers.knowledge_router import router as knowledge_router
 
@@ -124,6 +125,7 @@ app.include_router(learning_hub_router)
 app.include_router(exam_upload_router)
 app.include_router(exam_router)
 app.include_router(billing_router)
+app.include_router(social_router)
 app.include_router(knowledge_router)
 app.include_router(persona_router)
 app.include_router(story_router)

@@ -9998,6 +9998,156 @@ test("109.1 quota: gói free mặc định + đề thứ 11 → 402 kèm chi ti�
 test("109.2 VietQR: 503 thiếu env → đơn pending + QR → admin confirm",  test_109_2_vietqr_order_flow_and_admin_confirm)
 test("109.3 admin grant tay + counter AI tách theo tháng",              test_109_3_admin_grant_and_ai_parse_counter)
 
+# == GROUP 110: Social phụ huynh — kết bạn/chat/chia sẻ đề (Phase 3 cụm C) ==
+print("\n[Group 110] Social phụ huynh (Phase 3 cụm C)")
+
+
+def _110_mk_child_account(fam):
+    from src.infrastructure.auth.auth import create_user, create_access_token
+    from src.infrastructure.database.db import get_db_connection
+    kid = create_user(f"sockid_{_uuid.uuid4().hex[:8]}", "Password1!", fam)
+    with get_db_connection() as conn:
+        conn.execute("UPDATE users SET role='child' WHERE user_id = ?", (str(kid["user_id"]),))
+        conn.commit()
+    return {"Authorization": f"Bearer {create_access_token(str(kid['user_id']), fam)}"}
+
+
+def test_110_1_friendship_lifecycle_and_child_403():
+    """Mời → chấp nhận → nhắn tin 2 chiều + unread; role child bị 403 toàn bộ."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+
+    fam_a = f"soc-a-{_uuid.uuid4().hex[:6]}"
+    fam_b = f"soc-b-{_uuid.uuid4().hex[:6]}"
+    user_a, ha = _admin_mk_user("soca", fam_a, False)
+    user_b, hb = _admin_mk_user("socb", fam_b, False)
+    client = TestClient(app)
+
+    # Con bị 403 mọi API social
+    kid_h = _110_mk_child_account(fam_a)
+    assert client.get("/api/friends", headers=kid_h).status_code == 403
+    assert client.post("/api/friends/request", json={"username": user_b["username"]}, headers=kid_h).status_code == 403
+
+    # Không kết bạn với con / cùng nhà / chính mình
+    _, ha2 = _admin_mk_user("soca2", fam_a, False)
+    same_fam = client.post("/api/friends/request", json={"username": user_a["username"]}, headers=ha)
+    assert same_fam.status_code == 422  # chính mình
+    ghost = client.post("/api/friends/request", json={"username": "khong_ton_tai_xyz"}, headers=ha)
+    assert ghost.status_code == 404
+
+    # A mời B → pending; B thấy incoming; B accept → friends
+    req = client.post("/api/friends/request", json={"username": user_b["username"]}, headers=ha)
+    assert req.status_code == 200, req.text
+    fid = req.json()["friendship_id"]
+    b_list = client.get("/api/friends", headers=hb).json()
+    assert any(i["friendship_id"] == fid for i in b_list["incoming"])
+    # A tự accept lời mời của mình → 409
+    assert client.post(f"/api/friends/{fid}/accept", headers=ha).status_code == 409
+    assert client.post(f"/api/friends/{fid}/accept", headers=hb).status_code == 200
+
+    # Nhắn tin 2 chiều + unread badge
+    sent = client.post(f"/api/friends/{fid}/messages", json={"body": "Chào bạn!"}, headers=ha)
+    assert sent.status_code == 200
+    b_list2 = client.get("/api/friends", headers=hb).json()
+    assert b_list2["friends"][0]["unread"] == 1
+    msgs = client.get(f"/api/friends/{fid}/messages", headers=hb).json()["messages"]
+    assert msgs[-1]["body"] == "Chào bạn!" and msgs[-1]["mine"] is False
+    # Đọc xong hết unread
+    assert client.get("/api/friends", headers=hb).json()["friends"][0]["unread"] == 0
+    # Người ngoài không đọc trộm được
+    _, hc = _admin_mk_user("socc", f"soc-c-{_uuid.uuid4().hex[:6]}", False)
+    assert client.get(f"/api/friends/{fid}/messages", headers=hc).status_code == 404
+
+
+def test_110_2_share_exam_copies_to_friend_family():
+    """Gửi đề cho bạn = COPY sang nhà nhận (câu family nhân bản, sửa bản copy không ảnh hưởng gốc)."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+    from src.infrastructure.database.db import get_db_connection
+
+    fam_a = f"shr-a-{_uuid.uuid4().hex[:6]}"
+    fam_b = f"shr-b-{_uuid.uuid4().hex[:6]}"
+    user_a, ha = _admin_mk_user("shra", fam_a, False)
+    user_b, hb = _admin_mk_user("shrb", fam_b, False)
+    client = TestClient(app)
+
+    fid = client.post("/api/friends/request", json={"username": user_b["username"]}, headers=ha).json()["friendship_id"]
+    client.post(f"/api/friends/{fid}/accept", headers=hb)
+
+    paper = client.post(
+        "/api/learning/exams/custom",
+        json={"title": "Đề chia sẻ", "subject": "math",
+              "questions": [{"question": "9-4=?", "options": ["4", "5"], "answer": "5"}]},
+        headers=ha,
+    ).json()["paper_id"]
+
+    shared = client.post(f"/api/friends/{fid}/share-exam", json={"paper_id": paper}, headers=ha)
+    assert shared.status_code == 200, shared.text
+    copied = shared.json()["copied_paper_id"]
+
+    with get_db_connection() as conn:
+        row = conn.execute("SELECT family_id, source FROM exam_papers WHERE paper_id = ?", (copied,)).fetchone()
+        assert row["family_id"] == fam_b and row["source"] == "custom"
+        # câu hỏi được nhân bản sang fam_b (không tham chiếu câu của fam_a)
+        q = conn.execute(
+            """SELECT q.family_id FROM exam_paper_questions pq
+               JOIN question_bank q ON q.question_id = pq.question_id WHERE pq.paper_id = ?""",
+            (copied,),
+        ).fetchone()
+        assert q["family_id"] == fam_b
+
+    # B thấy message exam_share; B làm được đề copy
+    msgs = client.get(f"/api/friends/{fid}/messages", headers=hb).json()["messages"]
+    assert msgs[-1]["kind"] == "exam_share" and msgs[-1]["paper_id"] == copied
+    took = client.get(f"/api/learning/exams/{copied}", headers=hb)
+    assert took.status_code == 200
+    # Đề không thuộc nhà mình thì không share được
+    steal = client.post(f"/api/friends/{fid}/share-exam", json={"paper_id": copied}, headers=ha)
+    assert steal.status_code == 404
+
+
+def test_110_3_share_link_claim():
+    """Share link: tạo → preview → claim copy về nhà nhận; revoke → 404; nhà gốc claim → 422."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+
+    fam_a = f"lnk-a-{_uuid.uuid4().hex[:6]}"
+    fam_b = f"lnk-b-{_uuid.uuid4().hex[:6]}"
+    _, ha = _admin_mk_user("lnka", fam_a, False)
+    _, hb = _admin_mk_user("lnkb", fam_b, False)
+    client = TestClient(app)
+
+    paper = client.post(
+        "/api/learning/exams/custom",
+        json={"title": "Đề qua link", "subject": "math",
+              "questions": [{"question": "6/2=?", "options": ["2", "3"], "answer": "3"}]},
+        headers=ha,
+    ).json()["paper_id"]
+
+    link = client.post(f"/api/learning/exams/{paper}/share-link", headers=ha)
+    assert link.status_code == 200, link.text
+    token = link.json()["token"]
+    assert link.json()["path"] == f"/de/{token}"
+
+    prev = client.get(f"/api/exam-share/{token}", headers=hb)
+    assert prev.status_code == 200 and prev.json()["paper"]["title"] == "Đề qua link"
+
+    own_claim = client.post(f"/api/exam-share/{token}/claim", headers=ha)
+    assert own_claim.status_code == 422, "nhà gốc claim phải 422"
+    claimed = client.post(f"/api/exam-share/{token}/claim", headers=hb)
+    assert claimed.status_code == 200, claimed.text
+    got = client.get(f"/api/learning/exams/{claimed.json()['paper_id']}", headers=hb)
+    assert got.status_code == 200
+
+    # Thu hồi → link chết
+    assert client.delete(f"/api/learning/exams/{paper}/share-link", headers=ha).status_code == 200
+    assert client.get(f"/api/exam-share/{token}", headers=hb).status_code == 404
+
+
+test("110.1 kết bạn: mời/chấp nhận/chat/unread + con 403 + isolation",  test_110_1_friendship_lifecycle_and_child_403)
+test("110.2 gửi đề cho bạn = copy độc lập sang nhà nhận",               test_110_2_share_exam_copies_to_friend_family)
+test("110.3 share link: preview/claim/revoke + nhà gốc 422",            test_110_3_share_link_claim)
+
 # == RESULTS ================================================================
 print("\n" + "=" * 60)
 total = len(passed) + len(failed)

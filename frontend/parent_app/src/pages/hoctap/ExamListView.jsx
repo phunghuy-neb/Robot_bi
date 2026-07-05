@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { FileUp, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react';
+import { FileUp, Link2, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react';
 import StateBox from '../../ui/StateBox.jsx';
 import {
   getExams,
@@ -13,6 +13,7 @@ import {
   openUploadedExamFile,
   getExamForEdit,
   updateCustomExam,
+  createExamShareLink,
   showToast,
 } from '../../services/api.js';
 import { useAuth } from '../../app/auth.jsx';
@@ -534,6 +535,28 @@ export default function ExamListView() {
                   </button>
                   {own && canUpload && (
                     <>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await createExamShareLink(ex.paper_id);
+                          if (!res?.ok) {
+                            showToast('Không tạo được link chia sẻ');
+                            return;
+                          }
+                          const url = `${window.location.origin}${res.path}`;
+                          try {
+                            await navigator.clipboard.writeText(url);
+                            showToast('Đã sao chép link chia sẻ — gửi qua Zalo/FB cho phụ huynh khác.');
+                          } catch {
+                            window.prompt('Sao chép link chia sẻ:', url);
+                          }
+                        }}
+                        aria-label={`Tạo link chia sẻ đề ${ex.title}`}
+                        title="Chia sẻ bằng link (người nhận đăng nhập và nhận bản copy)"
+                        className="flex w-12 shrink-0 items-center justify-center rounded-3xl bg-info-soft text-info hover:bg-info hover:text-on-brand"
+                      >
+                        <Link2 size={16} />
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
