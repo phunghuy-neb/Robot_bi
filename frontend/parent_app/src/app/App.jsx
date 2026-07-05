@@ -13,6 +13,7 @@ import CaiDatPage from '../pages/CaiDatPage.jsx';
 import HocTapPage from '../pages/hoctap/HocTapPage.jsx';
 import TheoDoiPage from '../pages/TheoDoiPage.jsx';
 import GiaDinhPage from '../pages/GiaDinhPage.jsx';
+import NhipSinhHoatPage from '../pages/NhipSinhHoatPage.jsx';
 
 // Trang chủ là màn của phụ huynh — tài khoản con vào thẳng Học tập.
 function HomeGate() {
@@ -42,10 +43,7 @@ export default function App() {
             <Route path="theo-doi/*" element={<TheoDoiPage />} />
             <Route path="giam-sat" element={<GiamSatPage />} />
             <Route path="nhat-ky" element={<NhatKyPage />} />
-            <Route
-              path="nhip-sinh-hoat"
-              element={<PageStub title="Nhịp sinh hoạt" desc="5 chế độ sinh hoạt gia đình (sáng/học/chơi/yên tĩnh/ngủ) + lịch + override nhanh." />}
-            />
+            <Route path="nhip-sinh-hoat" element={<NhipSinhHoatPage />} />
             <Route path="nhiem-vu" element={<NhiemVuPage />} />
             <Route path="kham-pha" element={<KhamPhaPage />} />
             <Route
