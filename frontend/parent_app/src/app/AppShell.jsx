@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Sun, Moon, Menu, X } from 'lucide-react';
-import { NAV_ITEMS } from './nav.js';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Sun, Moon, Menu, X, LogOut } from 'lucide-react';
+import { navItemsFor } from './nav.js';
+import { useAuth } from './auth.jsx';
 import { toggleTheme, isDark } from './theme.js';
 import logoUrl from '../assets/robot/logo.png';
+
+const ROLE_LABEL = { owner: 'Chủ gia đình', parent: 'Phụ huynh', child: 'Bé' };
 
 function NavItem({ item, onNavigate }) {
   const Icon = item.icon;
@@ -26,14 +29,45 @@ function NavItem({ item, onNavigate }) {
   );
 }
 
+function UserCard() {
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+  if (!user) return null;
+  return (
+    <div className="mt-auto flex items-center gap-3 rounded-2xl bg-surface-2 p-3">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand font-display text-lg font-bold text-on-brand">
+        {(user.username || '?').charAt(0).toUpperCase()}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm font-semibold">{user.username}</div>
+        <div className="text-xs text-muted">{ROLE_LABEL[user.role] || user.role}</div>
+      </div>
+      <button
+        type="button"
+        className="flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-surface hover:text-err"
+        aria-label="Đăng xuất"
+        title="Đăng xuất"
+        onClick={async () => {
+          await signOut();
+          navigate('/dang-nhap', { replace: true });
+        }}
+      >
+        <LogOut size={18} />
+      </button>
+    </div>
+  );
+}
+
 export default function AppShell() {
   const [dark, setDark] = useState(isDark());
   const [drawerOpen, setDrawerOpen] = useState(false);
   const location = useLocation();
-  const current = NAV_ITEMS.find(
+  const { user } = useAuth();
+  const items = navItemsFor(user);
+  const current = items.find(
     (it) => (it.path === '/' ? location.pathname === '/' : location.pathname.startsWith(it.path)),
   );
-  const bottomItems = NAV_ITEMS.filter((it) => it.bottom);
+  const bottomItems = items.filter((it) => it.bottom).slice(0, 4);
 
   return (
     <div className="min-h-dvh md:flex">
@@ -47,10 +81,11 @@ export default function AppShell() {
           </div>
         </div>
         <nav className="flex flex-col gap-1" aria-label="Điều hướng chính">
-          {NAV_ITEMS.map((it) => (
+          {items.map((it) => (
             <NavItem key={it.path} item={it} />
           ))}
         </nav>
+        <UserCard />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -101,9 +136,10 @@ export default function AppShell() {
                   <X size={20} />
                 </button>
               </div>
-              {NAV_ITEMS.map((it) => (
+              {items.map((it) => (
                 <NavItem key={it.path} item={it} onNavigate={() => setDrawerOpen(false)} />
               ))}
+              <UserCard />
             </div>
           </div>
         )}

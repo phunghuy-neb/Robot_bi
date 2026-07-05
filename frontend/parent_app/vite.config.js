@@ -4,7 +4,8 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  base: './',
+  // Base tuyệt đối — bắt buộc cho react-router (deep-link /hoc-tap/... vẫn load đúng assets)
+  base: '/',
   server: {
     proxy: {
       '/api': {
