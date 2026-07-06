@@ -296,7 +296,7 @@ function GioHoatDongSection() {
 
 // ————— Nội dung & An toàn —————
 
-const AGE_RANGES = ['3-5', '5-7', '6-9', '8-12'];
+const AGE_RANGES = ['3-5', '5-7', '6-9', '8-12', '12-15', '15-18'];
 
 function AnToanSection() {
   const [dailyLimit, setDailyLimit] = useState(60);

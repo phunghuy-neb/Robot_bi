@@ -55,6 +55,17 @@ export default function ExamRunner({ paperData, timerMin, resumeSnap, subjectKey
   const audioBlobsRef = useRef({});
 
   const finishRef = useRef(() => {});
+  // V2: đo giây nhìn mỗi câu (cộng dồn khi quay lại câu cũ) — chỉ dùng cho MCQ.
+  const qShownAtRef = useRef(Date.now());
+  const qSecondsRef = useRef({});
+
+  const flushQuestionTime = (index) => {
+    const qq = examData.questions[index];
+    if (!qq) return;
+    const add = (Date.now() - qShownAtRef.current) / 1000;
+    qSecondsRef.current[qq.question_id] = (qSecondsRef.current[qq.question_id] || 0) + add;
+    qShownAtRef.current = Date.now();
+  };
 
   useEffect(() => {
     if (result || noTimer) return undefined;
@@ -211,7 +222,10 @@ export default function ExamRunner({ paperData, timerMin, resumeSnap, subjectKey
         });
       }
     } else {
-      res = await submitExam(examData.paper.paper_id, answers, timeSpent, activeChildId());
+      flushQuestionTime(qIndex);
+      res = await submitExam(
+        examData.paper.paper_id, answers, timeSpent, activeChildId(), qSecondsRef.current,
+      );
     }
     setSubmitting(false);
     if (res) {
@@ -408,6 +422,7 @@ export default function ExamRunner({ paperData, timerMin, resumeSnap, subjectKey
               type="button"
               onClick={() => {
                 stopRecording();
+                flushQuestionTime(qIndex);
                 setQIndex(i);
               }}
               aria-label={`Câu ${i + 1}${done ? ' (đã làm)' : ''}`}
@@ -514,6 +529,7 @@ export default function ExamRunner({ paperData, timerMin, resumeSnap, subjectKey
           disabled={qIndex === 0}
           onClick={() => {
             stopRecording();
+            flushQuestionTime(qIndex);
             setQIndex((i) => Math.max(0, i - 1));
           }}
           className={`${ghostBtnCls} flex-1`}
@@ -525,6 +541,7 @@ export default function ExamRunner({ paperData, timerMin, resumeSnap, subjectKey
             type="button"
             onClick={() => {
               stopRecording();
+              flushQuestionTime(qIndex);
               setQIndex((i) => Math.min(total - 1, i + 1));
             }}
             className={`${kidBtnCls} flex-1`}

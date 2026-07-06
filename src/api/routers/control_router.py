@@ -248,10 +248,11 @@ def _birth_date_from_age(age: int) -> str:
 
 
 def _validate_age(age: Optional[int]) -> Optional[int]:
+    # V2 cách học (user chốt 2026-07-06): mở dải tuổi 3-18 (mầm non → THPT).
     if age is None:
         return None
-    if int(age) < 5 or int(age) > 12:
-        raise HTTPException(status_code=422, detail="age must be between 5 and 12")
+    if int(age) < 3 or int(age) > 18:
+        raise HTTPException(status_code=422, detail="age must be between 3 and 18")
     return int(age)
 
 

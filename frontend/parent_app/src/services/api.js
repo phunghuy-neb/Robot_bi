@@ -476,10 +476,10 @@ export async function getPracticeQuestions(subject, topic, limit = 10, childId =
   if (childId) qs.set('child_id', childId);
   return apiFetch(`/api/learning/practice?${qs.toString()}`);
 }
-export async function gradePractice(questionId, answer, childId = '') {
+export async function gradePractice(questionId, answer, childId = '', answerSeconds = 0) {
   return apiFetch('/api/learning/practice/grade', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question_id: questionId, answer, child_id: childId }),
+    body: JSON.stringify({ question_id: questionId, answer, child_id: childId, answer_seconds: answerSeconds }),
   });
 }
 export async function askBiExplain({ question, childAnswer, correctAnswer }) {
@@ -534,11 +534,14 @@ export async function getExam(paperId) {
   return apiFetch(`/api/learning/exams/${paperId}`);
 }
 
-export async function submitExam(paperId, answers, timeSpentSeconds = 0, childId = '') {
+export async function submitExam(paperId, answers, timeSpentSeconds = 0, childId = '', answerSeconds = {}) {
   return apiFetch(`/api/learning/exams/${paperId}/submit`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ answers, time_spent_seconds: timeSpentSeconds, child_id: childId }),
+    body: JSON.stringify({
+      answers, time_spent_seconds: timeSpentSeconds, child_id: childId,
+      answer_seconds: answerSeconds,
+    }),
   });
 }
 
@@ -1219,4 +1222,26 @@ export async function saveMethodSettings(payload) {
 export async function getMethodAdvice(childId = '') {
   const q = childId ? `?child_id=${encodeURIComponent(childId)}` : '';
   return apiFetch(`/api/learning/method-advice${q}`);
+}
+
+// —— V2 cách học: mốc phiên + cảm nhận + Bi trao đổi tuần ——
+export async function startStudySession(kind = 'practice', subject = '', childId = '') {
+  return apiFetch('/api/learning/study-sessions', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ kind, subject, child_id: childId }),
+  });
+}
+
+export async function endStudySession(sessionId, { questions = 0, correct = 0, feeling = '' } = {}) {
+  return apiFetch(`/api/learning/study-sessions/${sessionId}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ questions, correct, feeling }),
+  });
+}
+
+export async function requestWeeklyCoach(childId = '') {
+  return apiFetch('/api/learning/report/weekly-coach', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ child_id: childId }),
+  });
 }

@@ -34,7 +34,7 @@ from pydantic import BaseModel, Field
 from src.infrastructure.auth.auth import get_current_user
 from src.infrastructure.database.db import get_db_connection, is_user_admin
 from src.api.routers.conversation_router import _require_family
-from src.api.routers.learning_hub_router import record_review, resolve_child_id
+from src.api.routers.learning_hub_router import record_attempt, record_review, resolve_child_id
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -370,6 +370,7 @@ class SubmitExam(BaseModel):
     answers: dict[str, str] = Field(default_factory=dict)
     time_spent_seconds: int = Field(default=0, ge=0)
     child_id: str = Field(default="", max_length=64)
+    answer_seconds: dict[str, float] = Field(default_factory=dict)  # V2: giây/câu (FE đo)
 
 
 class SubmitToeicSW(BaseModel):
@@ -615,6 +616,8 @@ async def submit_exam(
                 "auto_graded": True,
             })
             record_review(conn, family_id, cid, qid, is_correct)  # US12 ôn giãn cách
+            record_attempt(conn, family_id, cid, qid, is_correct,
+                           body.answer_seconds.get(qid, 0), "exam")  # V2
 
         percent = round(score * 100.0 / max_score, 1) if max_score > 0 else 0.0
         passed = percent >= paper["pass_percent"]
