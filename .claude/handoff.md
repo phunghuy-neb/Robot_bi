@@ -11,6 +11,117 @@
 > If a Spec Kit feature is active, the **Active spec** line below points to its folder —
 > reading this file then leads straight to `tasks.md` (the real progress tracker).
 
+- ✅ **DOCS: GHI BẤT BIẾN BẢO MẬT V01–V05 VÀO PROJECT.md (2026-07-07, Fable 5, ĐÃ COMMIT — code vá
+  V01–V05 + đợt 2-3 = `4990d79`; docs + handoff = commit docs(security) ngay sau `4990d79`,
+  nhánh 009-parent-app-rebuild)**:
+  Next: không còn việc pending của đợt vá; tồn dư đã ghi ở PROJECT.md "Known Current Gaps"
+  (ticket cho 2 WS, device-auth motor/register, per-child perms... — chờ user chọn đợt sau).
+  Working tree còn `.claude/settings.local.json` (user config) + nhóm untracked phiên trước
+  (PLAN_BACKEND_V1, train-loop, infra/systemd, Cham_Diem) — cố ý không commit, chờ user quyết.
+  thêm vào **Protected Fixes** (dưới dòng "JWT middleware and route protection...") 7 bất biến đợt vá
+  V01–V05: enforce phân quyền server-side qua require_role/require_adult_or_perm (PhuHuynhGate chỉ là
+  lớp phụ), require_role fail-closed theo _KNOWN_FAMILY_ROLES, enforce cờ child_can_* "người lớn HOẶC
+  con-có-đúng-cờ" không dính chùm, camera ticket dùng-một-lần TTL ~45s (cấm JWT trên URL camera),
+  chặn role con mở web ngoài ở Khám phá, PIN bé type=password, child-profiles rate-limit + chống dò mã
+  gia đình. Thêm vào **Known Current Gaps** 7 tồn dư: JWT trên URL 2 WebSocket (/ws, /api/mom/audio),
+  child_can_* toàn cục theo gia đình, mapping child_profiles↔users role=child cần rà, ticket store
+  in-memory đơn tiến trình, mã gia đình entropy thấp, motor/register thiếu device-auth (firmware gọi
+  không Authorization), nút "Xem" role con im lặng (UX). `python3 sync.py` OK — CLAUDE.md/AGENTS.md
+  regenerate khớp, không sửa tay. Docs-only → không chạy test (rule 6). Không commit (chờ user).
+  Kiểm chứng đợt vá: V01–V05 đã được verify bằng ma trận API sống phiên 2026-07-06 — con-không-quyền
+  → 401/403 mọi endpoint; con-có child_can_monitor → camera/events 200 nhưng conversations/memories/
+  motor vẫn 403 (không dính chùm quyền); phụ huynh → 200.
+- ✅ **UI + API SERVER ONLY RESTARTED (2026-07-06 23:10 +07, Codex, không đổi code)**:
+  Parent App đang chạy bằng `npm run dev -- --host 127.0.0.1` tại `http://127.0.0.1:5173/`;
+  FastAPI đang chạy riêng bằng `.venv/bin/python -m uvicorn src.api.server:app --host 127.0.0.1 --port 8443 --ssl-certfile ssl/cert.pem --ssl-keyfile ssl/key.pem`
+  tại `https://127.0.0.1:8443/`. Không chạy `src/main.py`, không bật vòng robot/STT/TTS. Verify:
+  frontend `/` trả `200 OK`, backend `/health` trả `{"status":"ok"}`, `ss -ltnp` thấy `node` trên 5173
+  và `python` trên 8443; `pgrep` không thấy `src/main.py`/STT/TTS process. Không chạy test vì không đổi code.
+- ✅ **HOÀN TẤT PHÂN QUYỀN BACKEND ĐỢT 3 (2026-07-06, Fable 5, commit `4990d79` 2026-07-07)**: user duyệt bảng ánh xạ →
+  đã áp trọn. (1) **Fail-closed** (auth.py): get_current_user từ chối 401 token thiếu/sai role theo allowlist
+  `_KNOWN_FAMILY_ROLES=("owner","parent","child")`; require_role bỏ mặc định 'parent'; bằng chứng token con
+  luôn có role='child' (create_access_token đọc users.role NOT NULL; create_child_account INSERT 'child';
+  legacy PIN token không phải JWT, firmware không gửi JWT → không cần entry allowlist). (2) Thêm
+  `require_adult_or_perm(perm_key)` (auth.py) và áp bảng ánh xạ: child_can_monitor = camera/ticket, GET events,
+  clips/list, webrtc offer/close, GET robot/location; child_can_journal = GET conversations/{id}/homework,
+  chats, emotion today/summary/monthly, GET memories; child_can_sleep = GET settings/sleep; child_can_safety =
+  GET age-filter, time-limits, usage/today; child_can_device = wifi/status, motor/status, device/connection-qr;
+  adult-only = motor/* 9 lệnh, events notes CRUD, DELETE clips, DELETE conversation, POST homework,
+  POST memories, memories/export, POST wifi/add. (3) FE: CaiDatPage WifiSection nhận `hideForm`, role con
+  chỉ xem trạng thái. (4) Việc 3 KHÔNG đụng (điều tra xong): motor/register do firmware ESP32 gọi KHÔNG
+  Authorization (Robot_BI.ino:47–54) → hiện 401, luồng tự-đăng-ký vốn đã gãy; đề xuất device-auth shared
+  secret .env — CHỜ USER QUYẾT; POST robot/location + video/* + education/schedule không tìm thấy caller
+  → backlog để nguyên; GET status + GET persona giữ mở. POST events/read_all không nằm trong danh sách duyệt
+  → giữ nguyên get_current_user, ghi chú. Verify: py_compile 15 file + import 14/14 router OK (.venv),
+  vite build OK, TestClient matrix pass (parent 200 / con-không-cờ 403 / con-có-cờ 200 / adult-only 403 với
+  con kể cả có cờ / token thiếu role 401). run_tests.py vẫn kẹt chromadb (môi trường, không cài).
+- 🔶 **(đã xong ở mục trên) VÁ PHÂN QUYỀN BACKEND ĐỢT 2 (2026-07-06, Fable 5, commit `4990d79` 2026-07-07)**:
+  đợt 2 sau vá FE. Đã làm: (1) **22 endpoint phụ huynh không-gắn-cờ** chặn role con bằng
+  `require_role("owner","parent")` — parent_chat (2), conversations/parent* (3), /api/children* (6),
+  settings/notifications GET+POST, reports/export, analytics daily+weekly, billing plans/plan/order-get (3),
+  entertainment/youtube/channels (3), persona/update, mom start/stop/status (3). (2) **V03 camera ticket**:
+  POST /api/camera/ticket (ops_router, TTL 45s, dùng-một-lần, in-memory, TẠM adult-only chờ mapping
+  child_can_monitor); `_camera_auth` giờ CHỈ nhận ticket qua ?auth=, từ chối JWT; FE GiamSatPage đổi sang
+  lấy ticket trước khi set src (bỏ getToken). Đã test TestClient: parent 200/con 403/JWT-URL 401/reuse 401/
+  hết hạn 401. (3) **V05**: /api/auth/child-profiles rate-limit theo IP (5 lần tra-rỗng → khóa 15'), trả
+  tên gọi rút gọn + avatar, id giữ (uuid4 — child-login cần); mã sai ≡ mã đúng-0-hồ-sơ. **CHƯA làm, chờ
+  user duyệt bảng ánh xạ [endpoint → cờ child_can_*]** (đã in trong chat): events/conversations/emotion/
+  memories/chats/clips/settings-GET/wifi/motor/webrtc + nhóm nghi firmware (motor/register, robot/location
+  POST, video_call, education/schedule). Tồn dư ghi nhận: JWT vẫn trên URL 2 WebSocket (api.js:187,229 —
+  protected, browser WS không gửi header được); mã gia đình entropy cao do server sinh — user quyết riêng.
+  Verify: py_compile + import 10 router OK (.venv), vite build OK; run_tests.py vẫn kẹt chromadb (môi trường).
+- ✅ **VÁ AN TOÀN FE PARENT APP (2026-07-06, Fable 5, commit `4990d79` 2026-07-07)**: sau bài chấm UX/an toàn (59/100,
+  2 cờ đỏ P0), user yêu cầu vá FE-only 3 lỗi: **V04** ô PIN bé đổi `type="password"` giữ `inputMode="numeric"`
+  (GiaDinhPage.jsx:265); **V01** chặn role con mở web ngoài ở Khám phá — guard `canManage` cho cả 4 điểm
+  `window.open`/link ngoài (KhamPhaPage.jsx: Video "Xem", Radio "Nghe", Game external + disable nút,
+  wiki "Đọc thêm" ẩn qua `renderKnowledge(..., canExternal)`); **V02-FE** thêm `PhuHuynhGate` trong
+  App.jsx (mô phỏng QuanTriGate, dùng chung cờ child/childPerm của nav.js) bọc 5 route /giam-sat,
+  /nhat-ky, /nhip-sinh-hoat, /ban-be, /gia-dinh — con gõ URL thẳng thấy màn "Mục này dành cho bố mẹ".
+  Xác minh backend (CHỈ ĐỌC, không sửa): social + family có chặn role (social_router.py:44–50,
+  family_router.py:45+); **camera (ops_router.py:284), events (control_router.py:1312), conversations,
+  parent_chat KHÔNG check role/child_can_* — cờ family_permissions chưa được enforce server-side**;
+  /api/auth/child-profiles (auth_router.py:311) public không auth (V05); JWT trong query URL camera (V03)
+  — 2 việc backend này CHỜ USER QUYẾT, chưa đụng. Verify: `npx vite build` pass; `python3 tests/run_tests.py`
+  fail vì môi trường thiếu `chromadb` (không do thay đổi FE — cần `pip install -r requirements.txt` có approval).
+  Next: user quyết hướng vá V03/V05 backend; sau đó tới cụm contrast token light-mode.
+- ✅ **AUDIT UI ONLY (2026-07-06, Fable 5, không đổi code)**: user yêu cầu dùng taste-skill + ui-ux-pro-max
+  tự nhận xét công tâm UI Parent App (bản rebuild DS v2, nhánh 009). Đã audit toàn bộ ~40 file FE mới
+  (3 agent song song + tự đọc styles.css/AppShell/TrangChu/nav). Kết luận: nền tảng TRÊN mức trung bình
+  (token 2 theme, StateBox loading/empty/error phủ ~90%, focus-visible + reduced-motion, placeholder trung
+  thực, resume đề thi chắc) nhưng có 5 cụm lỗi chính: (1) contrast light-mode các cặp `text-warn/info/ok/err`
+  trên nền `*-soft` + `text-faint` fail WCAG AA (sửa 1 lần ở token styles.css lan toàn app); (2) KHÔNG modal
+  nào có focus-trap/Escape đầy đủ (ChildGate, QR thanh toán, drawer, modal truyện) + joystick không dùng
+  được bàn phím; (3) lỗi mạng bị nuốt thành empty-state đánh lừa (KhamPha, RoadmapView "chưa có bài học",
+  MasteryPanel, NhanDe); (4) touch target 36px lặp (StateBox "Thử lại", chấm điều hướng câu ExamRunner
+  h-9 w-9, nút Đóng cảnh báo); (5) emoji lẫn lucide làm icon (~25 vị trí) + nhãn bottom-nav bị cắt
+  `split(' ')[0]` thành "Theo"/"Giám". Ngoài ra: chat BanBe thiếu max-height (scroll-to-bottom hỏng),
+  đổi vai trò owner + nút Chặn bạn không confirm, components/ExamBuilder.jsx legacy sai brand/không dark
+  mode/không label (nên port rồi xóa), TheoDoiPage:408 onRefresh truyền event object làm childId (bug logic).
+  Báo cáo đầy đủ đã gửi user trong chat. Audit-only → không chạy test (rule 6). Next: chờ user chọn cụm
+  nào sửa trước (khuyến nghị: token contrast → focus-trap dùng chung → error-vs-empty).
+- ✅ **UI + API SERVER ONLY RESTARTED (2026-07-06, Codex, không đổi code)**: theo yêu cầu user, đã chạy lại
+  Parent App bằng `npm run dev -- --host 127.0.0.1` tại `http://127.0.0.1:5173/` và chạy riêng FastAPI bằng
+  `.venv/bin/python -m uvicorn src.api.server:app --host 127.0.0.1 --port 8443 --ssl-certfile ssl/cert.pem --ssl-keyfile ssl/key.pem`
+  tại `https://127.0.0.1:8443/` để login/test giao diện. Không chạy `src/main.py`, không bật vòng robot,
+  không gọi endpoint mom-audio/TTS/STT. Verify: frontend `/` trả `200 OK`, backend `/health` trả
+  `{"status":"ok"}`, `ss -ltnp` thấy `127.0.0.1:5173` do `node` và `127.0.0.1:8443` do `python`;
+  chỉ chạy API/Vite, không chạy test vì không đổi code.
+- ✅ **HARDWARE_FULL_PLAN v2.0 XONG (2026-07-06, Fable 5, docs-only, commit `34b97b6` trên nhánh 009-parent-app-rebuild)**: user đưa prompt tạo
+  tài liệu phần cứng "robot dạng cầu" theo quy trình 2 bước. Bước 1 rà soát toàn bộ corpus .md (3 Explore
+  agents + tự đọc HARDWARE.md/HARDWARE_FULL_PLAN.md/FABLE_HARDWARE_PLAN_PROMPT.md) phát hiện: KHÔNG file
+  .md nào mô tả robot dạng cầu — SRS v2 §3.1 chốt "Di chuyển bằng bánh xe" kiểu EMO/Vector. **User đã
+  chốt qua AskUserQuestion (2026-07-06): (1) viết theo robot BÁNH XE đúng docs, (2) viết lại/nâng cấp
+  docs/HARDWARE_FULL_PLAN.md tại chỗ làm nguồn sự thật duy nhất, (3) V1 chi tiết + V2 phụ lục.**
+  Đã ghi đè `docs/HARDWARE_FULL_PLAN.md` thành **v2.0** cấu trúc 7 phần theo yêu cầu prompt: 1 tổng quan
+  + sơ đồ khối + bảng ánh xạ chức năng→linh kiện (mới, kèm nguồn .md), 2 BOM 9 nhóm cột
+  Tên/Thông số/SL/Vai trò/Ghi chú-thay thế, 3 thiết kế nguồn (rail/power budget/pin BMS/star ground),
+  4 wiring + pinout đủ 2 board (pin CONFIRMED giữ nguyên từ firmware, TFT vẫn PROPOSED), 5 lắp ráp 15
+  bước + mục 5.1 bố trí vỏ/cân bằng trọng tâm robot 2 bánh, 6 kiểm tra & an toàn (pre-power checklist
+  MỚI + child safety + nghiệm thu + failure modes), 7 giả định & câu hỏi mở (8 giả định có nhãn
+  [đề xuất]/[CẦN ĐO/VERIFY], **5 quyết định mua hàng VẪN MỞ ở mục 7.2**, 7 mâu thuẫn docs ở 7.4),
+  Phụ lục A (V2: camera/dock IR/obstacle/touch/SOS/ADC pin + GPIO dự phòng) + Phụ lục B (mua 3 đợt).
+  Nội dung kỹ thuật bản 1.0 giữ nguyên, không đổi quyết định phần cứng nào. Docs-only → không chạy test
+  (rule 6), không đổi SYSTEM_MAP. Next: user trả lời 5 quyết định mua hàng mục 7.2 rồi đặt Đợt 1.
 - ✅ **CONFIG ONLY (2026-07-06, Codex)**: reset Claude Code local về kiểu mặc định, không còn profile split.
   Đã xóa `~/.claude-profiles` hoàn toàn; xóa wrapper/loop artifacts trong `~/bin` (`claude-personal`,
   `claude-work*`, `claude-review-loop-account`, `claude-deep-review-loop`, charter/pycache liên quan);
