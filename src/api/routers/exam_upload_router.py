@@ -501,15 +501,20 @@ async def generate_personal_questions(
     from src.ai.ai_engine import stream_chat
     from src.api.routers.learning_hub_router import _extract_json_array
 
+    from src.ai.age_style import _age_from_birth_date, age_style_directive
+    age = _age_from_birth_date(child["birth_date"])
     prompt = (
         f"Tạo {body.count} câu hỏi TRẮC NGHIỆM môn {body.subject}"
         + (f", chủ đề {body.topic}" if body.topic.strip() else "")
-        + f" cho bé tên {child['name']}. LỒNG các sở thích này vào NGỮ CẢNH câu hỏi một cách "
+        + f" cho bé tên {child['name']}"
+        + (f", {age} tuổi" if age else "")
+        + f". LỒNG các sở thích này vào NGỮ CẢNH câu hỏi một cách "
         f"tự nhiên, vui: {', '.join(interests[:5])}. "
         'CHỈ trả về JSON array, mỗi phần tử {"question": "...", "options": ["..."], '
         '"answer": "...", "explanation": "..."}. options 2-4 lựa chọn, answer phải trùng '
-        "đúng một option. Tiếng Việt, phù hợp trẻ em, kiến thức phải ĐÚNG."
-    )
+        "đúng một option. Tiếng Việt, kiến thức phải ĐÚNG và độ khó đúng tầm tuổi. "
+        + age_style_directive(age)
+    ).strip()
     try:
         raw = "".join(stream_chat(
             [{"role": "user", "content": prompt}],

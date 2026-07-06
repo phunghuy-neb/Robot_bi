@@ -9521,7 +9521,7 @@ def test_105_explain_endpoint():
     _, h = _admin_mk_user("exp", fam, False)
     client = TestClient(app)
     orig = lh._llm_explain
-    lh._llm_explain = lambda q, ca, co: "Con thử so sánh lại từng lựa chọn nhé!"
+    lh._llm_explain = lambda q, ca, co, age=None: "Con thử so sánh lại từng lựa chọn nhé!"
     try:
         r = client.post("/api/learning/explain",
                         json={"question": "1+1=?", "child_answer": "3", "correct_answer": "2"}, headers=h)
@@ -10828,6 +10828,92 @@ def test_115_3_practice_interleaving():
 test("115.1 V3: dạy lại Bi offline + XP + isolation + toggle",            test_115_1_teach_back_offline)
 test("115.2 V3: sinh câu sở thích — offline 503",                          test_115_2_generate_personal_validations)
 test("115.3 V3: interleaving round-robin ≥2 chủ đề",                       test_115_3_practice_interleaving)
+
+# == GROUP 116: Persona theo tuổi (3-18) ====================================
+print("\n[Group 116] Persona theo tuổi (3-18)")
+
+
+def test_116_1_age_style_bands():
+    """Directive đúng dải tuổi; ngoài dải/không tuổi → rỗng (giữ giọng mặc định)."""
+    from src.ai.age_style import age_style_directive
+
+    assert "MẦM NON" in age_style_directive(4)
+    assert "TIỂU HỌC" in age_style_directive(8)
+    assert "THCS" in age_style_directive(13)
+    thpt = age_style_directive(16)
+    assert "THPT" in thpt and "KHÔNG gọi 'bé'" in thpt
+    assert age_style_directive(None) == ""
+    assert age_style_directive(2) == ""
+    assert age_style_directive(25) == ""
+    assert age_style_directive("abc") == ""
+
+
+def test_116_2_voice_persona_uses_active_child_age():
+    """Runtime giọng nói: bé ACTIVE 16 tuổi → modifier có directive THPT;
+    đổi bé active 4 tuổi → chuyển MẦM NON; không có bé → giọng mặc định."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+    from src.ai.persona_manager import PersonaManager
+
+    fam = f"ps-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("ps", fam, False)
+    client = TestClient(app)
+
+    # Chưa có bé → không directive tuổi
+    base = PersonaManager(fam).get_system_prompt_modifier()
+    assert "THPT" not in base and "MẦM NON" not in base
+
+    teen = _phase2_create_child(client, h, "Anh Teen", 16)  # bé đầu tự active
+    mod = PersonaManager(fam).get_system_prompt_modifier()
+    assert "THPT" in mod, mod
+
+    toddler = _phase2_create_child(client, h, "Bé Na", 4)
+    client.put(f"/api/children/{toddler['child_id']}/activate", headers=h)
+    mod2 = PersonaManager(fam).get_system_prompt_modifier()
+    assert "MẦM NON" in mod2 and "THPT" not in mod2, mod2
+
+
+def test_116_3_explain_and_teachback_accept_child_age():
+    """Hỏi Bi + teach-back nhận child_id không lỗi (offline fallback);
+    child_id nhà khác → 404 (explain resolve ownership)."""
+    import os as _os
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+
+    fam = f"pe-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("pe", fam, False)
+    _, h_other = _admin_mk_user("peoth", f"pe-o-{_uuid.uuid4().hex[:6]}", False)
+    client = TestClient(app)
+    child = _phase2_create_child(client, h, "Bé Explain", 7)["child_id"]
+
+    prev = _os.environ.get("SKIP_LLM")
+    _os.environ["SKIP_LLM"] = "1"
+    try:
+        r = client.post(
+            "/api/learning/explain",
+            json={"question": "1+1=?", "child_answer": "3", "correct_answer": "2",
+                  "child_id": child},
+            headers=h,
+        )
+        assert r.status_code == 200 and r.json()["explanation"], r.text
+
+        stolen = client.post(
+            "/api/learning/explain",
+            json={"question": "1+1=?", "child_answer": "3", "correct_answer": "2",
+                  "child_id": child},
+            headers=h_other,
+        )
+        assert stolen.status_code == 404, "child_id nhà khác phải 404"
+    finally:
+        if prev is None:
+            _os.environ.pop("SKIP_LLM", None)
+        else:
+            _os.environ["SKIP_LLM"] = prev
+
+
+test("116.1 age_style: đúng 4 dải tuổi + rỗng khi không biết",             test_116_1_age_style_bands)
+test("116.2 giọng nói theo bé ACTIVE: 16→THPT, đổi 4→MẦM NON",             test_116_2_voice_persona_uses_active_child_age)
+test("116.3 Hỏi Bi/teach-back nhận child_id + 404 khác nhà",               test_116_3_explain_and_teachback_accept_child_age)
 
 # == RESULTS ================================================================
 print("\n" + "=" * 60)

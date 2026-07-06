@@ -216,11 +216,21 @@ class PersonaManager:
             )
             name = self.get_name()
             language = "Tieng Viet" if self._persona.get("language") == "vi" else self._persona.get("language", "vi")
-            return (
+            base = (
                 f"Robot ten la {name}. Hay tra loi bang {language}, "
-                f"phong cach {', '.join(traits)}, phu hop tre em 5-12 tuoi. "
+                f"phong cach {', '.join(traits)}, phu hop tre em 3-18 tuoi. "
                 "Neu khong biet tuoi, hay noi theo muc 7-9 tuoi: don gian, gan gui, roi hoi them."
             )
+            # Persona theo tuổi (2026-07-06): bé ACTIVE của gia đình quyết định giọng điệu.
+            if self.family_id:
+                try:
+                    from src.ai.age_style import active_child_age, age_style_directive
+                    directive = age_style_directive(active_child_age(self.family_id))
+                    if directive:
+                        base = f"{base} {directive}"
+                except Exception:
+                    logger.debug("[PersonaManager] age directive lỗi (bỏ qua)")
+            return base
         except Exception:
             logger.exception("[PersonaManager] Khong the tao prompt modifier")
             return "Hay tra loi than thien, an toan, ngan gon va phu hop tre em 5-12 tuoi."

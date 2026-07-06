@@ -784,6 +784,7 @@ class ExplainIn(BaseModel):
     question: str = ""
     child_answer: str = ""
     correct_answer: str = ""
+    child_id: str = ""  # persona theo tuổi: chỉnh giọng giải thích theo bé đang học
 
 
 _lh_safety = None
@@ -819,19 +820,21 @@ def _lh_is_safe(text: str) -> bool:
         return True
 
 
-def _llm_explain(question: str, child_answer: str, correct_answer: str) -> str:
+def _llm_explain(question: str, child_answer: str, correct_answer: str, age=None) -> str:
     fallback = "Con thử đọc kỹ lại câu hỏi và so sánh từng lựa chọn nhé. Con làm được mà!"
     if os.getenv("SKIP_LLM", "").strip().lower() in ("1", "true", "yes"):
         return fallback
     try:
         from src.ai.ai_engine import stream_chat
+        from src.ai.age_style import age_style_directive
         sys_ctx = (
             "Bạn là Bi — gia sư thân thiện cho trẻ em. Giải thích vì sao câu trả lời của bé "
             "chưa đúng theo kiểu GỢI MỞ (Socratic): đặt câu hỏi dẫn dắt, chỉ hướng suy nghĩ, "
             "TUYỆT ĐỐI không nói thẳng đáp án. Tiếng Việt đơn giản, ấm áp, NGẮN 2-3 câu. "
             "Khen theo growth mindset: khen NỖ LỰC và CÁCH LÀM ('con đã thử cách hay đấy'), "
-            "không khen 'thông minh', không chê bé; sai là cơ hội học."
-        )
+            "không khen 'thông minh', không chê bé; sai là cơ hội học. "
+            + age_style_directive(age)
+        ).strip()
         user_prompt = (
             f"Câu hỏi: {question}\n"
             f"Bé trả lời: {child_answer}\n"
@@ -846,9 +849,18 @@ def _llm_explain(question: str, child_answer: str, correct_answer: str) -> str:
 
 @router.post("/api/learning/explain")
 async def learning_explain(body: ExplainIn, current_user: dict = Depends(get_current_user)):
-    """Hỏi Bi vì sao sai: giải thích Socratic, đã qua SafetyFilter. Không chặn làm bài nếu LLM lỗi."""
+    """Hỏi Bi vì sao sai: giải thích Socratic, đã qua SafetyFilter. Không chặn làm bài nếu LLM lỗi.
+    Persona theo tuổi: giọng giải thích đổi theo tuổi bé (mầm non ↔ teen)."""
     _require_family(current_user)
-    explanation = await run_in_threadpool(_llm_explain, body.question, body.child_answer, body.correct_answer)
+    age = None
+    with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, body.child_id)
+        if cid:
+            from src.ai.age_style import child_age
+            age = child_age(conn, cid)
+    explanation = await run_in_threadpool(
+        _llm_explain, body.question, body.child_answer, body.correct_answer, age
+    )
     return {"explanation": explanation}
 
 
@@ -1609,6 +1621,8 @@ async def teach_back(body: TeachBackIn, current_user: dict = Depends(get_current
                WHERE question_id = ? AND (family_id IS NULL OR family_id = ?)""",
             (body.question_id, family_id),
         ).fetchone()
+        from src.ai.age_style import age_style_directive, child_age
+        tb_age = child_age(conn, cid) if cid else None
     if not q:
         raise HTTPException(status_code=404, detail="Không tìm thấy câu hỏi")
 
@@ -1629,8 +1643,9 @@ async def teach_back(body: TeachBackIn, current_user: dict = Depends(get_current
                     "Bạn là Bi — robot bạn học GIẢ VỜ CHƯA HIỂU để bé dạy lại (kỹ thuật Feynman). "
                     "Phản hồi 2-3 câu tiếng Việt: cảm ơn + khen CÁCH GIẢI THÍCH/nỗ lực của bé "
                     "(growth mindset, không khen 'thông minh'); nếu lời giảng thiếu/kẹt ý chính "
-                    "thì hỏi lại MỘT câu gợi mở dễ thương, không chê, không giảng bài dài."
-                ),
+                    "thì hỏi lại MỘT câu gợi mở dễ thương, không chê, không giảng bài dài. "
+                    + age_style_directive(tb_age)
+                ).strip(),
                 role="teacher",
             ))
             if raw.strip():

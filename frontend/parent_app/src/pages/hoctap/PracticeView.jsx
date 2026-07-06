@@ -27,7 +27,7 @@ function AskBi({ question, childAnswer, correctAnswer }) {
   async function ask() {
     setState('loading');
     try {
-      const r = await askBiExplain({ question, childAnswer, correctAnswer });
+      const r = await askBiExplain({ question, childAnswer, correctAnswer, childId: activeChildId() });
       setText(r?.explanation || 'Con thử đọc kỹ lại câu hỏi nhé!');
     } catch {
       setText('Con thử đọc kỹ lại câu hỏi nhé!');
