@@ -169,7 +169,14 @@
     6 rule + mastery gate 409 + practice theo session_size/review_ratio + growth-mindset
     prompts; FE trang /cach-hoc (nav 'Cách học' 💡, 14 thẻ phương pháp + setup + gợi ý),
     RoadmapView khóa 🔒 theo gate, PracticeView chip ✨, TheoDoi link gợi ý.
-    Test nhóm 113. **761/761 PASS**, build PASS. V2/V3 chưa làm (xem backlog).
+    Test nhóm 113. 761/761 PASS, build PASS.
+  - **V2 CÁCH HỌC ĐÃ LÀM (user "làm v2 đi") — commit `6c3e838`**: question_attempts
+    (answer_seconds từ FE) + study_sessions (mốc phiên + feeling picker màn done Luyện bài)
+    + 4 rule mới (sai_vi_voi/sai_vi_kho/gio_vang/be_keu_kho-de) + POST /report/weekly-coach
+    (idempotent tuần ISO, con 403, nút ở /cach-hoc) + TUỔI 3-18 (_validate_age đổi,
+    PROJECT.md + sync.py đã chạy, CaiDat thêm khung teen, test 61.2 đổi giả định).
+    Persona theo tuổi ĐỂ LẠI (ghi chú backlog). Test nhóm 114 (4). **765/765 PASS**,
+    build PASS. V3 chưa làm (Con dạy lại Bi + câu hỏi theo sở thích + interleaving).
   - CÒN LẠI NGOÀI PHASE (không chặn): verify browser end-to-end với backend thật
     (login → học per-child → upload PDF/ảnh thật xem OCR Gemini → VietQR quét app ngân hàng
     → chat 2 tài khoản → admin promote); Routine engine + robot registry theo

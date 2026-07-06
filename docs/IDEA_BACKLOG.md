@@ -122,9 +122,10 @@ teach-back với Bi.
   Đổi cái này phải đồng bộ validation + settings + test + PROJECT.md (mission ghi 5–12).
 - **Phân đợt**: ✅ **V1 ĐÃ LÀM (2026-07-06, commit 9c64f14)** — trang /cach-hoc (thư viện
   14 thẻ + setup per-child + Bi gợi ý 6 rule) + mastery gate + review_ratio/session_size
-  áp vào phiên + growth-mindset trong prompt & màn kết quả; **V2 (chưa làm)** = 3 tín hiệu
-  đo mới (thời gian từng câu, mốc phiên, cảm nhận sau phiên) + "Bi trao đổi cách học" tuần +
-  mở tuổi 3–18 đầy đủ (validation control_router:254 + age-filter + persona + PROJECT.md);
+  áp vào phiên + growth-mindset trong prompt & màn kết quả; ✅ **V2 ĐÃ LÀM (2026-07-06, commit 6c3e838)** — question_attempts (giây/câu) +
+  study_sessions (mốc phiên + cảm nhận 😄🙂😖) + 4 rule mới (vội/khó/giờ vàng/cảm nhận) +
+  weekly-coach idempotent theo tuần + tuổi 3–18 (validation + age-filter + PROJECT.md;
+  persona theo tuổi ĐỂ LẠI làm riêng);
   **V3 (chưa làm)** = "Con dạy lại Bi" (STT) + câu hỏi sinh theo sở thích + interleaving.
 
 ---
