@@ -1245,3 +1245,18 @@ export async function requestWeeklyCoach(childId = '') {
     body: JSON.stringify({ child_id: childId }),
   });
 }
+
+// —— V3 cách học: Con dạy lại Bi + câu hỏi theo sở thích ——
+export async function submitTeachBack(questionId, explanation, childId = '') {
+  return apiFetch('/api/learning/teach-back', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question_id: questionId, explanation, child_id: childId }),
+  });
+}
+
+export async function generatePersonalQuestions({ childId, subject, topic = '', count = 5 }) {
+  return apiFetch('/api/learning/questions/generate-personal', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ child_id: childId, subject, topic, count }),
+  });
+}

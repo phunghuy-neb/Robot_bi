@@ -455,3 +455,91 @@ async def upload_questions(body: QuestionsUploadIn, current_user: dict = Depends
             )
         conn.commit()
     return {"ok": True, "count": len(questions), "subject": subject, "topic": topic}
+
+
+# ── V3 cách học: Bi tạo câu hỏi LỒNG SỞ THÍCH của bé (IDEA_BACKLOG V3) ─────────
+
+class GeneratePersonalIn(BaseModel):
+    child_id: str = Field(..., min_length=1, max_length=64)
+    subject: str = Field(..., min_length=1, max_length=40)
+    topic: str = Field(default="", max_length=80)
+    count: int = Field(default=5, ge=1, le=10)
+
+
+@router.post("/api/learning/questions/generate-personal")
+async def generate_personal_questions(
+    body: GeneratePersonalIn,
+    current_user: dict = Depends(get_current_user),
+):
+    """Sinh câu hỏi MCQ lồng SỞ THÍCH của bé (từ hồ sơ) vào ngữ cảnh — đổ vào ngân hàng
+    câu gia đình cho Luyện theo bài. Cần LLM (offline → 503). Tính quota ai_parse."""
+    family_id = _require_upload_permission(current_user)
+    if os.getenv("SKIP_LLM", "").strip().lower() in ("1", "true", "yes"):
+        raise HTTPException(status_code=503, detail="Tính năng cần kết nối AI — thử lại sau")
+
+    from src.api.routers.billing_router import bump_usage, check_quota
+    check_quota(family_id, "ai_parse")
+
+    with get_db_connection() as conn:
+        child = conn.execute(
+            "SELECT name, birth_date, interests_json FROM child_profiles WHERE child_id = ? AND family_id = ?",
+            (body.child_id, family_id),
+        ).fetchone()
+    if not child:
+        raise HTTPException(status_code=404, detail="Hồ sơ bé không thuộc gia đình")
+    try:
+        interests = [str(i) for i in json.loads(child["interests_json"] or "[]") if str(i).strip()]
+    except Exception:
+        interests = []
+    if not interests:
+        raise HTTPException(
+            status_code=422,
+            detail="Hồ sơ bé chưa có sở thích — thêm sở thích (VD: khủng long, ô tô) trong hồ sơ trẻ trước nhé",
+        )
+
+    from src.api.routers.learning_hub_router import _llm_parse_exam, clean_parsed_questions
+    from src.ai.ai_engine import stream_chat
+    from src.api.routers.learning_hub_router import _extract_json_array
+
+    prompt = (
+        f"Tạo {body.count} câu hỏi TRẮC NGHIỆM môn {body.subject}"
+        + (f", chủ đề {body.topic}" if body.topic.strip() else "")
+        + f" cho bé tên {child['name']}. LỒNG các sở thích này vào NGỮ CẢNH câu hỏi một cách "
+        f"tự nhiên, vui: {', '.join(interests[:5])}. "
+        'CHỈ trả về JSON array, mỗi phần tử {"question": "...", "options": ["..."], '
+        '"answer": "...", "explanation": "..."}. options 2-4 lựa chọn, answer phải trùng '
+        "đúng một option. Tiếng Việt, phù hợp trẻ em, kiến thức phải ĐÚNG."
+    )
+    try:
+        raw = "".join(stream_chat(
+            [{"role": "user", "content": prompt}],
+            system_context="Bạn là người soạn câu hỏi học tập cho trẻ em, cẩn thận và chính xác.",
+            role="teacher",
+        ))
+        questions = clean_parsed_questions(_extract_json_array(raw or ""))
+    except Exception:
+        logger.exception("[GeneratePersonal] LLM lỗi")
+        questions = []
+    bump_usage(family_id, "ai_parse")
+    if not questions:
+        raise HTTPException(status_code=502, detail="Bi chưa tạo được câu hợp lệ — thử lại nhé")
+
+    now = _utc_now()
+    subject = body.subject.strip().lower()
+    topic = body.topic.strip() or f"Sở thích của {child['name']}"
+    with get_db_connection() as conn:
+        for q in questions:
+            conn.execute(
+                """INSERT INTO question_bank
+                   (question_id, subject, topic, age_group, track, skill, level,
+                    difficulty, question_type, question, question_vi, emoji,
+                    options_json, answer, explanation, school_year, source,
+                    is_ai_generated, status, family_id, created_at, updated_at)
+                   VALUES (?, ?, ?, 'all', 'practice', '', '', 2, 'mcq', ?, '', '',
+                           ?, ?, ?, '', 'ai_personal', 1, 'published', ?, ?, ?)""",
+                (uuid4().hex, subject, topic, q["question"],
+                 json.dumps(q["options"], ensure_ascii=False), q["answer"],
+                 q["explanation"], family_id, now, now),
+            )
+        conn.commit()
+    return {"ok": True, "count": len(questions), "topic": topic, "interests_used": interests[:5]}

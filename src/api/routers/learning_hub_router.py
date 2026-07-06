@@ -559,6 +559,19 @@ async def practice_questions(
             # Không đủ câu mới → bù bằng câu ôn vượt cap (vẫn hơn là phiên thiếu câu).
             picked += all_due[review_cap:]
         rows = picked[:int(limit)]
+        if not topic:
+            # V3 interleaving (Bjork): trộn round-robin theo chủ đề — không cày 1 dạng liền mạch.
+            buckets: dict[str, list] = {}
+            for r in rows:
+                buckets.setdefault(r["topic"] or "Khác", []).append(r)
+            if len(buckets) > 1:
+                interleaved = []
+                queues = list(buckets.values())
+                while any(queues):
+                    for q in queues:
+                        if q:
+                            interleaved.append(q.pop(0))
+                rows = interleaved
     questions = []
     for r in rows:
         try:
@@ -1161,7 +1174,8 @@ def get_method_settings(conn, family_id: str, child_id: str = "") -> dict:
     return {
         "family_id": family_id, "child_id": child_id,
         "session_size": 10, "session_minutes": 15, "review_ratio": 30,
-        "mastery_gate": 0, "study_mode": "can_bang", "applied_methods": [],
+        "mastery_gate": 0, "study_mode": "can_bang", "teach_back_enabled": 1,
+        "applied_methods": [],
     }
 
 
@@ -1183,6 +1197,7 @@ class MethodSettingsIn(BaseModel):
     review_ratio: int | None = None       # 0-100 % câu ôn trong phiên
     mastery_gate: bool | None = None      # chưa xong bài trước chưa mở bài sau
     study_mode: str | None = None         # can_bang | cham_chac | thu_thach
+    teach_back_enabled: bool | None = None  # V3: "Con dạy lại Bi" sau câu đúng
     apply_method: str = ""                # key thẻ phương pháp vừa bấm "Áp dụng" (ghi vết)
 
 
@@ -1203,6 +1218,8 @@ async def method_settings_put(body: MethodSettingsIn, current_user: dict = Depen
             cur["review_ratio"] = max(0, min(100, body.review_ratio))
         if body.mastery_gate is not None:
             cur["mastery_gate"] = 1 if body.mastery_gate else 0
+        if body.teach_back_enabled is not None:
+            cur["teach_back_enabled"] = 1 if body.teach_back_enabled else 0
         if body.study_mode is not None:
             if body.study_mode not in _STUDY_MODES:
                 raise HTTPException(status_code=422, detail="study_mode không hợp lệ")
@@ -1216,18 +1233,20 @@ async def method_settings_put(body: MethodSettingsIn, current_user: dict = Depen
         conn.execute(
             """INSERT INTO learning_method_settings
                (family_id, child_id, session_size, session_minutes, review_ratio,
-                mastery_gate, study_mode, applied_methods_json, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                mastery_gate, study_mode, teach_back_enabled, applied_methods_json, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT(family_id, child_id) DO UPDATE SET
                  session_size = excluded.session_size,
                  session_minutes = excluded.session_minutes,
                  review_ratio = excluded.review_ratio,
                  mastery_gate = excluded.mastery_gate,
                  study_mode = excluded.study_mode,
+                 teach_back_enabled = excluded.teach_back_enabled,
                  applied_methods_json = excluded.applied_methods_json,
                  updated_at = excluded.updated_at""",
             (family_id, cid, cur["session_size"], cur["session_minutes"],
              cur["review_ratio"], cur["mastery_gate"], cur["study_mode"],
+             cur.get("teach_back_enabled", 1),
              json.dumps(applied, ensure_ascii=False), _utc_now()),
         )
         conn.commit()
@@ -1561,3 +1580,70 @@ async def weekly_coach(body: WeeklyCoachIn, current_user: dict = Depends(get_cur
             )
         conn.commit()
     return {"ok": True, "message": message}
+
+
+# ── V3 "Con dạy lại Bi" (Feynman/teach-back — protégé effect) ───────────────────
+
+class TeachBackIn(BaseModel):
+    question_id: str = ""
+    explanation: str = ""
+    child_id: str = ""
+
+
+@router.post("/api/learning/teach-back")
+async def teach_back(body: TeachBackIn, current_user: dict = Depends(get_current_user)):
+    """Bé giảng lại cách giải cho Bi (gõ hoặc nói qua Web Speech phía FE).
+    Bi phản hồi NHẸ NHÀNG kiểu growth mindset (không chấm điểm gắt), +2 XP khích lệ.
+    Offline → lời cảm ơn cố định, không bịa nhận xét."""
+    family_id = _require_family(current_user)
+    explanation = (body.explanation or "").strip()
+    if not explanation or len(explanation) < 5:
+        raise HTTPException(status_code=422, detail="Con nói/gõ cho Bi một vài câu nhé")
+    if len(explanation) > 1500:
+        explanation = explanation[:1500]
+
+    with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, body.child_id)
+        q = conn.execute(
+            """SELECT question, answer, explanation FROM question_bank
+               WHERE question_id = ? AND (family_id IS NULL OR family_id = ?)""",
+            (body.question_id, family_id),
+        ).fetchone()
+    if not q:
+        raise HTTPException(status_code=404, detail="Không tìm thấy câu hỏi")
+
+    fallback = (
+        "Cảm ơn con đã giảng cho Bi nghe! Tự giải thích được bằng lời của mình "
+        "là cách học của những bạn học sâu nhất đó. 💜"
+    )
+    feedback = fallback
+    if os.getenv("SKIP_LLM", "").strip().lower() not in ("1", "true", "yes"):
+        try:
+            from src.ai.ai_engine import stream_chat
+            raw = "".join(stream_chat(
+                [{"role": "user", "content": (
+                    f"Câu hỏi: {q['question']}\nĐáp án đúng: {q['answer']}\n"
+                    f"Bé vừa GIẢNG LẠI cho Bi: \"{explanation}\""
+                )}],
+                system_context=(
+                    "Bạn là Bi — robot bạn học GIẢ VỜ CHƯA HIỂU để bé dạy lại (kỹ thuật Feynman). "
+                    "Phản hồi 2-3 câu tiếng Việt: cảm ơn + khen CÁCH GIẢI THÍCH/nỗ lực của bé "
+                    "(growth mindset, không khen 'thông minh'); nếu lời giảng thiếu/kẹt ý chính "
+                    "thì hỏi lại MỘT câu gợi mở dễ thương, không chê, không giảng bài dài."
+                ),
+                role="teacher",
+            ))
+            if raw.strip():
+                feedback = _lh_safe_text(raw.strip()[:500], fallback)
+        except Exception:
+            logger.warning("[TeachBack] LLM lỗi — dùng lời cảm ơn cố định")
+
+    with get_db_connection() as conn:
+        conn.execute(
+            """INSERT INTO teach_backs (family_id, child_id, question_id, explanation, feedback, created_at)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (family_id, cid, body.question_id, explanation, feedback, _utc_now()),
+        )
+        streak = _update_streak(conn, family_id, 2, cid)  # +2 XP khích lệ dạy lại
+        conn.commit()
+    return {"ok": True, "feedback": feedback, "xp_earned": 2, "total_xp": streak["total_xp"]}

@@ -187,6 +187,27 @@ function SettingsPanel({ childId, childName, settings, onSaved }) {
         </button>
       </label>
 
+      <label className="flex items-center justify-between gap-3 rounded-2xl bg-surface-2 p-3.5">
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold">🎓 "Con dạy lại Bi" (Feynman)</span>
+          <span className="block text-xs text-muted">
+            Thỉnh thoảng sau câu đúng, Bi giả vờ chưa hiểu để bé giảng lại — nhớ sâu hơn hẳn.
+          </span>
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={form.teach_back_enabled !== 0}
+          disabled={busy}
+          onClick={() => save({ teach_back_enabled: form.teach_back_enabled === 0 })}
+          className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold ${
+            form.teach_back_enabled !== 0 ? 'bg-brand text-on-brand' : 'bg-surface text-muted'
+          }`}
+        >
+          {form.teach_back_enabled !== 0 ? 'Bật' : 'Tắt'}
+        </button>
+      </label>
+
       {form.applied_methods?.length > 0 && (
         <p className="text-xs text-faint">
           Đã áp dụng: {form.applied_methods.join(' · ')}

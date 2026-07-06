@@ -1912,6 +1912,20 @@ def init_db() -> None:
                 )
                 '''
             )
+            # ── V3 cách học: "Con dạy lại Bi" (Feynman/teach-back — protégé effect) ──
+            conn.execute(
+                '''
+                CREATE TABLE IF NOT EXISTS teach_backs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    family_id TEXT NOT NULL,
+                    child_id TEXT NOT NULL DEFAULT '',
+                    question_id TEXT NOT NULL,
+                    explanation TEXT NOT NULL,
+                    feedback TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL
+                )
+                '''
+            )
             # ── V2 cách học: 2 tín hiệu đo mới (thời gian từng câu + mốc phiên/cảm nhận) ──
             conn.execute(
                 '''
@@ -1962,12 +1976,24 @@ def init_db() -> None:
                     review_ratio INTEGER NOT NULL DEFAULT 30,
                     mastery_gate INTEGER NOT NULL DEFAULT 0,
                     study_mode TEXT NOT NULL DEFAULT 'can_bang',
+                    teach_back_enabled INTEGER NOT NULL DEFAULT 1,
                     applied_methods_json TEXT NOT NULL DEFAULT '[]',
                     updated_at TEXT NOT NULL,
                     PRIMARY KEY (family_id, child_id)
                 )
                 '''
             )
+            # V3: DB cũ chưa có cột teach_back_enabled → ALTER thêm.
+            _lms_cols = {
+                row[1] for row in conn.execute(
+                    "PRAGMA table_info(learning_method_settings)"
+                ).fetchall()
+            }
+            if "teach_back_enabled" not in _lms_cols:
+                conn.execute(
+                    "ALTER TABLE learning_method_settings "
+                    "ADD COLUMN teach_back_enabled INTEGER NOT NULL DEFAULT 1"
+                )
             # ── Hàng chờ admin duyệt đề hay → promote vào kho global (Phase 3 — cụm E) ──
             conn.execute(
                 '''

@@ -8,6 +8,8 @@ import {
   getMethodSettings,
   startStudySession,
   endStudySession,
+  submitTeachBack,
+  generatePersonalQuestions,
   askBiExplain,
   uploadQuestionsText,
   showToast,
@@ -47,6 +49,113 @@ function AskBi({ question, childAnswer, correctAnswer }) {
   );
 }
 
+// V3 "Con dạy lại Bi" (Feynman): sau câu ĐÚNG, Bi giả vờ chưa hiểu nhờ bé giảng lại —
+// gõ hoặc nói (Web Speech vi-VN nếu trình duyệt hỗ trợ). +2 XP khích lệ.
+function TeachBackPanel({ questionId, onDone }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const [listening, setListening] = useState(false);
+  const recRef = useRef(null);
+
+  function toggleMic() {
+    if (listening) {
+      try { recRef.current?.stop(); } catch { /* noop */ }
+      setListening(false);
+      return;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      showToast('Trình duyệt chưa hỗ trợ nói — con gõ giúp Bi nhé');
+      return;
+    }
+    const rec = new SR();
+    rec.lang = 'vi-VN';
+    rec.interimResults = true;
+    rec.continuous = true;
+    let finalText = text ? `${text} ` : '';
+    rec.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) finalText += `${t} `;
+        else interim += t;
+      }
+      setText((finalText + interim).trim());
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend = () => setListening(false);
+    recRef.current = rec;
+    rec.start();
+    setListening(true);
+  }
+
+  async function send() {
+    if (!text.trim()) return;
+    try { recRef.current?.stop(); } catch { /* noop */ }
+    setBusy(true);
+    const res = await submitTeachBack(questionId, text.trim(), activeChildId());
+    setBusy(false);
+    if (res?.ok) {
+      setFeedback(res.feedback);
+      showToast('+2 XP — con vừa dạy lại Bi! 🏅');
+    } else {
+      showToast('Bi chưa nghe được — thử lại nhé');
+    }
+  }
+
+  if (feedback) {
+    return (
+      <div className="rounded-2xl bg-brand/5 p-3.5">
+        <p className="whitespace-pre-wrap text-sm leading-relaxed">🤖 {feedback}</p>
+        <button type="button" onClick={onDone} className={`${ghostBtnCls} mt-2`}>
+          Tiếp tục →
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="rounded-2xl border-2 border-dashed border-brand/40 bg-brand/5 p-3.5">
+      <p className="text-sm font-bold">🤖 Bi chưa hiểu lắm… con giảng lại cho Bi được không?</p>
+      <p className="mb-2 text-xs text-muted">
+        Giải thích bằng lời của con vì sao đáp án này đúng — dạy lại là cách nhớ sâu nhất đó!
+      </p>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={2}
+        maxLength={1500}
+        placeholder="Vì là… nên đáp án là…"
+        aria-label="Lời giảng của con"
+        className="w-full resize-y rounded-2xl border border-line bg-surface p-3 text-sm outline-none focus:border-brand"
+      />
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={toggleMic}
+          className={`flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-bold ${
+            listening ? 'bg-err-soft text-err' : 'bg-surface text-brand shadow-c-sm'
+          }`}
+        >
+          {listening ? '⏹ Dừng nói' : '🎤 Nói cho Bi'}
+        </button>
+        <button
+          type="button"
+          onClick={send}
+          disabled={busy || !text.trim()}
+          className={`${kidBtnCls} flex-1`}
+        >
+          {busy ? 'Bi đang nghe…' : 'Dạy Bi nào! 🚀'}
+        </button>
+        <button type="button" onClick={onDone} className={ghostBtnCls}>
+          Để lần sau
+        </button>
+      </div>
+    </div>
+  );
+}
+
+
 // Phụ huynh đổ câu hỏi theo chủ đề vào ngân hàng gia đình (Phase 3 cụm B) —
 // nuôi Luyện theo bài / Sổ lỗi / Mastery, không cần tạo đề.
 function UploadQuestionsPanel({ subject }) {
@@ -54,6 +163,23 @@ function UploadQuestionsPanel({ subject }) {
   const [topic, setTopic] = useState('');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [genBusy, setGenBusy] = useState(false);
+
+  async function onGenerate() {
+    const childId = activeChildId();
+    if (!childId) {
+      showToast('Chọn "bé đang học" trước để Bi biết sở thích của bé nhé');
+      return;
+    }
+    setGenBusy(true);
+    const res = await generatePersonalQuestions({ childId, subject, topic: topic.trim(), count: 5 });
+    setGenBusy(false);
+    if (res?.ok) {
+      showToast(`✨ Bi đã tạo ${res.count} câu lồng sở thích (${res.interests_used.join(', ')}) — vào chủ đề "${res.topic}"`);
+    } else {
+      showToast('Chưa tạo được — kiểm tra hồ sơ bé đã có sở thích và thử lại.');
+    }
+  }
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -106,6 +232,23 @@ function UploadQuestionsPanel({ subject }) {
           <button type="submit" disabled={busy} className={kidBtnCls}>
             {busy ? 'Bi đang tách…' : '🤖 Bi tách & thêm vào ngân hàng'}
           </button>
+
+          {/* V3: sinh câu hỏi LỒNG SỞ THÍCH của bé (từ hồ sơ trẻ) */}
+          <div className="mt-1 border-t border-line pt-3">
+            <p className="text-sm font-bold">🦖 Hoặc để Bi tự tạo câu hỏi theo sở thích của bé</p>
+            <p className="mb-2 text-xs text-muted">
+              Bi lấy sở thích trong hồ sơ bé (khủng long, ô tô…) lồng vào câu hỏi cho vui —
+              cần chọn bé đang học và hồ sơ có ghi sở thích.
+            </p>
+            <button
+              type="button"
+              disabled={genBusy}
+              onClick={onGenerate}
+              className={ghostBtnCls}
+            >
+              {genBusy ? 'Bi đang sáng tác…' : '✨ Bi tạo 5 câu theo sở thích'}
+            </button>
+          </div>
         </form>
       )}
     </div>
@@ -118,6 +261,8 @@ export function QuestionRunner({ subject, title, providedQuestions, onExit, uplo
   const [step, setStep] = useState(hasProvided ? 'playing' : 'config'); // config | loading | playing | done
   const [count, setCount] = useState(10);
   const [suggested, setSuggested] = useState(null); // theo setup cách học của bé
+  const [teachBackOn, setTeachBackOn] = useState(true); // V3: setting Con dạy lại Bi
+  const [teachBackQ, setTeachBackQ] = useState(null); // question_id đang nhờ bé giảng
   const shownAtRef = useRef(0); // V2: mốc hiện câu — đo giây trả lời
   const sessionRef = useRef({ id: null, ended: false }); // V2: mốc phiên học
   const [feelingSent, setFeelingSent] = useState(false);
@@ -130,6 +275,7 @@ export function QuestionRunner({ subject, title, providedQuestions, onExit, uplo
         setSuggested(n);
         setCount(n);
       }
+      setTeachBackOn(d?.settings?.teach_back_enabled !== 0);
     });
   }, [hasProvided]);
   const [questions, setQuestions] = useState(hasProvided ? providedQuestions : []);
@@ -169,7 +315,13 @@ export function QuestionRunner({ subject, title, providedQuestions, onExit, uplo
     setBusy(false);
     if (res) {
       setFeedback(res);
-      if (res.correct) setScore((s) => s + 1);
+      if (res.correct) {
+        setScore((s) => s + 1);
+        // V3: thỉnh thoảng (≈1/3) nhờ bé dạy lại Bi (Feynman) — nếu setting bật.
+        if (teachBackOn && Math.random() < 0.34) {
+          setTeachBackQ(questions[idx].question_id);
+        }
+      }
     } else {
       setAnswer('');
       showToast('Lỗi chấm bài, thử lại');
@@ -181,6 +333,7 @@ export function QuestionRunner({ subject, title, providedQuestions, onExit, uplo
       setIdx((i) => i + 1);
       setAnswer('');
       setFeedback(null);
+      setTeachBackQ(null);
       shownAtRef.current = Date.now();
     } else {
       setStep('done');
@@ -308,6 +461,9 @@ export function QuestionRunner({ subject, title, providedQuestions, onExit, uplo
                     childAnswer={answer}
                     correctAnswer={feedback.correct_answer}
                   />
+                )}
+                {feedback.correct && teachBackQ === q.question_id && (
+                  <TeachBackPanel questionId={q.question_id} onDone={() => setTeachBackQ(null)} />
                 )}
                 <button type="button" onClick={next} className={kidBtnCls}>
                   {idx + 1 < questions.length ? 'Câu tiếp →' : 'Kết thúc'}
