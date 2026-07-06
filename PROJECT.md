@@ -1,7 +1,7 @@
 # PROJECT.md - Robot Bi Single Source of Truth
 
 > Updated: 2026-06-24
-> Robot Bi is an AI tutor robot project for children ages 5-12.
+> Robot Bi is an AI tutor robot project for children ages 3-18 (user mở rộng từ 5-12, chốt 2026-07-06).
 > This file is the single source of truth for rules, workflow, protected fixes, technical constraints, and AI context policy.
 
 ## Mandatory Rules For Claude Code And Codex CLI
@@ -119,7 +119,7 @@ Forbidden unless explicitly requested:
 
 ## Mission And Priorities
 
-Robot Bi is a smart tutor robot for children ages 5-12, running primarily on a Windows PC/laptop with optional robot firmware hardware.
+Robot Bi is a smart tutor robot for children ages 3-18 (mầm non đến THPT — user mở rộng từ 5-12, 2026-07-06), running primarily on a Windows PC/laptop with optional robot firmware hardware.
 
 Priorities:
 

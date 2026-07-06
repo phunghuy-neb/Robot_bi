@@ -5,6 +5,7 @@ import {
   getMethodSettings,
   saveMethodSettings,
   getMethodAdvice,
+  requestWeeklyCoach,
   showToast,
 } from '../../services/api.js';
 import { useAuth } from '../../app/auth.jsx';
@@ -39,6 +40,45 @@ function AdviceList({ childId }) {
     </ul>
   );
 }
+
+// V2: Bi viết đoạn trao đổi cách học tuần này (LLM diễn đạt số liệu + gợi ý; ghi Nhật ký).
+function WeeklyCoachButton({ childId, childName }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  async function run() {
+    setBusy(true);
+    const res = await requestWeeklyCoach(childId);
+    setBusy(false);
+    if (res?.ok) {
+      setMessage(res.message);
+    } else {
+      showToast(res?.detail || 'Tuần này chưa có dữ liệu học để trao đổi.');
+    }
+  }
+
+  return (
+    <div className="mt-3">
+      {message && (
+        <p className="mb-2 whitespace-pre-wrap rounded-2xl bg-brand/5 p-3.5 text-sm leading-relaxed">
+          🤖 {message}
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={run}
+        disabled={busy}
+        className="flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-on-brand hover:bg-brand-strong disabled:opacity-60"
+      >
+        🤖 {busy ? 'Bi đang viết…' : `Bi trao đổi cách học tuần này của ${childName}`}
+      </button>
+      {message && (
+        <p className="mt-1 text-xs text-faint">Đã ghi vào Nhật ký sự kiện — mỗi tuần một bản.</p>
+      )}
+    </div>
+  );
+}
+
 
 function SettingsPanel({ childId, childName, settings, onSaved }) {
   const [form, setForm] = useState(settings);
@@ -269,6 +309,7 @@ export default function CachHocPage() {
             Bi gợi ý cho {childName}
           </h2>
           <AdviceList childId={childId} />
+          <WeeklyCoachButton childId={childId} childName={childName} />
           <p className="mt-3 text-xs text-faint">
             Gợi ý tính từ dữ liệu học thật của bé (tỷ lệ đúng, câu đến hạn ôn, sức bền phiên,
             chuỗi ngày học) — không phải AI đoán mò.

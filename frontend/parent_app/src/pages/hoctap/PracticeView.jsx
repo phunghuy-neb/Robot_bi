@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import StateBox from '../../ui/StateBox.jsx';
 import { activeChildId } from '../../app/activeChild.js';
@@ -6,6 +6,8 @@ import {
   getPracticeQuestions,
   gradePractice,
   getMethodSettings,
+  startStudySession,
+  endStudySession,
   askBiExplain,
   uploadQuestionsText,
   showToast,
@@ -116,6 +118,9 @@ export function QuestionRunner({ subject, title, providedQuestions, onExit, uplo
   const [step, setStep] = useState(hasProvided ? 'playing' : 'config'); // config | loading | playing | done
   const [count, setCount] = useState(10);
   const [suggested, setSuggested] = useState(null); // theo setup cách học của bé
+  const shownAtRef = useRef(0); // V2: mốc hiện câu — đo giây trả lời
+  const sessionRef = useRef({ id: null, ended: false }); // V2: mốc phiên học
+  const [feelingSent, setFeelingSent] = useState(false);
 
   useEffect(() => {
     if (hasProvided) return;
@@ -149,13 +154,18 @@ export function QuestionRunner({ subject, title, providedQuestions, onExit, uplo
     setAnswer('');
     setFeedback(null);
     setStep('playing');
+    shownAtRef.current = Date.now();
+    const ses = await startStudySession('practice', subject, activeChildId());
+    sessionRef.current = { id: ses?.session_id || null, ended: false };
+    setFeelingSent(false);
   }
 
   async function submit(opt) {
     if (busy || feedback) return;
     setAnswer(opt);
     setBusy(true);
-    const res = await gradePractice(questions[idx].question_id, opt, activeChildId());
+    const secs = shownAtRef.current ? (Date.now() - shownAtRef.current) / 1000 : 0;
+    const res = await gradePractice(questions[idx].question_id, opt, activeChildId(), secs);
     setBusy(false);
     if (res) {
       setFeedback(res);
@@ -171,9 +181,29 @@ export function QuestionRunner({ subject, title, providedQuestions, onExit, uplo
       setIdx((i) => i + 1);
       setAnswer('');
       setFeedback(null);
+      shownAtRef.current = Date.now();
     } else {
       setStep('done');
+      if (sessionRef.current.id && !sessionRef.current.ended) {
+        sessionRef.current.ended = true;
+        endStudySession(sessionRef.current.id, {
+          questions: questions.length,
+          correct: score,
+        });
+      }
     }
+  }
+
+  // Cảm nhận sau phiên (V2): bé chọn dễ/vừa/khó → cập nhật phiên vừa chốt.
+  async function sendFeeling(feeling) {
+    if (!sessionRef.current.id) return;
+    setFeelingSent(true);
+    await endStudySession(sessionRef.current.id, {
+      questions: questions.length,
+      correct: score,
+      feeling,
+    });
+    showToast('Cảm ơn con đã chia sẻ! 💜');
   }
 
   const q = questions[idx];
@@ -302,6 +332,23 @@ export function QuestionRunner({ subject, title, providedQuestions, onExit, uplo
                   ? 'Con đã kiên trì hết phiên — mấy câu CHƯA đúng là chỗ mình sẽ học thêm.'
                   : 'Hôm nay khó ha! Con vẫn làm hết là điều đáng khen — mai mình thử lại cách khác nhé.'}
             </p>
+            {!feelingSent && sessionRef.current.id && (
+              <div className="flex flex-col items-center gap-2">
+                <p className="text-sm font-semibold">Bài hôm nay với con thế nào?</p>
+                <div className="flex gap-2" role="group" aria-label="Cảm nhận sau phiên">
+                  {[['de', '😄 Dễ'], ['vua', '🙂 Vừa'], ['kho', '😖 Khó']].map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => sendFeeling(key)}
+                      className="min-h-11 rounded-full bg-surface-2 px-4 text-sm font-bold text-ink-2 hover:bg-brand/10"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="flex w-full max-w-xs gap-2">
               <button
                 type="button"

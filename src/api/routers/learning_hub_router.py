@@ -184,6 +184,18 @@ def _update_streak(conn, family_id: str, xp_delta: int, child_id: str = "") -> d
 _REVIEW_INTERVALS = (1, 3, 7, 16, 35)
 
 
+def record_attempt(conn, family_id: str, child_id: str, question_id: str,
+                   correct: bool, answer_seconds: float = 0, source: str = "practice") -> None:
+    """V2: log từng lượt trả lời kèm THỜI GIAN — phân biệt sai-vì-vội vs sai-vì-khó."""
+    conn.execute(
+        """INSERT INTO question_attempts
+           (family_id, child_id, question_id, correct, answer_seconds, source, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        (family_id, child_id, question_id, 1 if correct else 0,
+         max(0.0, min(600.0, float(answer_seconds or 0))), source, _utc_now()),
+    )
+
+
 def record_review(conn, family_id: str, child_id: str, question_id: str, correct: bool) -> None:
     """Cập nhật hàng chờ ôn cho 1 câu vừa trả lời (gọi từ practice/grade + exam submit)."""
     from datetime import timedelta
@@ -500,6 +512,7 @@ class PracticeGradeIn(BaseModel):
     question_id: str
     answer: str = ""
     child_id: str = ""
+    answer_seconds: float = 0  # V2: FE đo từ lúc hiện câu tới lúc chọn đáp án
 
 
 @router.get("/api/learning/practice")
@@ -842,6 +855,8 @@ async def practice_grade(body: PracticeGradeIn, current_user: dict = Depends(get
         correct_answer = (row["answer"] or "").strip()
         is_correct = body.answer.strip() == correct_answer
         record_review(conn, family_id, cid, body.question_id, is_correct)  # US12
+        record_attempt(conn, family_id, cid, body.question_id, is_correct,
+                       body.answer_seconds, "practice")  # V2
         conn.commit()
     return {
         "correct": is_correct,
@@ -1277,7 +1292,86 @@ async def method_advice(
                     cell[0] += 1
 
         streak = _get_or_create_streak(conn, family_id, cid)
+
+        # V2: 100 lượt trả lời gần nhất (có thời gian) — phân tích vội/khó + giờ vàng.
+        attempts = conn.execute(
+            f"""SELECT correct, answer_seconds, created_at FROM question_attempts
+               WHERE family_id = ?{child_clause} AND answer_seconds > 0
+               ORDER BY id DESC LIMIT 100""",
+            (family_id, *child_params),
+        ).fetchall()
+        feelings = conn.execute(
+            f"""SELECT feeling, questions, correct FROM study_sessions
+               WHERE family_id = ?{child_clause} AND feeling != ''
+               ORDER BY started_at DESC LIMIT 10""",
+            (family_id, *child_params),
+        ).fetchall()
         conn.commit()
+
+    # V2 rule: sai-vì-vội vs sai-vì-khó (từ thời gian trả lời từng câu)
+    fast = [a for a in attempts if a["answer_seconds"] < 5]
+    slow = [a for a in attempts if a["answer_seconds"] >= 20]
+    if len(fast) >= 10:
+        fast_wrong = sum(1 for a in fast if not a["correct"]) / len(fast)
+        if fast_wrong >= 0.4:
+            advice.append({
+                "rule_key": "sai_vi_voi", "method_key": "cham_chac",
+                "title": f"{round(fast_wrong*100)}% câu trả lời NHANH (<5 giây) bị sai",
+                "detail": "Bé đang vội. Thử luật 'đọc đề 2 lần trước khi chọn' + bật nút "
+                          "Bi-đọc-to-đề — chậm 5 giây, đúng thêm rất nhiều.",
+            })
+    if len(slow) >= 10:
+        slow_wrong = sum(1 for a in slow if not a["correct"]) / len(slow)
+        if slow_wrong >= 0.5:
+            advice.append({
+                "rule_key": "sai_vi_kho", "method_key": "cham_chac",
+                "title": "Nhiều câu bé nghĩ lâu (>20 giây) vẫn sai",
+                "detail": "Đây là sai-vì-khó, không phải bất cẩn — nên lùi về chủ đề nền tảng "
+                          "hoặc bật 'Chậm mà chắc', kèm 'Hỏi Bi vì sao' ở từng câu sai.",
+            })
+
+    # V2 rule: giờ vàng (giờ có tỷ lệ đúng cao nhất khi đủ dữ liệu ở ≥2 khung giờ)
+    by_hour = {}
+    for a in attempts:
+        try:
+            hour = int(a["created_at"][11:13])
+        except (ValueError, TypeError, IndexError):
+            continue
+        bucket = by_hour.setdefault(hour // 3 * 3, [0, 0])  # khung 3 tiếng
+        bucket[1] += 1
+        if a["correct"]:
+            bucket[0] += 1
+    strong_buckets = {h: c / n for h, (c, n) in by_hour.items() if n >= 15}
+    if len(strong_buckets) >= 2:
+        best = max(strong_buckets, key=strong_buckets.get)
+        worst = min(strong_buckets, key=strong_buckets.get)
+        if strong_buckets[best] - strong_buckets[worst] >= 0.2:
+            advice.append({
+                "rule_key": "gio_vang", "method_key": "habit_stacking",
+                "title": f"Giờ vàng của bé: khoảng {best}h–{best+3}h (UTC)",
+                "detail": f"Học khung này bé đúng {round(strong_buckets[best]*100)}%, "
+                          f"khung {worst}h chỉ {round(strong_buckets[worst]*100)}% — "
+                          "xếp giờ học cố định vào khung tốt sẽ hiệu quả hơn.",
+            })
+
+    # V2 rule: cảm nhận sau phiên (bé kêu khó liên tục / kêu dễ mà đúng cao)
+    if len(feelings) >= 3:
+        kho = sum(1 for f in feelings if f["feeling"] == "kho")
+        de = sum(1 for f in feelings if f["feeling"] == "de")
+        if kho >= len(feelings) * 0.6:
+            advice.append({
+                "rule_key": "be_keu_kho", "method_key": "cham_chac",
+                "title": "Bé thấy 'khó' ở phần lớn phiên gần đây",
+                "detail": "Cảm giác quá tải làm mất động lực — giảm số câu/phiên, hạ độ khó "
+                          "một nấc và khen nỗ lực nhiều hơn trong 1-2 tuần.",
+            })
+        elif de >= len(feelings) * 0.6 and overall >= 85:
+            advice.append({
+                "rule_key": "be_keu_de", "method_key": "deliberate_practice",
+                "title": "Bé thấy 'dễ' và đúng rất cao",
+                "detail": "Đã đến lúc nâng thử thách — tăng độ khó hoặc sang chủ đề mới "
+                          "để giữ hứng thú.",
+            })
 
     if overdue >= 5:
         advice.append({
@@ -1332,3 +1426,138 @@ async def method_advice(
             "detail": "Chưa có gì cần chỉnh — duy trì đều đặn và giữ mục tiêu XP mỗi ngày là tốt nhất.",
         })
     return {"advice": advice}
+
+
+# ── V2 Cách học: mốc phiên + cảm nhận + Bi trao đổi tuần ────────────────────────
+
+class StudySessionStartIn(BaseModel):
+    child_id: str = ""
+    kind: str = "practice"
+    subject: str = ""
+
+
+@router.post("/api/learning/study-sessions")
+async def start_study_session(body: StudySessionStartIn, current_user: dict = Depends(get_current_user)):
+    """Mốc BẮT ĐẦU phiên luyện (V2 — đo độ dài phiên + giờ học thực tế)."""
+    family_id = _require_family(current_user)
+    with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, body.child_id)
+        session_id = uuid4().hex
+        conn.execute(
+            """INSERT INTO study_sessions (session_id, family_id, child_id, kind, subject, started_at)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (session_id, family_id, cid, body.kind[:20] or "practice",
+             body.subject[:40], _utc_now()),
+        )
+        conn.commit()
+    return {"ok": True, "session_id": session_id}
+
+
+class StudySessionEndIn(BaseModel):
+    questions: int = 0
+    correct: int = 0
+    feeling: str = ""  # de | vua | kho | '' (cảm nhận sau phiên — tín hiệu V2)
+
+
+@router.put("/api/learning/study-sessions/{session_id}")
+async def end_study_session(
+    session_id: str,
+    body: StudySessionEndIn,
+    current_user: dict = Depends(get_current_user),
+):
+    """Mốc KẾT THÚC phiên + cảm nhận của bé (dễ/vừa/khó)."""
+    family_id = _require_family(current_user)
+    feeling = body.feeling if body.feeling in ("de", "vua", "kho", "") else ""
+    with get_db_connection() as conn:
+        n = conn.execute(
+            """UPDATE study_sessions
+               SET ended_at = ?, questions = ?, correct = ?, feeling = ?
+               WHERE session_id = ? AND family_id = ?""",
+            (_utc_now(), max(0, body.questions), max(0, body.correct), feeling,
+             session_id, family_id),
+        ).rowcount
+        conn.commit()
+    if not n:
+        raise HTTPException(status_code=404, detail="Không tìm thấy phiên học")
+    return {"ok": True}
+
+
+class WeeklyCoachIn(BaseModel):
+    child_id: str = ""
+
+
+@router.post("/api/learning/report/weekly-coach")
+async def weekly_coach(body: WeeklyCoachIn, current_user: dict = Depends(get_current_user)):
+    """V2 'Bi trao đổi cách học' hàng tuần: gom báo cáo 7 ngày + gợi ý rule-based →
+    LLM viết 3-5 câu cho PHỤ HUYNH (offline fallback = ghép gợi ý thô, không bịa) →
+    SafetyFilter → ghi Nhật ký sự kiện idempotent theo TUẦN ISO."""
+    family_id = _require_family(current_user)
+    if current_user.get("role") == "child":
+        raise HTTPException(status_code=403, detail="Mục trao đổi dành cho bố mẹ")
+    with get_db_connection() as conn:
+        cid = resolve_child_id(conn, current_user, body.child_id)
+        child_name = "bé"
+        if cid:
+            row = conn.execute(
+                "SELECT name FROM child_profiles WHERE child_id = ?", (cid,)
+            ).fetchone()
+            if row:
+                child_name = row["name"]
+
+    report = await learning_report(child_id=cid or None, days=7, current_user=current_user)
+    advice_res = await method_advice(child_id=cid or None, current_user=current_user)
+    advice = advice_res["advice"]
+
+    total_q = sum(d["total"] for d in report["days"])
+    total_c = sum(d["correct"] for d in report["days"])
+    total_lessons = sum(d["lessons"] for d in report["days"])
+    active_days = sum(1 for d in report["days"] if d["total"] or d["lessons"])
+    if not total_q and not total_lessons:
+        return {"ok": False, "message": "", "detail": "Tuần này chưa có hoạt động học để trao đổi."}
+
+    facts = (
+        f"Tuần qua {child_name}: học {active_days}/7 ngày, {total_lessons} bài lộ trình, "
+        f"{total_q} câu (đúng {total_c}). "
+        + " ".join(f"Gợi ý: {a['title']} — {a['detail']}" for a in advice[:2])
+    )
+    message = facts  # offline: chính gợi ý rule-based, không bịa
+    if os.getenv("SKIP_LLM", "").strip().lower() not in ("1", "true", "yes"):
+        try:
+            from src.ai.ai_engine import stream_chat
+            raw = "".join(stream_chat(
+                [{"role": "user", "content": facts}],
+                system_context=(
+                    "Bạn là Bi — robot gia sư. Viết 3-5 câu tiếng Việt TRAO ĐỔI CÁCH HỌC với "
+                    "PHỤ HUYNH: tóm tình hình tuần + diễn đạt lại các gợi ý được đưa thành lời "
+                    "khuyên cụ thể, ấm áp. Dựa ĐÚNG dữ liệu, không bịa. Growth mindset: ghi nhận "
+                    "nỗ lực, không dán nhãn năng lực của bé."
+                ),
+                role="teacher",
+            ))
+            if raw.strip():
+                message = _lh_safe_text(raw.strip(), facts)
+        except Exception:
+            logger.warning("[WeeklyCoach] LLM lỗi — dùng bản gợi ý thô")
+
+    week_key = datetime.now(timezone.utc).strftime("%G-W%V")
+    import_key = f"weekly-coach:{family_id}:{cid or 'all'}:{week_key}"
+    with get_db_connection() as conn:
+        existed = conn.execute(
+            "SELECT db_id FROM events WHERE family_id = ? AND import_key = ?",
+            (family_id, import_key),
+        ).fetchone()
+        if existed:
+            conn.execute(
+                "UPDATE events SET message = ?, timestamp = ? WHERE db_id = ?",
+                (message, _utc_now(), existed["db_id"]),
+            )
+        else:
+            conn.execute(
+                """INSERT INTO events (family_id, event_id, timestamp, type, message,
+                                       clip_path, metadata_json, is_read, import_key)
+                   VALUES (?, ?, ?, 'learning', ?, NULL, '{}', 0, ?)""",
+                (family_id, f"weekly-coach-{week_key}-{cid or 'all'}", _utc_now(),
+                 message, import_key),
+            )
+        conn.commit()
+    return {"ok": True, "message": message}

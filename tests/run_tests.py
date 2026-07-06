@@ -4451,7 +4451,8 @@ def test_61_2_child_profiles_crud_active_and_isolation():
     assert patched.json()["child"]["interests"] == ["science"]
 
     assert client.get(f"/api/children/{first['child_id']}", headers=headers_b).status_code == 404
-    assert client.post("/api/children", json={"name": "Too young", "age": 4}, headers=headers_a).status_code == 422
+    # V2 cách học: dải tuổi mở 3-18 → tuổi 2 mới bị chặn (4 giờ hợp lệ)
+    assert client.post("/api/children", json={"name": "Too young", "age": 2}, headers=headers_a).status_code == 422
 
     deleted = client.delete(f"/api/children/{second['child_id']}", headers=headers_a)
     assert deleted.status_code == 200
@@ -10521,6 +10522,159 @@ def test_113_3_mastery_gate_locks_lessons():
 test("113.1 setup cách học: default/merge/422 + con 403 PUT + isolation",  test_113_1_method_settings_crud_and_permissions)
 test("113.2 gợi ý rule-based: >90% thử thách, <60% chậm chắc, mới → ổn",  test_113_2_method_advice_rules)
 test("113.3 mastery gate: bài 2 khóa 409 → xong bài 1 thì mở",            test_113_3_mastery_gate_locks_lessons)
+
+# == GROUP 114: V2 Cách học — tín hiệu đo + trao đổi tuần + tuổi 3-18 =======
+print("\n[Group 114] V2 Cách học — tín hiệu đo + trao đổi tuần + tuổi 3-18")
+
+
+def test_114_1_attempts_and_rush_rule():
+    """answer_seconds được ghi vào question_attempts; ≥10 câu nhanh sai nhiều → rule sai_vi_voi."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+    from src.infrastructure.database.db import get_db_connection
+
+    fam = f"att-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("att", fam, False)
+    client = TestClient(app)
+    client.post(
+        "/api/learning/exams/custom",
+        json={"title": "Đề attempts", "subject": "math",
+              "questions": [{"question": "2+5=?", "options": ["6", "7"], "answer": "7"}]},
+        headers=h,
+    )
+    with get_db_connection() as conn:
+        qid = conn.execute(
+            "SELECT question_id FROM question_bank WHERE family_id = ? LIMIT 1", (fam,)
+        ).fetchone()["question_id"]
+
+    # 12 lượt trả lời NHANH (2 giây), một nửa sai → rule sai_vi_voi phải bật
+    for i in range(12):
+        r = client.post(
+            "/api/learning/practice/grade",
+            json={"question_id": qid, "answer": "7" if i % 2 else "6", "answer_seconds": 2},
+            headers=h,
+        )
+        assert r.status_code == 200
+    with get_db_connection() as conn:
+        row = conn.execute(
+            "SELECT COUNT(*) AS n, AVG(answer_seconds) AS avg_s FROM question_attempts WHERE family_id = ?",
+            (fam,),
+        ).fetchone()
+    assert row["n"] == 12 and abs(row["avg_s"] - 2) < 0.01
+
+    rules = {a["rule_key"] for a in client.get("/api/learning/method-advice", headers=h).json()["advice"]}
+    assert "sai_vi_voi" in rules, rules
+
+
+def test_114_2_study_session_feeling_and_rule():
+    """Phiên học: start → end kèm cảm nhận; 3 phiên 'kho' liên tiếp → rule be_keu_kho."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+
+    fam = f"ss-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("ss", fam, False)
+    client = TestClient(app)
+
+    ids = []
+    for _ in range(3):
+        s = client.post("/api/learning/study-sessions",
+                        json={"kind": "practice", "subject": "math"}, headers=h)
+        assert s.status_code == 200
+        ids.append(s.json()["session_id"])
+    for sid in ids:
+        e = client.put(f"/api/learning/study-sessions/{sid}",
+                       json={"questions": 5, "correct": 2, "feeling": "kho"}, headers=h)
+        assert e.status_code == 200, e.text
+    # feeling không hợp lệ bị bỏ (thành '')
+    s2 = client.post("/api/learning/study-sessions", json={}, headers=h).json()["session_id"]
+    assert client.put(f"/api/learning/study-sessions/{s2}",
+                      json={"feeling": "hack"}, headers=h).status_code == 200
+    # phiên nhà khác → 404
+    _, h_other = _admin_mk_user("ssoth", f"ss-o-{_uuid.uuid4().hex[:6]}", False)
+    assert client.put(f"/api/learning/study-sessions/{ids[0]}",
+                      json={"feeling": "de"}, headers=h_other).status_code == 404
+
+    rules = {a["rule_key"] for a in client.get("/api/learning/method-advice", headers=h).json()["advice"]}
+    assert "be_keu_kho" in rules, rules
+
+
+def test_114_3_weekly_coach_offline_idempotent():
+    """Bi trao đổi tuần (SKIP_LLM): message = số liệu + gợi ý thô; ghi event idempotent theo tuần;
+    con bị 403; tuần trống → ok:false."""
+    import os as _os
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+    from src.infrastructure.database.db import get_db_connection
+
+    fam = f"wc-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("wc", fam, False)
+    client = TestClient(app)
+
+    prev = _os.environ.get("SKIP_LLM")
+    _os.environ["SKIP_LLM"] = "1"
+    try:
+        empty = client.post("/api/learning/report/weekly-coach", json={}, headers=h)
+        assert empty.status_code == 200 and empty.json()["ok"] is False
+
+        paper = client.post(
+            "/api/learning/exams/custom",
+            json={"title": "Đề tuần", "subject": "math",
+                  "questions": [{"question": "9+1=?", "options": ["10", "11"], "answer": "10"}]},
+            headers=h,
+        ).json()["paper_id"]
+        client.post(f"/api/learning/exams/{paper}/submit",
+                    json={"answers": {}, "time_spent_seconds": 30}, headers=h)
+
+        r1 = client.post("/api/learning/report/weekly-coach", json={}, headers=h)
+        assert r1.status_code == 200 and r1.json()["ok"], r1.text
+        assert "Gợi ý" in r1.json()["message"], r1.json()
+        r2 = client.post("/api/learning/report/weekly-coach", json={}, headers=h)
+        assert r2.status_code == 200
+        with get_db_connection() as conn:
+            n = conn.execute(
+                "SELECT COUNT(*) AS n FROM events WHERE family_id = ? AND import_key LIKE 'weekly-coach:%'",
+                (fam,),
+            ).fetchone()["n"]
+        assert n == 1, f"phải idempotent theo tuần (1 event, got {n})"
+
+        kid_h = _110_mk_child_account(fam)
+        assert client.post("/api/learning/report/weekly-coach", json={}, headers=kid_h).status_code == 403
+    finally:
+        if prev is None:
+            _os.environ.pop("SKIP_LLM", None)
+        else:
+            _os.environ["SKIP_LLM"] = prev
+
+
+def test_114_4_age_range_3_18():
+    """Tuổi 3-18 (user chốt): tuổi 3 và 17 hợp lệ; 2 và 19 → 422; age-filter 13-18 lưu được."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+
+    fam = f"age-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("age", fam, False)
+    client = TestClient(app)
+
+    ok3 = client.post("/api/children", json={"name": "Bé mầm non", "age": 3}, headers=h)
+    assert ok3.status_code == 200, ok3.text
+    ok17 = client.post("/api/children", json={"name": "Anh teen", "age": 17}, headers=h)
+    assert ok17.status_code in (200, 402), ok17.text  # 402 nếu đụng quota free 2 bé — vẫn coi là pass validation
+    assert client.post("/api/children", json={"name": "Quá nhỏ", "age": 2}, headers=h).status_code == 422
+    assert client.post("/api/children", json={"name": "Quá lớn", "age": 19}, headers=h).status_code == 422
+
+    teen_filter = client.post(
+        "/api/settings/age-filter",
+        json={"enabled": True, "min_age": 13, "max_age": 18,
+              "blocked_topics": [], "allowed_topics": [], "strict_mode": True},
+        headers=h,
+    )
+    assert teen_filter.status_code == 200, teen_filter.text
+
+
+test("114.1 V2: answer_seconds ghi attempts + rule sai-vì-vội",           test_114_1_attempts_and_rush_rule)
+test("114.2 V2: phiên học + cảm nhận + rule bé-kêu-khó + isolation",      test_114_2_study_session_feeling_and_rule)
+test("114.3 V2: Bi trao đổi tuần offline + idempotent + con 403",         test_114_3_weekly_coach_offline_idempotent)
+test("114.4 V2: tuổi 3-18 hợp lệ, 2/19 chặn, age-filter teen lưu được",   test_114_4_age_range_3_18)
 
 # == RESULTS ================================================================
 print("\n" + "=" * 60)
