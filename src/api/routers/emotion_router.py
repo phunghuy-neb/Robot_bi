@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from src.api.routers.conversation_router import _require_family
 from src.emotion.emotion_analyzer import EmotionAnalyzer
-from src.infrastructure.auth.auth import get_current_user
+from src.infrastructure.auth.auth import require_adult_or_perm
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +31,7 @@ def get_weekly_summary(family_id: str) -> list[dict]:
 
 
 @router.get("/api/emotion/today")
-async def get_emotion_today(_current_user: dict = Depends(get_current_user)):
+async def get_emotion_today(_current_user: dict = Depends(require_adult_or_perm("child_can_journal"))):
     """Return today's emotion summary for the current family."""
     try:
         family_id = _require_family(_current_user)
@@ -44,7 +44,7 @@ async def get_emotion_today(_current_user: dict = Depends(get_current_user)):
 
 
 @router.get("/api/emotion/summary")
-async def get_emotion_summary(_current_user: dict = Depends(get_current_user)):
+async def get_emotion_summary(_current_user: dict = Depends(require_adult_or_perm("child_can_journal"))):
     """Return seven-day emotion summary for the current family."""
     try:
         family_id = _require_family(_current_user)
@@ -81,7 +81,7 @@ async def get_emotion_summary(_current_user: dict = Depends(get_current_user)):
 async def get_emotion_monthly(
     month: str | None = Query(default=None, max_length=7),
     child_id: str | None = Query(default=None, max_length=80),
-    _current_user: dict = Depends(get_current_user),
+    _current_user: dict = Depends(require_adult_or_perm("child_can_journal")),
 ):
     """Return monthly emotion counts for the current family."""
     try:

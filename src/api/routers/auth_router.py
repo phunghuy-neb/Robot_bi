@@ -309,13 +309,75 @@ async def login_v2(request: Request):
 
 
 @router.get("/api/auth/child-profiles")
-async def child_login_profiles(family: str = ""):
-    """Liệt kê hồ sơ trẻ của 1 gia đình cho màn đăng nhập con — CHỈ id+tên+avatar."""
+async def child_login_profiles(request: Request, family: str = ""):
+    """Liệt kê hồ sơ trẻ cho màn đăng nhập con — tên gọi rút gọn + avatar (id là uuid4 hex,
+    không đoán được, child-login cần đúng id này để xác thực PIN nên vẫn trả).
+
+    Chống dò mã gia đình: rate-limit theo IP (khóa key theo IP vì khóa theo IP+mã sẽ cho
+    kẻ dò xoay mã mới thoải mái) — 5 lần tra ra-rỗng trong 15 phút → khóa 15 phút, tái dùng
+    bảng login_attempts đúng pattern child-login. Mã sai và mã đúng-chưa-có-hồ-sơ đều trả
+    {"profiles": []} — không phân biệt được mã có tồn tại hay không."""
     from src.infrastructure.database.db import list_family_child_profiles_public
+
     fam = (family or "").strip()
     if not fam:
         raise HTTPException(status_code=422, detail="Thieu ma gia dinh")
-    return {"profiles": list_family_child_profiles_public(fam)}
+
+    client_ip = request.client.host if request.client else "unknown"
+    rate_key = f"profiles:{client_ip}"
+    now = datetime.now(timezone.utc)
+    with get_db_connection() as conn:
+        conn.execute(
+            "UPDATE login_attempts SET attempt_count = 0, locked_until = NULL "
+            "WHERE locked_until IS NOT NULL AND locked_until <= ?",
+            (now.isoformat(),),
+        )
+        conn.commit()
+        row = conn.execute(
+            "SELECT attempt_count, locked_until FROM login_attempts WHERE ip_address = ?",
+            (rate_key,),
+        ).fetchone()
+        if row and row["locked_until"]:
+            locked_until = datetime.fromisoformat(row["locked_until"])
+            if locked_until.tzinfo is None:
+                locked_until = locked_until.replace(tzinfo=timezone.utc)
+            if locked_until > now:
+                remaining = math.ceil((locked_until - now).total_seconds() / 60)
+                raise HTTPException(status_code=429, detail=f"Qua nhieu lan thu. Thu lai sau {remaining} phut.")
+
+        profiles = list_family_child_profiles_public(fam)
+        if profiles:
+            conn.execute(
+                "UPDATE login_attempts SET attempt_count = 0, locked_until = NULL WHERE ip_address = ?",
+                (rate_key,),
+            )
+        else:
+            current_count = (row["attempt_count"] or 0) if row else 0
+            new_count = current_count + 1
+            locked_val = (now + timedelta(minutes=15)).isoformat() if new_count >= 5 else None
+            if row:
+                conn.execute(
+                    "UPDATE login_attempts SET attempt_count = ?, locked_until = ? WHERE ip_address = ?",
+                    (new_count, locked_val, rate_key),
+                )
+            else:
+                conn.execute(
+                    "INSERT INTO login_attempts (ip_address, attempt_count, first_attempt_at, locked_until) "
+                    "VALUES (?, ?, ?, ?)",
+                    (rate_key, new_count, now.isoformat(), locked_val),
+                )
+        conn.commit()
+
+    def _short_name(name):
+        parts = (name or "").strip().split()
+        return parts[-1] if parts else (name or "")
+
+    return {
+        "profiles": [
+            {"id": p["id"], "name": _short_name(p["name"]), "avatar": p["avatar"]}
+            for p in profiles
+        ]
+    }
 
 
 @router.post("/api/auth/child-login")

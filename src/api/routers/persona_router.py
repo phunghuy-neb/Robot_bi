@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from src.ai.persona_manager import PersonaManager
 from src.api.routers.conversation_router import _require_family
-from src.infrastructure.auth.auth import get_current_user
+from src.infrastructure.auth.auth import get_current_user, require_role
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +29,8 @@ async def get_persona(_current_user: dict = Depends(get_current_user)):
 @router.post("/api/persona/update")
 async def update_persona(
     updates: dict,
-    _current_user: dict = Depends(get_current_user),
+    # Đổi tính cách/giọng robot là cấu hình của bố mẹ — tài khoản con 403 (GET giữ mở).
+    _current_user: dict = Depends(require_role("owner", "parent")),
 ):
     """Update persona settings for the current family."""
     try:

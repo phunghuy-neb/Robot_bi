@@ -417,7 +417,7 @@ function AnToanSection() {
 
 // ————— WiFi robot (con cũng thấy — FR-P7-5) —————
 
-function WifiSection() {
+function WifiSection({ hideForm = false }) {
   const [status, setStatus] = useState(null);
   const [loading, setLoading] = useState(true);
   const [ssid, setSsid] = useState('');
@@ -475,6 +475,8 @@ function WifiSection() {
           <RefreshCw size={16} />
         </button>
       </div>
+      {/* wifi/add giờ adult-only phía server — role con chỉ xem trạng thái, ẩn form. */}
+      {!hideForm && (
       <form onSubmit={onSend} className="grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-semibold text-ink-2">Tên WiFi (SSID) *</span>
@@ -504,6 +506,7 @@ function WifiSection() {
           </button>
         </div>
       </form>
+      )}
     </Section>
   );
 }
@@ -554,7 +557,7 @@ export default function CaiDatPage() {
       {isChild ? (
         <>
           <BeTuChinhSection />
-          <WifiSection />
+          <WifiSection hideForm />
         </>
       ) : (
         <>

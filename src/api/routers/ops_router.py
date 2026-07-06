@@ -26,6 +26,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 
 from src.infrastructure.database.db import get_db_connection
+from src.infrastructure.auth.auth import require_adult_or_perm
 
 router = APIRouter()
 
@@ -152,32 +153,60 @@ except ImportError:
     _CV2_AVAILABLE = False
 
 
+# ── Camera ticket (V03): KHÔNG nhận JWT đầy đủ qua URL nữa ───────────────────
+# <img src> không gửi được header Authorization, nên trước đây JWT bị nhét vào
+# ?auth= và lộ ra browser history/log. Thay bằng ticket ngắn hạn, dùng-một-lần,
+# scope chỉ-xem-camera, cấp qua POST /api/camera/ticket (đã qua kiểm tra phân quyền).
+# Lưu in-memory (không cần bảng DB): server đơn tiến trình, ticket sống ≤45s.
+_CAMERA_TICKET_TTL_SECONDS = 45
+_camera_tickets: dict = {}  # ticket -> {"expires": float, "user_id": str, "family_name": str}
+
+
+def _prune_camera_tickets() -> None:
+    import time
+    now = time.monotonic()
+    for t in [t for t, v in _camera_tickets.items() if v["expires"] < now]:
+        _camera_tickets.pop(t, None)
+
+
+@router.post("/api/camera/ticket")
+async def create_camera_ticket(current_user: dict = Depends(require_adult_or_perm("child_can_monitor"))):
+    """Cấp ticket xem camera (TTL 45s, dùng-một-lần). Phân quyền theo ánh xạ duyệt
+    2026-07-06: người lớn HOẶC con có cờ child_can_monitor."""
+    import secrets
+    import time
+    _prune_camera_tickets()
+    ticket = secrets.token_urlsafe(32)
+    _camera_tickets[ticket] = {
+        "expires": time.monotonic() + _CAMERA_TICKET_TTL_SECONDS,
+        "user_id": str(current_user.get("user_id") or ""),
+        "family_name": str(current_user.get("family_name") or ""),
+    }
+    return {"ticket": ticket, "expires_in": _CAMERA_TICKET_TTL_SECONDS}
+
+
 async def _camera_auth(
-    request: Request,
     auth: Optional[str] = Query(None),
 ) -> dict:
     """
-    Camera/stream auth: chap nhan JWT qua Authorization header HOAC ?auth= query param.
-    Dung cho <img src='/api/camera?auth=TOKEN'> trong browser.
+    Camera auth: CHỈ nhận ticket ngắn hạn dùng-một-lần từ /api/camera/ticket qua
+    ?auth=<ticket>. KHÔNG nhận JWT (đầy đủ) nữa — tránh lộ token qua URL/log (V03).
     """
-    from src.infrastructure.auth.auth import verify_access_token
-    authorization = request.headers.get("Authorization", "")
-    token = auth or (authorization[7:] if authorization.startswith("Bearer ") else None)
-    if not token:
+    import time
+    _prune_camera_tickets()
+    if not auth:
         raise HTTPException(
             status_code=401,
             detail="Not authenticated",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    try:
-        payload = verify_access_token(token)
-    except HTTPException:
+    info = _camera_tickets.pop(auth, None)  # pop = dùng-một-lần
+    if not info or info["expires"] < time.monotonic():
         raise HTTPException(
             status_code=401,
-            detail="Invalid or expired token",
-            headers={"WWW-Authenticate": "Bearer"},
+            detail="Ticket camera het han hoac da dung — lay ticket moi qua POST /api/camera/ticket",
         )
-    return {"user_id": payload["sub"], "family_name": payload["family"]}
+    return {"user_id": info["user_id"], "family_name": info["family_name"]}
 
 
 @router.get("/health")

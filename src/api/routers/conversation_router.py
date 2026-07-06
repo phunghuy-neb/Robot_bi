@@ -12,7 +12,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from src.infrastructure.auth.auth import get_current_user
+from src.infrastructure.auth.auth import require_role, require_adult_or_perm
 from src.infrastructure.database.db import (
     ensure_family_exists,
     get_db_connection,
@@ -91,7 +91,9 @@ def _load_parent_chat(family_id: str, session_id: str) -> dict:
 async def list_conversations(
     limit: int = Query(default=20, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
-    _current_user: dict = Depends(get_current_user),
+    # Ánh xạ duyệt 2026-07-06: người lớn HOẶC con có child_can_journal (GET);
+    # DELETE / đánh dấu homework vẫn adult-only.
+    _current_user: dict = Depends(require_adult_or_perm("child_can_journal")),
 ):
     family_id = _require_family(_current_user)
     with get_db_connection() as conn:
@@ -132,7 +134,7 @@ async def list_conversations(
 async def list_homework_conversations(
     limit: int = Query(default=20, ge=1, le=50),
     offset: int = Query(default=0, ge=0),
-    _current_user: dict = Depends(get_current_user),
+    _current_user: dict = Depends(require_adult_or_perm("child_can_journal")),
 ):
     family_id = _require_family(_current_user)
     sessions = get_homework_sessions(family_id, limit, offset)
@@ -153,7 +155,8 @@ async def list_homework_conversations(
 async def list_parent_chat_sessions(
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
-    _current_user: dict = Depends(get_current_user),
+    # Nhóm parent-chat: tài khoản con 403 (không thuộc cờ child_can_* nào).
+    _current_user: dict = Depends(require_role("owner", "parent")),
 ):
     family_id = _require_family(_current_user)
     with get_db_connection() as conn:
@@ -180,7 +183,7 @@ async def list_parent_chat_sessions(
 @router.post("/api/conversations/parent/messages")
 async def add_parent_chat_message(
     payload: ParentChatMessageIn,
-    _current_user: dict = Depends(get_current_user),
+    _current_user: dict = Depends(require_role("owner", "parent")),
 ):
     family_id = ensure_family_exists(_require_family(_current_user))
     user_id = str(_current_user.get("user_id") or "")
@@ -241,7 +244,7 @@ async def add_parent_chat_message(
 @router.get("/api/conversations/parent/{session_id}")
 async def get_parent_chat_session(
     session_id: str,
-    _current_user: dict = Depends(get_current_user),
+    _current_user: dict = Depends(require_role("owner", "parent")),
 ):
     family_id = _require_family(_current_user)
     return _load_parent_chat(family_id, session_id)
@@ -250,7 +253,7 @@ async def get_parent_chat_session(
 @router.get("/api/conversations/{session_id}")
 async def get_conversation(
     session_id: str,
-    _current_user: dict = Depends(get_current_user),
+    _current_user: dict = Depends(require_adult_or_perm("child_can_journal")),
 ):
     family_id = _require_family(_current_user)
     with get_db_connection() as conn:
@@ -282,7 +285,7 @@ async def get_conversation(
 @router.delete("/api/conversations/{session_id}")
 async def delete_conversation(
     session_id: str,
-    _current_user: dict = Depends(get_current_user),
+    _current_user: dict = Depends(require_role("owner", "parent")),
 ):
     family_id = _require_family(_current_user)
     with get_db_connection() as conn:
@@ -319,7 +322,7 @@ async def delete_conversation(
 @router.post("/api/conversations/{session_id}/homework")
 async def mark_homework_conversation(
     session_id: str,
-    _current_user: dict = Depends(get_current_user),
+    _current_user: dict = Depends(require_role("owner", "parent")),
 ):
     family_id = _require_family(_current_user)
     with get_db_connection() as conn:

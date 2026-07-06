@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends
 
-from src.infrastructure.auth.auth import get_current_user
+from src.infrastructure.auth.auth import get_current_user, require_role, require_adult_or_perm
 from src.motion.motor_controller import get_shared_motor
 
 logger = logging.getLogger(__name__)
@@ -74,7 +74,8 @@ async def motor_register(
 
 
 @router.get("/api/wifi/status")
-async def wifi_status(_current_user: dict = Depends(get_current_user)):
+# Ánh xạ duyệt: người lớn HOẶC con có child_can_device.
+async def wifi_status(_current_user: dict = Depends(require_adult_or_perm("child_can_device"))):
     """Return the current known ESP32 WiFi registration status."""
     motor = get_shared_motor()
     parsed = urlparse(motor.ws_url or "")
@@ -93,7 +94,8 @@ async def wifi_status(_current_user: dict = Depends(get_current_user)):
 
 
 @router.post("/api/wifi/add")
-async def wifi_add(payload: dict | None = None, _current_user: dict = Depends(get_current_user)):
+# Duyệt 2026-07-06: gửi WiFi xuống robot là adult-only, KHÔNG gắn cờ con.
+async def wifi_add(payload: dict | None = None, _current_user: dict = Depends(require_role("owner", "parent"))):
     """Gửi lệnh thêm WiFi mới xuống ESP32 qua WebSocket."""
     payload = payload or {}
     ssid = payload.get("ssid", "").strip()

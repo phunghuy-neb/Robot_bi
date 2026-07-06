@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { apiFetch, startMomMic, stopMomMic, showToast, getToken, getWifiStatus } from '../services/api.js';
+import { apiFetch, startMomMic, stopMomMic, showToast, getWifiStatus } from '../services/api.js';
 import {
   ShieldCheck, Star, Video, Play, Square, Camera, CameraOff,
   Mic, X, Bell, RefreshCw, Loader2, AlertTriangle,
@@ -32,6 +32,7 @@ function SectionCard({ className = '', children }) {
 
 export default function GiamSatPage() {
   const [camOn, setCamOn] = useState(false);
+  const [camTicket, setCamTicket] = useState(''); // V03: ticket ngắn hạn thay JWT trên URL
   const [camError, setCamError] = useState(false);
   const [momMicOn, setMomMicOn] = useState(false);
   const [eventsState, setEventsState] = useState('loading');
@@ -80,9 +81,20 @@ export default function GiamSatPage() {
     showToast('Bi đang hoạt động bình thường');
   }
 
-  function handleToggleCam() {
-    setCamOn((prev) => !prev);
+  async function handleToggleCam() {
     setCamError(false);
+    if (camOn) {
+      setCamOn(false);
+      return;
+    }
+    // V03: lấy ticket dùng-một-lần rồi mới set src — JWT không còn xuất hiện trên URL.
+    const res = await apiFetch('/api/camera/ticket', { method: 'POST' });
+    if (!res?.ticket) {
+      setCamError(true);
+      return;
+    }
+    setCamTicket(res.ticket);
+    setCamOn(true);
   }
 
   async function sendMotor(vx, vy) {
@@ -122,8 +134,6 @@ export default function GiamSatPage() {
     setWifiStatus(wifi);
     setStatusState(motor ? 'data' : 'error');
   }
-
-  const token = getToken();
 
   return (
     <div className="flex flex-col gap-5">
@@ -175,7 +185,7 @@ export default function GiamSatPage() {
             {camOn && !camError ? (
               <img
                 className="h-full w-full object-cover"
-                src={`/api/camera?auth=${encodeURIComponent(token)}`}
+                src={`/api/camera?auth=${encodeURIComponent(camTicket)}`}
                 alt="Hình ảnh camera trực tiếp"
                 onError={() => setCamError(true)}
               />

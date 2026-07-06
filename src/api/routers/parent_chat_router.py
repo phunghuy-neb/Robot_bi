@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
-from src.infrastructure.auth.auth import get_current_user
+from src.infrastructure.auth.auth import require_role
 from src.infrastructure.database.db import get_db_connection
 from src.api.routers.conversation_router import _require_family
 
@@ -90,7 +90,8 @@ def _fetch_chat_history(family_id: str, limit: int) -> list[dict]:
 @router.get("/api/parent-chat")
 async def get_parent_chat_history(
     limit: int = Query(default=20, ge=1, le=100),
-    current_user: dict = Depends(get_current_user),
+    # Chat bố mẹ ↔ Bi: tài khoản con 403 (không có cờ child_can_* nào cấp mục này).
+    current_user: dict = Depends(require_role("owner", "parent")),
 ):
     family_id = _require_family(current_user)
     chats = _fetch_chat_history(family_id, limit)
@@ -100,7 +101,7 @@ async def get_parent_chat_history(
 @router.post("/api/parent-chat/send")
 async def send_parent_chat(
     body: ParentChatSend,
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_role("owner", "parent")),
 ):
     family_id = _require_family(current_user)
     parent_msg = body.message.strip()

@@ -381,26 +381,65 @@ async def get_current_user(
             detail="Invalid or expired token",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    # FAIL-CLOSED (V1b): mọi access token do server này mint đều có claim role
+    # (create_access_token dòng ~204 đọc users.role NOT NULL). ALLOWLIST tường minh:
+    # chỉ 3 vai trò gia đình 'owner'/'parent'/'child'. Token thiếu role hoặc role lạ
+    # → 401 ngay tại cửa xác thực, KHÔNG mặc định thành 'parent' như trước.
+    # (Legacy PIN session-token không phải JWT và chưa bao giờ qua được hàm này;
+    # firmware ESP32 không gửi JWT — cả hai không cần entry allowlist.)
+    role = payload.get("role")
+    if role not in _KNOWN_FAMILY_ROLES:
+        raise HTTPException(
+            status_code=401,
+            detail="Token thieu vai tro hop le — dang nhap lai de nhan token moi",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return {
         "user_id": payload["sub"],
         "family_name": payload["family"],
-        "role": payload.get("role", "parent"),
+        "role": role,
     }
+
+
+# Allowlist vai trò gia đình hợp lệ trong JWT — nguồn duy nhất cho fail-closed check.
+_KNOWN_FAMILY_ROLES = ("owner", "parent", "child")
 
 
 def require_role(*allowed_roles: str):
     """
     FastAPI dependency factory: chỉ cho phép các vai trò gia đình trong allowed_roles
-    (vd require_role('owner')). Token cũ thiếu claim 'role' → coi là 'parent'.
-    Raise HTTPException(403) nếu vai trò không được phép.
+    (vd require_role('owner')). FAIL-CLOSED: get_current_user đã chặn token thiếu/sai
+    role từ cửa xác thực; ở đây role ngoài allowed_roles → 403, không có mặc định.
     Lưu ý: KHÔNG thay thế kiểm tra is_admin (system admin) — đây là vai trò GIA ĐÌNH.
     """
     from fastapi import Depends, HTTPException
 
     async def _checker(current_user: dict = Depends(get_current_user)) -> dict:
-        role = (current_user or {}).get("role", "parent")
+        role = (current_user or {}).get("role")
         if role not in allowed_roles:
             raise HTTPException(status_code=403, detail="Khong du quyen cho vai tro nay")
         return current_user
+
+    return _checker
+
+
+def require_adult_or_perm(perm_key: str):
+    """
+    FastAPI dependency factory cho bảng ánh xạ quyền con (duyệt 2026-07-06):
+    người lớn (owner/parent) luôn qua; role child chỉ qua khi cờ
+    family_permissions[perm_key] đang bật (mặc định 0 = chặn). Khác thì 403.
+    """
+    from fastapi import Depends, HTTPException
+
+    async def _checker(current_user: dict = Depends(get_current_user)) -> dict:
+        role = (current_user or {}).get("role")
+        if role in ("owner", "parent"):
+            return current_user
+        if role == "child":
+            from src.infrastructure.database.db import get_family_permissions
+            perms = get_family_permissions(str(current_user.get("family_name") or ""))
+            if perms.get(perm_key):
+                return current_user
+        raise HTTPException(status_code=403, detail="Khong du quyen cho vai tro nay")
 
     return _checker
