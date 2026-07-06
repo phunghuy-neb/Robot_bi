@@ -482,10 +482,12 @@ export async function gradePractice(questionId, answer, childId = '', answerSeco
     body: JSON.stringify({ question_id: questionId, answer, child_id: childId, answer_seconds: answerSeconds }),
   });
 }
-export async function askBiExplain({ question, childAnswer, correctAnswer }) {
+export async function askBiExplain({ question, childAnswer, correctAnswer, childId = '' }) {
   return apiFetch('/api/learning/explain', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question, child_answer: childAnswer, correct_answer: correctAnswer }),
+    body: JSON.stringify({
+      question, child_answer: childAnswer, correct_answer: correctAnswer, child_id: childId,
+    }),
   });
 }
 // Tải đề lên (spec 007 R3): dán/upload văn bản → AI tách câu hỏi để phụ huynh xem lại.
