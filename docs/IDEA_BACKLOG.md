@@ -126,7 +126,9 @@ teach-back với Bi.
   study_sessions (mốc phiên + cảm nhận 😄🙂😖) + 4 rule mới (vội/khó/giờ vàng/cảm nhận) +
   weekly-coach idempotent theo tuần + tuổi 3–18 (validation + age-filter + PROJECT.md;
   persona theo tuổi ĐỂ LẠI làm riêng);
-  **V3 (chưa làm)** = "Con dạy lại Bi" (STT) + câu hỏi sinh theo sở thích + interleaving.
+  ✅ **V3 ĐÃ LÀM (2026-07-06, commit c592353)** — teach-back (gõ/nói Web Speech vi-VN,
+  +2 XP, toggle trong Cách học) + generate-personal theo interests hồ sơ bé + interleaving
+  round-robin trong /practice. **TOÀN BỘ Ý TƯỞNG CÁCH HỌC V1+V2+V3 HOÀN TẤT.**
 
 ---
 
