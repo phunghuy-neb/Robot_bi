@@ -11,7 +11,7 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from src.infrastructure.auth.auth import get_current_user
+from src.infrastructure.auth.auth import require_adult_or_perm
 import src.infrastructure.sessions.state as _state
 
 logger = logging.getLogger(__name__)
@@ -60,7 +60,7 @@ if _AIORTC_AVAILABLE:
 
 
 @router.post("/offer")
-async def webrtc_offer(request: Request, current_user: dict = Depends(get_current_user)):
+async def webrtc_offer(request: Request, current_user: dict = Depends(require_adult_or_perm("child_can_monitor"))):
     """SDP offer từ browser → tạo answer, trả về SDP answer."""
     if not _AIORTC_AVAILABLE:
         raise HTTPException(
@@ -126,7 +126,7 @@ async def webrtc_offer(request: Request, current_user: dict = Depends(get_curren
 
 
 @router.post("/close")
-async def webrtc_close(current_user: dict = Depends(get_current_user)):
+async def webrtc_close(current_user: dict = Depends(require_adult_or_perm("child_can_monitor"))):
     """Close peer connection cua user hien tai."""
     key = str(current_user["user_id"])
     pc = _peer_connections.pop(key, None)

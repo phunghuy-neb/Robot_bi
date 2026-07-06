@@ -30,7 +30,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from src.infrastructure.auth.auth import get_current_user
+from src.infrastructure.auth.auth import get_current_user, require_role
 from src.infrastructure.database.db import get_db_connection, is_user_admin
 from src.api.routers.conversation_router import _require_family
 
@@ -195,7 +195,8 @@ _PROVIDERS: dict[str, PaymentProvider] = {"vietqr": VietQRProvider()}
 # ── API người dùng ──────────────────────────────────────────────────────────────
 
 @router.get("/api/billing/plans")
-async def list_plans(current_user: dict = Depends(get_current_user)):
+# Gói & thanh toán là việc của bố mẹ — tài khoản con 403 (POST orders đã chặn inline sẵn).
+async def list_plans(current_user: dict = Depends(require_role("owner", "parent"))):
     _require_family(current_user)
     with get_db_connection() as conn:
         rows = conn.execute(
@@ -210,7 +211,7 @@ async def list_plans(current_user: dict = Depends(get_current_user)):
 
 
 @router.get("/api/billing/plan")
-async def current_plan(current_user: dict = Depends(get_current_user)):
+async def current_plan(current_user: dict = Depends(require_role("owner", "parent"))):
     """Gói hiện tại + usage 4 hạn mức + trạng thái cấu hình thanh toán (cho /tai-khoan)."""
     family_id = _require_family(current_user)
     with get_db_connection() as conn:
@@ -279,7 +280,7 @@ async def create_order(body: CreateOrderIn, current_user: dict = Depends(get_cur
 
 
 @router.get("/api/billing/orders/{order_id}")
-async def get_order(order_id: str, current_user: dict = Depends(get_current_user)):
+async def get_order(order_id: str, current_user: dict = Depends(require_role("owner", "parent"))):
     family_id = _require_family(current_user)
     with get_db_connection() as conn:
         row = conn.execute(

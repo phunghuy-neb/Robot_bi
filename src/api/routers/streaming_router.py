@@ -15,7 +15,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
 
-from src.infrastructure.auth.auth import get_current_user
+from src.infrastructure.auth.auth import get_current_user, require_role
 import src.infrastructure.sessions.state as _state
 from src.motion.motor_controller import get_shared_motor
 
@@ -203,7 +203,8 @@ async def audio_stream(websocket: WebSocket, token: Optional[str] = Query(None),
 # ── REST: Mom Direct Talk ─────────────────────────────────────────────────
 
 @router.post("/api/mom/start")
-async def mom_start_talking(_current_user: dict = Depends(get_current_user)):
+# Mic 2 chiều "mẹ nói" là của người lớn — tài khoản con 403 cả 3 endpoint.
+async def mom_start_talking(_current_user: dict = Depends(require_role("owner", "parent"))):
     """Mẹ bắt đầu nói — Bi tạm dừng AI, chờ nhận audio từ mẹ."""
     _state._mom_talking = True
     logger.info("[Me] ===== ME BAT DAU NOI — BI TAM DUNG =====")
@@ -212,7 +213,7 @@ async def mom_start_talking(_current_user: dict = Depends(get_current_user)):
 
 
 @router.post("/api/mom/stop")
-async def mom_stop_talking(_current_user: dict = Depends(get_current_user)):
+async def mom_stop_talking(_current_user: dict = Depends(require_role("owner", "parent"))):
     """Mẹ dừng nói — Bi hoạt động bình thường lại."""
     _state._mom_talking = False
     logger.info("[Me] ===== ME DUNG NOI — BI HOAT DONG LAI =====")
@@ -221,7 +222,7 @@ async def mom_stop_talking(_current_user: dict = Depends(get_current_user)):
 
 
 @router.get("/api/mom/status")
-async def mom_status(_current_user: dict = Depends(get_current_user)):
+async def mom_status(_current_user: dict = Depends(require_role("owner", "parent"))):
     """Trả về trạng thái hiện tại của mom talking."""
     return {"mom_talking": _state._mom_talking}
 

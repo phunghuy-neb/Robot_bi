@@ -10,7 +10,7 @@ from src.api.routers.conversation_router import _require_family
 from src.entertainment.game_voice_quiz import VoiceQuizGame
 from src.entertainment.game_word_quiz import WordQuizGame
 from src.entertainment.youtube_lessons import youtube_lessons
-from src.infrastructure.auth.auth import get_current_user
+from src.infrastructure.auth.auth import get_current_user, require_role
 from src.infrastructure.database.db import (
     add_family_youtube_channel,
     delete_family_youtube_channel,
@@ -222,7 +222,9 @@ class FamilyYouTubeChannel(BaseModel):
 
 
 @router.get("/api/entertainment/youtube/channels")
-async def list_my_youtube_channels(current_user: dict = Depends(get_current_user)):
+# Quản lý kênh YouTube gia đình là của bố mẹ (FE chỉ mở cho canManage) — con 403.
+# (GET /api/entertainment/videos cho bé xem video đã duyệt vẫn mở như cũ.)
+async def list_my_youtube_channels(current_user: dict = Depends(require_role("owner", "parent"))):
     """Danh sách kênh YouTube DUYỆT riêng cho gia đình hiện tại."""
     family_id = _require_family(current_user)
     return {
@@ -234,7 +236,7 @@ async def list_my_youtube_channels(current_user: dict = Depends(get_current_user
 
 @router.post("/api/entertainment/youtube/channels")
 async def add_my_youtube_channel(
-    body: FamilyYouTubeChannel, current_user: dict = Depends(get_current_user)
+    body: FamilyYouTubeChannel, current_user: dict = Depends(require_role("owner", "parent"))
 ):
     """Parent thêm 1 kênh cho gia đình mình (chỉ gia đình này thấy video kênh đó)."""
     family_id = _require_family(current_user)
@@ -251,7 +253,7 @@ async def add_my_youtube_channel(
 
 
 @router.delete("/api/entertainment/youtube/channels/{channel_id}")
-async def delete_my_youtube_channel(channel_id: str, current_user: dict = Depends(get_current_user)):
+async def delete_my_youtube_channel(channel_id: str, current_user: dict = Depends(require_role("owner", "parent"))):
     family_id = _require_family(current_user)
     if not delete_family_youtube_channel(family_id, channel_id.strip()):
         raise HTTPException(status_code=404, detail="Không tìm thấy kênh của gia đình")

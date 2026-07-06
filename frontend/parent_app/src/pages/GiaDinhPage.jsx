@@ -262,7 +262,7 @@ export default function GiaDinhPage() {
                       ))}
                     </select>
                     <input
-                      type="text"
+                      type="password"
                       inputMode="numeric"
                       maxLength={6}
                       value={childPin}

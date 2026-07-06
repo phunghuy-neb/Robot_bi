@@ -278,9 +278,16 @@ function VideoSection({ canManage, refProp }) {
                   <ExternalLink size={14} aria-hidden="true" /> Xem
                 </>
               }
-              onAction={() =>
-                v.url ? window.open(v.url, '_blank', 'noopener') : showToast('Video này chưa có URL')
-              }
+              actionDisabled={!canManage}
+              onAction={() => {
+                // Tài khoản con không được mở web ngoài — chỉ bố mẹ mở tab YouTube.
+                if (!canManage) {
+                  showToast('Video mở trên web — nhờ bố mẹ mở giúp bé nhé 🙏');
+                  return;
+                }
+                if (v.url) window.open(v.url, '_blank', 'noopener');
+                else showToast('Video này chưa có URL');
+              }}
             />
           ))}
         </ul>
@@ -297,7 +304,7 @@ const PLAYLIST_TABS = [
   ['lullabies', '🌙 Ru ngủ'],
 ];
 
-function MusicRadioSection({ refProp }) {
+function MusicRadioSection({ canManage, refProp }) {
   const [cat, setCat] = useState('vietnamese');
   const [tracks, setTracks] = useState(null);
   const [radio, setRadio] = useState(null);
@@ -435,9 +442,16 @@ function MusicRadioSection({ refProp }) {
                   <Play size={14} aria-hidden="true" /> Nghe
                 </>
               }
-              onAction={() =>
-                ch.url ? window.open(ch.url, '_blank', 'noopener') : showToast('Kênh này chưa có URL')
-              }
+              actionDisabled={!canManage}
+              onAction={() => {
+                // Tài khoản con không được mở web ngoài.
+                if (!canManage) {
+                  showToast('Kênh radio mở trên web — nhờ bố mẹ mở giúp bé nhé 🙏');
+                  return;
+                }
+                if (ch.url) window.open(ch.url, '_blank', 'noopener');
+                else showToast('Kênh này chưa có URL');
+              }}
             />
           ))}
         </ul>
@@ -704,7 +718,7 @@ function GameModal({ game, mode, onClose }) {
   );
 }
 
-function GamesSection({ refProp }) {
+function GamesSection({ canManage, refProp }) {
   const [games, setGames] = useState(null);
   const [modal, setModal] = useState(null); // {game, mode}
 
@@ -715,6 +729,11 @@ function GamesSection({ refProp }) {
   function open(game) {
     const mode = gameMode(game);
     if (mode === 'external') {
+      // Tài khoản con không được mở web ngoài.
+      if (!canManage) {
+        showToast('Trò chơi này mở trên web — nhờ bố mẹ mở giúp bé nhé 🙏');
+        return;
+      }
       window.open(game.url, '_blank', 'noopener');
       return;
     }
@@ -744,6 +763,7 @@ function GamesSection({ refProp }) {
                 actionLabel={
                   mode === 'external' ? 'Mở' : mode === 'voice' ? 'Chơi gõ đáp án' : 'Chơi ngay'
                 }
+                actionDisabled={mode === 'external' && !canManage}
                 onAction={() => open(g)}
               />
             );
@@ -881,7 +901,7 @@ const KNOW_CATS = [
   { key: 'apod', label: '🌌 Ảnh NASA', input: null, params: () => ({}) },
 ];
 
-function renderKnowledge(key, d) {
+function renderKnowledge(key, d, canExternal = true) {
   switch (key) {
     case 'dictionary':
       if (!d?.word) return null;
@@ -908,7 +928,8 @@ function renderKnowledge(key, d) {
           <div className="min-w-0">
             <h3 className="font-display text-lg font-bold">{d.title}</h3>
             <p className="text-sm">{d.extract}</p>
-            {d.url && (
+            {/* Link web ngoài chỉ hiện với bố mẹ — tài khoản con không có lối ra web. */}
+            {d.url && canExternal && (
               <a href={d.url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-brand">
                 Đọc thêm →
               </a>
@@ -973,7 +994,7 @@ function renderKnowledge(key, d) {
   }
 }
 
-function KnowledgeSection({ refProp }) {
+function KnowledgeSection({ canManage, refProp }) {
   const [catKey, setCatKey] = useState('dictionary');
   const [val, setVal] = useState('');
   const [busy, setBusy] = useState(false);
@@ -1050,7 +1071,7 @@ function KnowledgeSection({ refProp }) {
         </p>
       )}
       {result && (
-        <div className="rounded-2xl bg-surface-2 p-4">{renderKnowledge(result.key, result.data)}</div>
+        <div className="rounded-2xl bg-surface-2 p-4">{renderKnowledge(result.key, result.data, canManage)}</div>
       )}
     </SectionCard>
   );
@@ -1099,10 +1120,10 @@ export default function KhamPhaPage() {
       </div>
 
       <VideoSection canManage={canManage} refProp={refs.video} />
-      <MusicRadioSection refProp={refs.nhac} />
-      <GamesSection refProp={refs['tro-choi']} />
+      <MusicRadioSection canManage={canManage} refProp={refs.nhac} />
+      <GamesSection canManage={canManage} refProp={refs['tro-choi']} />
       <StorySection refProp={refs.truyen} />
-      <KnowledgeSection refProp={refs['tri-thuc']} />
+      <KnowledgeSection canManage={canManage} refProp={refs['tri-thuc']} />
     </div>
   );
 }

@@ -31,7 +31,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
-from src.infrastructure.auth.auth import get_current_user, require_role
+from src.infrastructure.auth.auth import get_current_user, require_role, require_adult_or_perm
 from src.api.routers.conversation_router import _require_family
 from src.safety.safety_filter import get_global_policy
 from src.infrastructure.database.db import (
@@ -692,7 +692,9 @@ async def get_status(_current_user: dict = Depends(get_current_user)):
 # REST: Children and Parent App Settings
 
 @router.get("/api/children")
-async def list_children(_current_user: dict = Depends(get_current_user)):
+# Nhóm hồ sơ trẻ (/api/children*): quản lý của bố mẹ — tài khoản con 403.
+# (Con không cần: server tự gắn hồ sơ khi login con; ChildGate FE bỏ qua cho role child.)
+async def list_children(_current_user: dict = Depends(require_role("owner", "parent"))):
     family_id = _require_family(_current_user)
     with get_db_connection() as conn:
         rows = conn.execute(
@@ -713,7 +715,7 @@ async def list_children(_current_user: dict = Depends(get_current_user)):
 @router.post("/api/children")
 async def create_child_profile(
     payload: ChildProfileIn,
-    _current_user: dict = Depends(get_current_user),
+    _current_user: dict = Depends(require_role("owner", "parent")),
 ):
     family_id = ensure_family_exists(_require_family(_current_user))
     values = _normalize_child_payload(payload.dict())
@@ -766,7 +768,7 @@ async def create_child_profile(
 @router.get("/api/children/{child_id}")
 async def get_child_profile(
     child_id: str,
-    _current_user: dict = Depends(get_current_user),
+    _current_user: dict = Depends(require_role("owner", "parent")),
 ):
     family_id = _require_family(_current_user)
     with get_db_connection() as conn:
@@ -788,7 +790,7 @@ async def get_child_profile(
 async def update_child_profile(
     child_id: str,
     payload: ChildProfilePatch,
-    _current_user: dict = Depends(get_current_user),
+    _current_user: dict = Depends(require_role("owner", "parent")),
 ):
     family_id = _require_family(_current_user)
     _validate_child_for_family(family_id, child_id)
@@ -815,7 +817,7 @@ async def update_child_profile(
 @router.delete("/api/children/{child_id}")
 async def delete_child_profile(
     child_id: str,
-    _current_user: dict = Depends(get_current_user),
+    _current_user: dict = Depends(require_role("owner", "parent")),
 ):
     family_id = _require_family(_current_user)
     _validate_child_for_family(family_id, child_id)
@@ -848,7 +850,7 @@ async def delete_child_profile(
 @router.put("/api/children/{child_id}/activate")
 async def activate_child_profile(
     child_id: str,
-    _current_user: dict = Depends(get_current_user),
+    _current_user: dict = Depends(require_role("owner", "parent")),
 ):
     family_id = _require_family(_current_user)
     _validate_child_for_family(family_id, child_id)
@@ -866,7 +868,8 @@ async def activate_child_profile(
 @router.get("/api/settings/age-filter")
 async def get_age_filter(
     child_id: Optional[str] = None,
-    _current_user: dict = Depends(get_current_user),
+    # Ánh xạ duyệt: người lớn HOẶC con có child_can_safety (POST vẫn owner/parent).
+    _current_user: dict = Depends(require_adult_or_perm("child_can_safety")),
 ):
     family_id = _require_family(_current_user)
     key = _validate_child_for_family(family_id, child_id)
@@ -927,7 +930,7 @@ async def save_age_filter(
 @router.get("/api/settings/time-limits")
 async def get_time_limits(
     child_id: Optional[str] = None,
-    _current_user: dict = Depends(get_current_user),
+    _current_user: dict = Depends(require_adult_or_perm("child_can_safety")),
 ):
     family_id = _require_family(_current_user)
     key = _validate_child_for_family(family_id, child_id)
@@ -987,14 +990,14 @@ async def save_time_limits(
 @router.get("/api/usage/today")
 async def get_usage_today(
     child_id: Optional[str] = None,
-    _current_user: dict = Depends(get_current_user),
+    _current_user: dict = Depends(require_adult_or_perm("child_can_safety")),
 ):
     data = await get_time_limits(child_id, _current_user)
     return {"usage_today": data["usage_today"], "settings": data["settings"]}
 
 
 @router.get("/api/settings/sleep")
-async def get_sleep_schedule(_current_user: dict = Depends(get_current_user)):
+async def get_sleep_schedule(_current_user: dict = Depends(require_adult_or_perm("child_can_sleep"))):
     family_id = _require_family(_current_user)
     with get_db_connection() as conn:
         row = conn.execute(
@@ -1048,7 +1051,9 @@ async def save_sleep_schedule(
 
 
 @router.get("/api/settings/notifications")
-async def get_notification_settings(_current_user: dict = Depends(get_current_user)):
+# Cài đặt thông báo là của bố mẹ (cờ child_can_notifications = "con XEM thông báo",
+# không phải xem/sửa CÀI ĐẶT thông báo) — tài khoản con 403 cả GET lẫn POST.
+async def get_notification_settings(_current_user: dict = Depends(require_role("owner", "parent"))):
     family_id = _require_family(_current_user)
     with get_db_connection() as conn:
         row = conn.execute(
@@ -1075,7 +1080,7 @@ async def get_notification_settings(_current_user: dict = Depends(get_current_us
 @router.post("/api/settings/notifications")
 async def save_notification_settings(
     payload: NotificationSettingsIn,
-    _current_user: dict = Depends(get_current_user),
+    _current_user: dict = Depends(require_role("owner", "parent")),
 ):
     family_id = _require_family(_current_user)
     user_id = str(_current_user.get("user_id") or "")
@@ -1146,7 +1151,8 @@ async def save_notification_settings(
 @router.post("/api/reports/export")
 async def export_parent_report(
     payload: ReportExportIn,
-    _current_user: dict = Depends(get_current_user),
+    # Báo cáo phụ huynh — tài khoản con 403.
+    _current_user: dict = Depends(require_role("owner", "parent")),
 ):
     family_id = _require_family(_current_user)
     report_format = (payload.format or "").strip().lower()
@@ -1206,7 +1212,7 @@ async def get_device_connection_qr(
     request: Request,
     purpose: str = Query(default="parent_app", max_length=40),
     ttl_seconds: int = Query(default=300, ge=60, le=3600),
-    _current_user: dict = Depends(get_current_user),
+    _current_user: dict = Depends(require_adult_or_perm("child_can_device")),
 ):
     family_id = ensure_family_exists(_require_family(_current_user))
     purpose_value = (purpose or "").strip()
@@ -1258,7 +1264,7 @@ async def get_device_connection_qr(
 
 
 @router.get("/api/robot/location")
-async def get_robot_location(_current_user: dict = Depends(get_current_user)):
+async def get_robot_location(_current_user: dict = Depends(require_adult_or_perm("child_can_monitor"))):
     family_id = _require_family(_current_user)
     with get_db_connection() as conn:
         row = conn.execute(
@@ -1322,7 +1328,8 @@ async def get_events(
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=200),
     sort: str = Query(default="desc", max_length=4),
-    _current_user: dict = Depends(get_current_user),
+    # Ánh xạ duyệt 2026-07-06: người lớn HOẶC con có child_can_monitor.
+    _current_user: dict = Depends(require_adult_or_perm("child_can_monitor")),
 ):
     family_id = _require_family(_current_user)
     event_types = _parse_event_types(types)
@@ -1392,7 +1399,8 @@ async def mark_read(_current_user: dict = Depends(get_current_user)):
 @router.get("/api/events/{event_id}/notes")
 async def get_event_notes(
     event_id: str,
-    _current_user: dict = Depends(get_current_user),
+    # Ghi chú sự kiện là của bố mẹ — adult-only cả 4 CRUD (ánh xạ duyệt).
+    _current_user: dict = Depends(require_role("owner", "parent")),
 ):
     family_id = _require_family(_current_user)
     if not event_exists_for_family(family_id, event_id):
@@ -1404,7 +1412,7 @@ async def get_event_notes(
 async def add_event_note(
     event_id: str,
     payload: ParentEventNoteIn,
-    _current_user: dict = Depends(get_current_user),
+    _current_user: dict = Depends(require_role("owner", "parent")),
 ):
     family_id = _require_family(_current_user)
     if not event_exists_for_family(family_id, event_id):
@@ -1423,7 +1431,7 @@ async def edit_event_note(
     event_id: str,
     note_id: str,
     payload: ParentEventNoteIn,
-    _current_user: dict = Depends(get_current_user),
+    _current_user: dict = Depends(require_role("owner", "parent")),
 ):
     family_id = _require_family(_current_user)
     if not event_exists_for_family(family_id, event_id):
@@ -1443,7 +1451,7 @@ async def edit_event_note(
 async def remove_event_note(
     event_id: str,
     note_id: str,
-    _current_user: dict = Depends(get_current_user),
+    _current_user: dict = Depends(require_role("owner", "parent")),
 ):
     family_id = _require_family(_current_user)
     if not event_exists_for_family(family_id, event_id):
@@ -1458,7 +1466,8 @@ async def remove_event_note(
 @router.get("/api/chats")
 async def get_chats(
     limit: int = Query(default=20, ge=1, le=200),
-    _current_user: dict = Depends(get_current_user),
+    # Ánh xạ duyệt: người lớn HOẶC con có child_can_journal.
+    _current_user: dict = Depends(require_adult_or_perm("child_can_journal")),
 ):
     family_id = _require_family(_current_user)
     if not _state._notifier:
@@ -1481,7 +1490,7 @@ async def get_chats(
 # ── REST: Memories ────────────────────────────────────────────────────────
 
 @router.get("/api/memories")
-async def list_memories(current_user: dict = Depends(get_current_user)):
+async def list_memories(current_user: dict = Depends(require_adult_or_perm("child_can_journal"))):
     family_id = _require_family(current_user)
     logger.info("[Memory] access family=%s action=%s", family_id, "list")
     if not _state._rag:
@@ -1491,7 +1500,7 @@ async def list_memories(current_user: dict = Depends(get_current_user)):
 
 
 @router.post("/api/memories")
-async def add_memory(body: MemoryIn, current_user: dict = Depends(get_current_user)):
+async def add_memory(body: MemoryIn, current_user: dict = Depends(require_role("owner", "parent"))):
     family_id = _require_family(current_user)
     logger.info("[Memory] access family=%s action=%s", family_id, "add")
     if not body.text.strip():
@@ -1504,7 +1513,7 @@ async def add_memory(body: MemoryIn, current_user: dict = Depends(get_current_us
 
 # Export phải đứng trước /{memory_id} để không bị capture
 @router.get("/api/memories/export")
-async def export_memories(current_user: dict = Depends(get_current_user)):
+async def export_memories(current_user: dict = Depends(require_role("owner", "parent"))):
     family_id = _require_family(current_user)
     logger.info("[Memory] access family=%s action=%s", family_id, "export")
     if not _state._rag:

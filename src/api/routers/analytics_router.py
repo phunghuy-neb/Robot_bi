@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException
 
 from src.api.routers.conversation_router import _require_family
-from src.infrastructure.auth.auth import get_current_user
+from src.infrastructure.auth.auth import require_role, require_adult_or_perm
 from src.infrastructure.database.db import get_db_connection
 
 logger = logging.getLogger(__name__)
@@ -181,21 +181,23 @@ def get_daily_stats(family_id: str) -> dict:
 
 
 @router.get("/api/analytics/weekly")
-async def weekly_analytics(_current_user: dict = Depends(get_current_user)):
+# Analytics là màn theo dõi của bố mẹ (Trang chủ/Theo dõi) — tài khoản con 403.
+async def weekly_analytics(_current_user: dict = Depends(require_role("owner", "parent"))):
     """Return weekly analytics for current family."""
     family_id = _require_family(_current_user)
     return get_weekly_analytics(family_id)
 
 
 @router.get("/api/analytics/daily")
-async def daily_analytics(_current_user: dict = Depends(get_current_user)):
+async def daily_analytics(_current_user: dict = Depends(require_role("owner", "parent"))):
     """Return daily analytics for current family."""
     family_id = _require_family(_current_user)
     return get_daily_stats(family_id)
 
 
 @router.get("/api/clips/list")
-async def list_clips(_current_user: dict = Depends(get_current_user)):
+# Ánh xạ duyệt: người lớn HOẶC con có child_can_monitor; DELETE clip vẫn adult-only.
+async def list_clips(_current_user: dict = Depends(require_adult_or_perm("child_can_monitor"))):
     """Return event clips list."""
     try:
         family_id = _require_family(_current_user)
@@ -219,7 +221,7 @@ async def list_clips(_current_user: dict = Depends(get_current_user)):
 
 
 @router.delete("/api/clips/{clip_id}")
-async def delete_clip(clip_id: str, _current_user: dict = Depends(get_current_user)):
+async def delete_clip(clip_id: str, _current_user: dict = Depends(require_role("owner", "parent"))):
     """Delete clip reference from event log."""
     try:
         family_id = _require_family(_current_user)
