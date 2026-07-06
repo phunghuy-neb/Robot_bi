@@ -175,8 +175,14 @@
     + 4 rule mới (sai_vi_voi/sai_vi_kho/gio_vang/be_keu_kho-de) + POST /report/weekly-coach
     (idempotent tuần ISO, con 403, nút ở /cach-hoc) + TUỔI 3-18 (_validate_age đổi,
     PROJECT.md + sync.py đã chạy, CaiDat thêm khung teen, test 61.2 đổi giả định).
-    Persona theo tuổi ĐỂ LẠI (ghi chú backlog). Test nhóm 114 (4). **765/765 PASS**,
-    build PASS. V3 chưa làm (Con dạy lại Bi + câu hỏi theo sở thích + interleaving).
+    Persona theo tuổi ĐỂ LẠI (ghi chú backlog). Test nhóm 114 (4). 765/765 PASS.
+  - **V3 CÁCH HỌC ĐÃ LÀM (user "làm v3 đi") — commit `c592353`**: teach-back
+    /api/learning/teach-back (Feynman, ~1/3 câu đúng FE mời, gõ/nói vi-VN, +2 XP,
+    bảng teach_backs, toggle teach_back_enabled) + /questions/generate-personal
+    (lồng interests hồ sơ bé, offline 503, quota ai_parse) + interleaving round-robin
+    /practice khi không lọc topic. Test nhóm 115 (3). **768/768 PASS**, build PASS.
+    **BỘ CÁCH HỌC V1+V2+V3 HOÀN TẤT** — còn để riêng: persona theo tuổi,
+    verify LLM thật (teach-back feedback + generate-personal cần bật LLM mới thử được).
   - CÒN LẠI NGOÀI PHASE (không chặn): verify browser end-to-end với backend thật
     (login → học per-child → upload PDF/ảnh thật xem OCR Gemini → VietQR quét app ngân hàng
     → chat 2 tài khoản → admin promote); Routine engine + robot registry theo
