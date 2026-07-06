@@ -181,8 +181,14 @@
     bảng teach_backs, toggle teach_back_enabled) + /questions/generate-personal
     (lồng interests hồ sơ bé, offline 503, quota ai_parse) + interleaving round-robin
     /practice khi không lọc topic. Test nhóm 115 (3). **768/768 PASS**, build PASS.
-    **BỘ CÁCH HỌC V1+V2+V3 HOÀN TẤT** — còn để riêng: persona theo tuổi,
-    verify LLM thật (teach-back feedback + generate-personal cần bật LLM mới thử được).
+    BỘ CÁCH HỌC V1+V2+V3 HOÀN TẤT.
+  - **PERSONA THEO TUỔI ĐÃ LÀM (user "làm luôn persona theo tuổi đi") — commit `822788a`**:
+    src/ai/age_style.py (4 dải 3-5/6-10/11-14/15-18, ngoài dải → '' giữ mặc định);
+    PersonaManager append directive theo bé ACTIVE (đổi bé active = đổi giọng robot);
+    /explain nhận child_id (404 khác nhà) + teach-back + generate-personal theo tuổi.
+    Test nhóm 116 (3) + fix chữ ký monkeypatch 105.1. **771/771 PASS**, build PASS.
+    **TOÀN BỘ MẢNG CÁCH HỌC XONG** — còn verify bằng LLM thật + giọng nói robot thật
+    (chỉ test được offline path trong suite).
   - CÒN LẠI NGOÀI PHASE (không chặn): verify browser end-to-end với backend thật
     (login → học per-child → upload PDF/ảnh thật xem OCR Gemini → VietQR quét app ngân hàng
     → chat 2 tài khoản → admin promote); Routine engine + robot registry theo
