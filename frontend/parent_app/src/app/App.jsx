@@ -92,7 +92,14 @@ export default function App() {
           >
             <Route index element={<HomeGate />} />
             <Route path="hoc-tap/*" element={<HocTapPage />} />
-            <Route path="theo-doi/*" element={<TheoDoiPage />} />
+            <Route
+              path="theo-doi/*"
+              element={
+                <PhuHuynhGate path="/theo-doi">
+                  <TheoDoiPage />
+                </PhuHuynhGate>
+              }
+            />
             <Route path="cach-hoc" element={<CachHocPage />} />
             <Route
               path="giam-sat"
@@ -118,7 +125,18 @@ export default function App() {
                 </PhuHuynhGate>
               }
             />
-            <Route path="nhiem-vu" element={<NhiemVuPage />} />
+            {/* LƯU Ý (chờ quyết IA): NhiemVuPage vốn thiết kế cho con đánh dấu
+                hoàn thành (canManage theo role) nhưng menu con không có mục này
+                và không cờ child_can_* nào mở nó. Gate dưới đây chỉ làm nhất
+                quán với các route phụ huynh khác — chưa quyết cho con vào. */}
+            <Route
+              path="nhiem-vu"
+              element={
+                <PhuHuynhGate path="/nhiem-vu">
+                  <NhiemVuPage />
+                </PhuHuynhGate>
+              }
+            />
             <Route path="kham-pha" element={<KhamPhaPage />} />
             <Route
               path="ban-be/*"

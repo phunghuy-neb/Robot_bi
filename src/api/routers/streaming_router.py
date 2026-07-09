@@ -13,8 +13,9 @@ import logging
 import os
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
 
+from src.api.routers.ops_router import _TICKET_TTL_SECONDS, consume_ticket, issue_ticket
 from src.infrastructure.auth.auth import get_current_user, require_role
 import src.infrastructure.sessions.state as _state
 from src.motion.motor_controller import get_shared_motor
@@ -47,30 +48,55 @@ except ImportError:
     _SCIPY_AVAILABLE = False
 
 
-async def _ws_verify_token(token: Optional[str] = Query(None), auth: Optional[str] = Query(None)) -> dict:
-    """Shared WebSocket auth helper — accepts ?token= or ?auth= query param."""
-    t = token or auth
-    if not t:
+# ── WebSocket ticket (V03 đợt 2): KHÔNG nhận JWT đầy đủ qua URL nữa ─────────
+# Browser WebSocket không gửi được header Authorization nên trước đây JWT bị nhét
+# vào ?token= (lộ qua history/log/proxy). Thay bằng ticket ngắn hạn dùng-một-lần
+# scope hẹp (tái dùng hạ tầng ticket camera trong ops_router): FE gọi
+# POST /api/ws/ticket?channel=... bằng JWT header, rồi mở WS với ?auth=<ticket>.
+_WS_TICKET_SCOPES = {
+    "events": "ws-events",  # WS /ws               — event push realtime
+    "audio": "ws-audio",    # WS /api/audio/stream — nghe mic phòng
+    "mom": "ws-mom",        # WS /api/mom/audio    — mẹ nói vào loa robot
+}
+
+
+@router.post("/api/ws/ticket")
+async def create_ws_ticket(channel: str, current_user: dict = Depends(get_current_user)):
+    """Cấp ticket kết nối WebSocket (TTL 45s, dùng-một-lần, scope theo kênh).
+    Kênh 'mom' chỉ người lớn — nhất quán với /api/mom/start|stop|status."""
+    scope = _WS_TICKET_SCOPES.get(channel)
+    if not scope:
+        raise HTTPException(status_code=400, detail="Kênh WebSocket không hợp lệ")
+    if channel == "mom" and current_user.get("role") not in ("owner", "parent"):
+        raise HTTPException(status_code=403, detail="Khong du quyen cho vai tro nay")
+    ticket = issue_ticket(scope, current_user)
+    return {"ticket": ticket, "expires_in": _TICKET_TTL_SECONDS}
+
+
+def _ws_ticket_auth(scope: str, token: Optional[str], auth: Optional[str]) -> dict:
+    """Auth WebSocket bằng ticket dùng-một-lần (KHÔNG nhận JWT trên URL nữa).
+    Nhận ?auth= (chuẩn) hoặc ?token= (tên param cũ) nhưng giá trị PHẢI là ticket."""
+    info = consume_ticket(scope, auth or token)
+    if not info:
         raise WebSocketDisconnect(code=1008)
-    from src.infrastructure.auth.auth import verify_access_token
-    try:
-        return verify_access_token(t)
-    except Exception:
-        raise WebSocketDisconnect(code=1008)
+    return info
 
 
 # ── WebSocket: Event push ─────────────────────────────────────────────────
 
 @router.websocket("/ws")
 async def ws_endpoint(websocket: WebSocket):
-    token = websocket.query_params.get("token", "")
     try:
-        from src.infrastructure.auth.auth import verify_access_token
-        payload = verify_access_token(token)
-    except Exception:
+        info = _ws_ticket_auth(
+            "ws-events",
+            websocket.query_params.get("token"),
+            websocket.query_params.get("auth"),
+        )
+    except WebSocketDisconnect:
         await websocket.close(code=1008)
         return
-    family_id = payload["family"]
+    family_id = info["family_name"]
+    ws_role = info.get("role", "")
     await _state._ws_manager.connect(websocket, family_id=family_id)
     if _state._notifier:
         try:
@@ -90,7 +116,9 @@ async def ws_endpoint(websocket: WebSocket):
             raw = await websocket.receive_text()
             try:
                 msg = json.loads(raw)
-                if msg.get("type") == "motor":
+                # Motor qua WS: adult-only — nhất quán với REST /api/motor/*
+                # (đợt 3: "adult-only = motor/* 9 lệnh"). Role con → bỏ qua lệnh.
+                if msg.get("type") == "motor" and ws_role in ("owner", "parent"):
                     cmd = msg.get("cmd", "")
                     speed = int(msg.get("speed", 50))
                     duration_ms = min(int(msg.get("duration_ms", 800)), _MAX_DURATION_MS)
@@ -130,10 +158,10 @@ async def audio_stream(websocket: WebSocket, token: Optional[str] = Query(None),
     """
     Stream audio từ mic phòng → browser (1 chiều).
     Format: PCM 16-bit little-endian, 16kHz, mono.
-    Auth qua query param: /api/audio/stream?token=JWT_ACCESS_TOKEN
+    Auth: ticket dùng-một-lần qua ?auth= (lấy từ POST /api/ws/ticket?channel=audio).
     """
     try:
-        await _ws_verify_token(token, auth)
+        _ws_ticket_auth("ws-audio", token, auth)
     except WebSocketDisconnect:
         await websocket.close(code=1008)
         return
@@ -234,10 +262,10 @@ async def mom_audio_receive(websocket: WebSocket, token: Optional[str] = Query(N
     """
     Nhận audio PCM float32 từ browser điện thoại mẹ → phát qua loa robot.
     Format: PCM float32, 16000Hz, mono (Web Audio API getUserMedia).
-    Auth: /api/mom/audio?token=JWT_ACCESS_TOKEN
+    Auth: ticket dùng-một-lần qua ?auth= (POST /api/ws/ticket?channel=mom, adult-only).
     """
     try:
-        await _ws_verify_token(token, auth)
+        _ws_ticket_auth("ws-mom", token, auth)
     except WebSocketDisconnect:
         await websocket.close(code=1008)
         return

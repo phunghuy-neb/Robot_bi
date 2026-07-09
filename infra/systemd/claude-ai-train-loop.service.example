@@ -1,0 +1,46 @@
+[Unit]
+Description=Claude/Fable Robot Bi AI Training Loop (read-only)
+Documentation=file:///home/huyphung/Robot_bi/.claude-ai-train/STATUS.md
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=/home/huyphung/Robot_bi
+ExecStart=/home/huyphung/Robot_bi/scripts/claude_ai_train_loop.py --loop --max-rounds 0
+Environment=HOME=/home/huyphung
+Environment=PATH=/home/huyphung/.nvm/versions/node/v22.19.0/bin:/home/huyphung/bin:/usr/local/bin:/usr/bin:/bin
+Environment=CLAUDE_AI_TRAIN_CLAUDE=/home/huyphung/bin/claude-review-loop-account
+Environment=CLAUDE_AI_TRAIN_MODEL=claude-fable-5
+Environment=CLAUDE_AI_TRAIN_EFFORT=xhigh
+Environment=CLAUDE_AI_TRAIN_FALLBACK_MODEL=claude-opus-4-8
+Environment=CLAUDE_AI_TRAIN_FALLBACK_EFFORT=xhigh
+Environment=CLAUDE_AI_TRAIN_FALLBACK_ON_LIMIT=true
+Environment=CLAUDE_AI_TRAIN_MAX_TURNS=80
+Environment=CLAUDE_AI_TRAIN_INTERVAL_SECONDS=0
+Environment=CLAUDE_AI_TRAIN_LIMIT_RETRY_SECONDS=120
+Environment=CLAUDE_AI_TRAIN_TIMEOUT_SECONDS=7200
+Environment=CLAUDE_AI_TRAIN_NOTIFY=true
+Environment=CLAUDE_AI_TRAIN_NOTIFY_APP=Claude-AI-Train-Loop
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=60
+TimeoutStopSec=45
+Nice=10
+IOSchedulingClass=idle
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/huyphung/.claude-profiles/review-loop
+ReadWritePaths=/home/huyphung/Robot_bi/.claude-ai-train
+ReadWritePaths=/home/huyphung/Robot_bi/docs
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictRealtime=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=default.target

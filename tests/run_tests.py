@@ -10915,6 +10915,109 @@ test("116.1 age_style: đúng 4 dải tuổi + rỗng khi không biết",       
 test("116.2 giọng nói theo bé ACTIVE: 16→THPT, đổi 4→MẦM NON",             test_116_2_voice_persona_uses_active_child_age)
 test("116.3 Hỏi Bi/teach-back nhận child_id + 404 khác nhà",               test_116_3_explain_and_teachback_accept_child_age)
 
+# == GROUP 117: Ticket WebSocket (V03 đợt 2 — không JWT trên URL) ===========
+print("\n[Group 117] Ticket WebSocket dùng-một-lần (V03 đợt 2)")
+
+
+def test_117_1_ws_ticket_endpoint_permissions():
+    """POST /api/ws/ticket: parent 200 cả 3 kênh; con: events 200 / mom 403;
+    kênh lạ 400; không auth 401."""
+    from fastapi.testclient import TestClient
+    from src.api.server import app
+
+    fam = f"wst-{_uuid.uuid4().hex[:6]}"
+    _, h = _admin_mk_user("wst", fam, False)
+    kid_h = _110_mk_child_account(fam)
+    client = TestClient(app)
+
+    for ch in ("events", "audio", "mom"):
+        r = client.post(f"/api/ws/ticket?channel={ch}", headers=h)
+        assert r.status_code == 200 and r.json().get("ticket"), f"parent {ch}: {r.text}"
+
+    assert client.post("/api/ws/ticket?channel=events", headers=kid_h).status_code == 200
+    assert client.post("/api/ws/ticket?channel=mom", headers=kid_h).status_code == 403, \
+        "kênh mom phải adult-only (nhất quán /api/mom/start)"
+    assert client.post("/api/ws/ticket?channel=hack", headers=h).status_code == 400
+    assert client.post("/api/ws/ticket?channel=events").status_code == 401
+
+
+def test_117_2_ws_rejects_full_jwt_accepts_ticket():
+    """WS /ws: JWT đầy đủ trên URL bị đóng 1008; ticket hợp lệ kết nối được;
+    ticket đã dùng → bị từ chối (một-lần)."""
+    from fastapi.testclient import TestClient
+    from starlette.websockets import WebSocketDisconnect as _WSD
+    from src.api.server import app
+    from src.infrastructure.auth.auth import create_access_token
+
+    fam = f"wsj-{_uuid.uuid4().hex[:6]}"
+    user, h = _admin_mk_user("wsj", fam, False)
+    jwt = create_access_token(str(user["user_id"]), fam)
+    client = TestClient(app)
+
+    try:
+        with client.websocket_connect(f"/ws?token={jwt}"):
+            raise AssertionError("JWT đầy đủ trên URL phải bị từ chối")
+    except _WSD:
+        pass
+
+    ticket = client.post("/api/ws/ticket?channel=events", headers=h).json()["ticket"]
+    with client.websocket_connect(f"/ws?auth={ticket}"):
+        pass  # kết nối chấp nhận = auth ticket OK
+
+    try:
+        with client.websocket_connect(f"/ws?auth={ticket}"):
+            raise AssertionError("ticket đã dùng phải bị từ chối (một-lần)")
+    except _WSD:
+        pass
+
+
+def test_117_3_audio_and_mom_ws_reject_jwt():
+    """WS /api/audio/stream và /api/mom/audio: JWT đầy đủ trên URL bị đóng 1008."""
+    from fastapi.testclient import TestClient
+    from starlette.websockets import WebSocketDisconnect as _WSD
+    from src.api.server import app
+    from src.infrastructure.auth.auth import create_access_token
+
+    fam = f"wsm-{_uuid.uuid4().hex[:6]}"
+    user, _h = _admin_mk_user("wsm", fam, False)
+    jwt = create_access_token(str(user["user_id"]), fam)
+    client = TestClient(app)
+
+    for path in ("/api/audio/stream", "/api/mom/audio"):
+        try:
+            with client.websocket_connect(f"{path}?token={jwt}"):
+                raise AssertionError(f"{path}: JWT trên URL phải bị từ chối")
+        except _WSD:
+            pass
+
+
+def test_117_4_ticket_scope_ttl_one_time():
+    """Ticket sai scope → None; hết hạn → None; camera flow (protected) vẫn
+    dùng-một-lần qua consume_ticket."""
+    import time as _time
+    from src.api.routers.ops_router import issue_ticket, consume_ticket, _tickets
+
+    cu = {"user_id": "u1", "family_name": "famT", "role": "parent"}
+
+    t1 = issue_ticket("camera", cu)
+    assert consume_ticket("ws-events", t1) is None, "sai scope phải bị từ chối"
+    assert consume_ticket("camera", t1) is None, "sai scope cũng phải đốt ticket (pop)"
+
+    t2 = issue_ticket("ws-events", cu)
+    info = consume_ticket("ws-events", t2)
+    assert info and info["family_name"] == "famT" and info["role"] == "parent"
+    assert consume_ticket("ws-events", t2) is None, "dùng-một-lần"
+
+    t3 = issue_ticket("ws-mom", cu)
+    _tickets[t3]["expires"] = _time.monotonic() - 1
+    assert consume_ticket("ws-mom", t3) is None, "hết hạn phải bị từ chối"
+
+
+test("117.1 /api/ws/ticket: phân quyền theo kênh (mom adult-only)",        test_117_1_ws_ticket_endpoint_permissions)
+test("117.2 WS /ws: từ chối JWT-URL, nhận ticket, một-lần",                test_117_2_ws_rejects_full_jwt_accepts_ticket)
+test("117.3 WS audio/mom: từ chối JWT-URL",                                test_117_3_audio_and_mom_ws_reject_jwt)
+test("117.4 Ticket: scope + TTL + dùng-một-lần",                           test_117_4_ticket_scope_ttl_one_time)
+
 # == RESULTS ================================================================
 print("\n" + "=" * 60)
 total = len(passed) + len(failed)
