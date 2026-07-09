@@ -1,23 +1,21 @@
 # DESIGN_SPEC.md — Đặc tả thiết kế Parent App Robot Bi
 
-> Cập nhật: 2026-07-07
+> Cập nhật: 2026-07-10 (đồng bộ quyết định phiên thiết kế 2026-07-09)
 > **Đây là nguồn sự thật về thiết kế. UI lệch so với file này được coi là bug.**
-> File này tổng hợp các quyết định thiết kế đã chốt (2026-07-07) và ĐỐI CHIẾU với token thật
-> đang có trong repo (`frontend/parent_app/src/styles.css` + `docs/DESIGN_SYSTEM.md` v2, user duyệt 2026-07-05).
+> Wireframe + số đo từng màn: `docs/UI_LAYOUT.md`. Mô hình gọi + camera: `docs/CALL_SPEC.md`.
 >
-> **Quan hệ với DESIGN_SYSTEM.md**: DESIGN_SYSTEM.md v2 là bảng token gốc (đã nằm trong code).
-> DESIGN_SPEC.md bổ sung tầng nguyên tắc (responsive, IA, chat Bi, motion, empty state, an toàn trẻ em)
-> và ghi nhận xung đột. Về **giá trị token**: 5 xung đột spec ↔ code đã được user quyết ngày
-> **2026-07-07 theo hướng GIỮ GIÁ TRỊ CODE** — file không còn xung đột token treo (chi tiết ở mục
-> "Xung đột spec ↔ code — ĐÃ GIẢI QUYẾT" cuối file). Khi mâu thuẫn về **nguyên tắc/hành vi UI**:
-> file này thắng.
+> File này đã GỘP phần còn giá trị của bảng token v2 cũ (`DESIGN_SYSTEM.md`, user duyệt 2026-07-05 —
+> file đó đã gộp về đây và bị gỡ 2026-07-10). Các quyết định 2026-07-07 bị phiên 2026-07-09 lật
+> được ghi chú tại chỗ và liệt kê trong `.claude/handoff.md` mục "Đã lật quyết định cũ".
 >
-> Quy ước nhãn: giá trị không nhãn = **đã có trong code** (`styles.css`). Nhãn **(đề xuất — chưa có trong code)**
-> = cần thêm khi implement. Nhãn **✓ Đã chốt** = từng là xung đột spec ↔ code, user đã quyết (2026-07-07).
+> Quy ước nhãn: giá trị không nhãn = **đã có trong code** (`styles.css`). Nhãn
+> **(2026-07-09 — chưa có trong code)** = quyết định mới, cần áp khi implement.
 
 Stack thật: React 18 + Vite 5 + **Tailwind CSS v4** (token khai báo trong `src/styles.css` bằng
 `:root`/`.dark` + `@theme inline`, **không có tailwind.config.js**), react-router-dom v7, lucide-react.
-Font: Baloo 2 (display 600/700) + Be Vietnam Pro (body 400/500/600). Cấm hex cứng trong JSX —
+Font: **MỘT họ duy nhất — Be Vietnam Pro** (400/500/600/700, Google Fonts, subset vietnamese)
+**(2026-07-09 — chưa có trong code)**: hệ hai họ chữ cũ (display riêng + body riêng) bị bỏ;
+khi implement, `--font-display` trỏ về cùng Be Vietnam Pro rồi gỡ dần. Cấm hex cứng trong JSX —
 component chỉ dùng class Tailwind map từ semantic token.
 
 ---
@@ -26,18 +24,22 @@ component chỉ dùng class Tailwind map từ semantic token.
 
 ### Nguyên tắc
 
-- Bề mặt học tập/của bé mặc định **light theme** (nền sáng, thẻ nổi). Dark là tùy chọn phụ —
-  đã có sẵn trong code qua class `.dark` trên `<html>`, token semantic tự đổi giá trị.
-- Màu pastel **mã hóa nhóm, không ngẫu nhiên**: mỗi nhóm/môn một tông cố định. Icon minh họa môn
-  đặt trong container nền pastel theo đúng tông nhóm.
-- Semantic: done = xanh lá, in-progress/chú ý = vàng, cần cải thiện = đỏ. **Luôn kèm icon/chữ,
-  không bao giờ chỉ dựa màu** (band mastery, badge trạng thái luôn có text).
+- Bề mặt học tập/của bé mặc định **light theme** (nền sáng). Dark là tùy chọn phụ — đã có sẵn
+  trong code qua class `.dark` trên `<html>`, token semantic tự đổi giá trị.
+- **Tím `#6D5FE8` là SẮC MÀU BÃO HOÀ DUY NHẤT của app** (2026-07-09). Mọi màu bão hoà khác phải
+  có lý do sống còn (an toàn, ngữ nghĩa trạng thái) — không trang trí.
+- **Trang chủ tối đa 2 sắc màu bão hoà** (2026-07-09) — điều kiện dừng số 5.
+- **Đỏ chỉ dùng cho nút `DỪNG` và cảnh báo an toàn. Không nơi nào khác** (2026-07-09).
+- Màu nhóm môn **mã hóa nhóm, không ngẫu nhiên**, nhưng bị hạ cấp thành **nền pastel + màu glyph**
+  và **CHỈ sống trong khu Học tập** — không xuất hiện ở Trang chủ / Giám sát / Theo dõi (2026-07-09).
+- Semantic: done = xanh lá, in-progress/chú ý = vàng. **Luôn kèm icon/chữ, không bao giờ chỉ dựa
+  màu** (band mastery, badge trạng thái luôn có text).
 
 ### Token thật (light / dark)
 
 | Token | Light | Dark | Dùng |
 |---|---|---|---|
-| `--bg` | `#F7F7FB` | `#121320` | Nền trang — trắng ngả lavender rất nhạt ✓ đúng quyết định |
+| `--bg` | `#F7F7FB` | `#121320` | Nền trang — trắng ngả lavender rất nhạt |
 | `--surface` | `#FFFFFF` | `#1A1B2A` | Nền thẻ (card) |
 | `--surface-2` | `#F1F1F8` | `#222438` | Khối lồng trong card |
 | `--overlay` | `#FFFFFF` | `#2B2D45` | Modal/dropdown |
@@ -46,11 +48,11 @@ component chỉ dùng class Tailwind map từ semantic token.
 | `--muted` | `#64647E` | `#9C9DB6` | Chữ phụ |
 | `--faint` | `#8A8AA3` | `#787A96` | Chữ mờ/label |
 | `--line` / `--line-2` | `#E4E4EF` / `#D4D4E4` | `#2C2E48` / `#3A3C5C` | Viền mảnh / viền đậm |
-| `--brand` | `#6D5FE8` | `#8B7CF2` | **Brand tím Bi** — khớp quyết định #6D5FE8 |
+| `--brand` | `#6D5FE8` | `#8B7CF2` | **Brand tím Bi** |
 | `--brand-strong` | `#5947D1` | `#ADA0F7` | Hover/pressed |
 | `--ok` / `--ok-soft` | `#16A34A` / `#DCFCE7` | `#4ADE80` / `#123524` | Done / thành công |
 | `--warn` / `--warn-soft` | `#F59E0B` / `#FEF3C7` | `#FBBF24` / `#3A2C0E` | In-progress / chú ý |
-| `--err` / `--err-soft` | `#DC2626` / `#FEE2E2` | `#F87171` / `#3D1515` | Cần cải thiện / lỗi |
+| `--err` / `--err-soft` | `#DC2626` / `#FEE2E2` | `#F87171` / `#3D1515` | CHỈ nút DỪNG + cảnh báo an toàn (2026-07-09) |
 | `--info` / `--info-soft` | `#0EA5E9` / `#E0F2FE` | `#38BDF8` / `#12314A` | Thông tin |
 | `--color-star` | `#FFC400` | `#FFC400` | Sao thưởng |
 
@@ -58,191 +60,204 @@ Thang brand đầy đủ (primitive cố định trong code): `b-50 #F1EFFE` →
 → `b-300 #ADA0F7` → `b-400 #8B7CF2` → `b-500 #6D5FE8` → `b-600 #5947D1` → `b-700 #4838AC`
 → `b-800 #392D85` → `b-900 #2B2263`.
 
-### Màu nhóm/môn (trong code)
+### Màu nhóm môn
 
-| Token | Hex | Nhóm |
-|---|---|---|
-| `--color-cat-lang` | `#0EA5E9` (xanh trời) | Ngôn ngữ |
-| `--color-cat-stem` | `#6D5FE8` (tím) | Toán & KHTN |
-| `--color-cat-soc` | `#F97316` (cam) | Xã hội |
-| `--color-cat-art` | `#EC4899` (hồng) | Năng khiếu |
-| `--color-cat-skill` | `#16A34A` (xanh lá) | Kỹ năng & khác |
+| Token | Trong code | Giá trị mới (2026-07-09 — chưa có trong code) | Nhóm |
+|---|---|---|---|
+| `--color-cat-lang` | `#0EA5E9` (xanh trời) | giữ | Ngôn ngữ |
+| `--color-cat-stem` | `#6D5FE8` (tím) | **`#0D9488` (teal)** — trả tím về cho thương hiệu | Toán & KHTN |
+| `--color-cat-soc` | `#F97316` (cam) | giữ | Xã hội |
+| `--color-cat-art` | `#EC4899` (hồng) | giữ | Năng khiếu |
+| `--color-cat-skill` | `#16A34A` (xanh lá) | giữ | Kỹ năng & khác |
 
-> **✓ Đã chốt (2026-07-07): giữ màu nhóm trong code** — ngôn ngữ = xanh trời `#0EA5E9`,
-> toán & KHTN = tím `#6D5FE8`, xã hội = cam `#F97316`. Đề xuất đảo màu ("ngôn ngữ tím / toán xanh /
-> xã hội vàng") bị bỏ — nó chỉ suy từ mockup, không có căn cứ hơn code; brand đã là tím.
-> **Bất biến: một nhóm — một tông cố định trên toàn app.**
+> ⚠ **Lật quyết định (2026-07-09)**: quyết định 2026-07-07 "giữ Toán & KHTN = tím theo code" bị
+> lật — Toán–KHTN đổi sang `#0D9488` để tím là sắc bão hoà duy nhất của thương hiệu.
+> Đồng thời cách dùng đổi: 5 màu nhóm không còn là màu "tô cả app" — chúng chỉ còn sống dưới dạng
+> **nền pastel của ô icon môn + màu glyph**, và **chỉ trong khu Học tập**.
 
-Nền pastel container icon theo nhóm **(đề xuất — chưa có trong code)**: dùng tint ~12–16% của màu nhóm
+Nền pastel ô icon môn theo nhóm **(2026-07-09 — chưa có trong code)**: tint ~12–16% của màu nhóm
 trên nền trắng, ví dụ `color-mix(in srgb, var(--color-cat-lang) 14%, white)`; dark mode dùng
 `color-mix(... 22%, var(--surface))`.
 
 ### Nút chính
 
-- Nút `pri` = **brand phẳng** (`--brand`, chữ `--on-brand`) — theo code + DESIGN_SYSTEM.
-- **✓ Đã chốt (2026-07-07): nút chính brand phẳng**; bỏ đề xuất gradient tím. (Ghi chú: nếu sau này
-  muốn thử gradient, chỉ đổi một biến — nhưng mặc định phẳng.)
+- Nút `pri` = **brand phẳng** (`--brand`, chữ `--on-brand`) — theo code. ✓ Đã chốt 2026-07-07,
+  không đổi.
 
 ### Ví dụ đúng/sai
 
-- ✅ Badge "Hoàn thành" = nền `--ok-soft` + chữ `--ok` + icon check.
+- ✅ Badge "Hoàn thành" = nền `--ok-soft` + chữ tối + icon check.
 - ❌ Chấm tròn xanh lá đứng một mình để báo "done" (màu là tín hiệu duy nhất).
+- ❌ Thẻ môn Toán tô tím trên Trang chủ (màu nhóm ra khỏi khu Học tập).
 - ❌ `style={{color:'#6d5fe8'}}` trong JSX — phải dùng class token (`text-brand`).
 
 ---
 
 ## 2. Thẻ & Độ nổi
 
-### Nguyên tắc
+### Nguyên tắc — thẻ là NGOẠI LỆ, không phải mặc định (2026-07-09)
 
-- Bo góc thẻ **16px** (token radius card trong DESIGN_SYSTEM; mood bé được lên 20–24px). Quyết định
-  mới "16–20px" tương thích — chuẩn hóa: **card thường 16px, card mood bé 20px**.
-- Shadow mềm khuếch tán, **không bóng đen gắt**.
+Một khối chỉ được là **thẻ** khi thoả cả ba: **(1) bấm được**, **(2) là vật rời sắp xếp lại
+được**, **(3) nổi lên trên nội dung**. KHÔNG là thẻ: nhóm chỉ số, tiêu đề khu, danh sách hàng,
+biểu đồ. **Bốn màn chính (Trang chủ / Giám sát / Học tập / Theo dõi) không có lưới thẻ nào.**
+
+- Bo góc thẻ **16px** (mood playful được lên 20px).
+- Thẻ có trần **`max-width: 380px`** ở mọi bề rộng màn (2026-07-09) — điều kiện dừng số 1.
+- Shadow mềm khuếch tán, **không bóng đen gắt**. Dark mode: shadow tăng alpha ~0.4–0.55 hoặc thay
+  bằng viền + thang surface.
 - **Trên nền tối, độ nổi = nền thẻ sáng hơn nền trang + viền mảnh (`--line`), KHÔNG dựa drop-shadow.**
-  Code đã đúng tinh thần này: dark elevation đi bằng thang surface `#121320 → #1A1B2A → #222438 → #2B2D45`.
+  Code đã đúng tinh thần: dark elevation đi bằng thang surface `#121320 → #1A1B2A → #222438 → #2B2D45`.
 
 ### Token shadow thật (light)
 
 | Token | Giá trị | Dùng |
 |---|---|---|
 | `--shadow-c-sm` | `0 1px 2px rgba(30,30,46,.06)` | Hover nhẹ, chip |
-| `--shadow-c-md` | `0 4px 12px rgba(30,30,46,.08)` | **Card nổi mặc định** |
+| `--shadow-c-md` | `0 4px 12px rgba(30,30,46,.08)` | Thẻ nổi (khi đúng là thẻ) |
 | `--shadow-c-lg` | `0 12px 32px rgba(30,30,46,.12)` | Modal, popover |
-| `--shadow-clay` | `0 4px 0 var(--clay-color)` (`rgba(72,56,172,.85)`) | Chỉ nút mood bé |
+| `--shadow-clay` | `0 4px 0 var(--clay-color)` (`rgba(72,56,172,.85)`) | Chỉ nút mood playful |
 
-> **✓ Đã chốt (2026-07-07): giữ shadow của code** (`rgba(30,30,46,.08)` — ink trung tính);
-> bỏ đề xuất shadow ngả tím `rgba(80,70,180,.08)`. Hai giá trị rất gần nhau về cảm quan.
+> ✓ Đã chốt 2026-07-07 (không đổi): shadow ink trung tính `rgba(30,30,46,.08)`.
 
 ### Hover
 
-- Thẻ tương tác được: `translateY(-2px)` + shadow lên một nấc (`md` → `lg`). **(đề xuất — chưa có
-  utility trong code; thêm class dùng chung, ví dụ `.card-lift`)**. Chỉ áp cho thẻ bấm được — thẻ
-  thuần hiển thị không hover-lift (tránh báo hiệu sai khả năng click).
+- Thẻ tương tác được: `translateY(-2px)` + shadow lên một nấc (`md` → `lg`) **(chưa có utility
+  trong code — thêm class dùng chung `.card-lift`)**. Chỉ áp cho thẻ bấm được — khối thuần hiển thị
+  không hover-lift (tránh báo hiệu sai khả năng click).
 - Transition chỉ trên `transform` + `box-shadow`, ~150–200ms ease-out.
 
 ---
 
-## 3. Icon
+## 3. Icon (tóm tắt — hệ thống đầy đủ ở mục 13)
 
-Đây là **hướng đã chốt về nguyên tắc; nguồn asset cụ thể quyết sau.**
-
-- **Icon giao diện**: một bộ outline nhất quán duy nhất — code đang dùng **lucide-react** (stroke 2px,
-  đầu tròn) ✓. **KHÔNG trộn bộ khác** (không thêm Tabler/Heroicons/Font Awesome lẻ tẻ). Cỡ chuẩn
-  20px trong dòng chữ, 24px đứng một mình **(đề xuất)**.
-- **Icon minh họa môn/nhóm**: phong cách **3D bo tròn có khối** (hướng bộ 3dicons, CC0), đặt trong
-  container pastel theo màu nhóm (mục 1). **Asset thật cần tải riêng về repo, không chụp/cắt từ
-  mockup.** (đề xuất — code hiện dùng emoji môn học + 9 PNG mascot.)
-- **Mascot Bi & logo**: cần bộ nhất quán, định hướng **vector/SVG** để đổi tư thế + animate được.
-  Nguồn quyết sau — hiện code có 9 PNG mascot, coi là placeholder cho tới khi có bộ vector.
+- **Một bộ duy nhất: Lucide outline** (lucide-react). KHÔNG trộn bộ khác, KHÔNG biến thể filled.
+- `strokeWidth: 1.5` ở cỡ 20–24px, `1.75` ở cỡ 16–18px (2026-07-09 — thay mặc định stroke 2px).
+- **Icon môn học**: ô vuông bo 16px, nền pastel của NHÓM, ruột là glyph Lucide màu đậm của nhóm
+  (2026-07-09). ⚠ Lật quyết định: hướng "bộ icon 3D có khối (3dicons CC0)" cũ bị bỏ —
+  **KHÔNG mua bộ icon 3D ở giai đoạn này.**
+- **Emoji bị xoá khỏi TẦNG DỮ LIỆU** (2026-07-09 — chưa có trong code): cột `emoji` trong
+  `MODULE_META`, `learning_items`, `LESSONS` đổi thành cột `icon` chứa tên Lucide. GIỮ emoji trong
+  NỘI DUNG bài học (🐘 trên flashcard là nội dung, không phải giao diện).
+- Mascot Bi & logo: xem mục 14 (đã quyết — không còn "nguồn quyết sau").
 
 ---
 
 ## 4. Typography
 
-Font thật trong code: `--font-display: 'Baloo 2'` / `--font-body: 'Be Vietnam Pro'` (Google Fonts,
-subset vietnamese). Body mặc định 16px / line-height 1.6; h1–h3 tự động dùng Baloo 2, line-height 1.15.
+Font trong code hiện tại: hai họ (`--font-display` riêng + `--font-body: 'Be Vietnam Pro'`).
+**Quyết định 2026-07-09 (chưa có trong code): MỘT họ Be Vietnam Pro cho toàn app** — bỏ họ display
+cũ khỏi spec; khi implement, mọi token font trỏ về Be Vietnam Pro.
 
-Thang đầy đủ (DESIGN_SYSTEM v2 — nguồn cho code):
+### Thang chữ (2026-07-09 — thay trọn thang cũ 7 mức)
 
-| Role | Font / weight | Size / line-height |
+| Cỡ | line-height | Vai trò |
 |---|---|---|
-| Display | Baloo 2 700 | clamp(30→44px) / 1.1 |
-| H1 | Baloo 2 700 | 30 / 1.15 |
-| H2 | Baloo 2 600 | 24 / 1.2 |
-| H3 | Be Vietnam Pro 600 | 18 / 1.35 |
-| Body | Be Vietnam Pro 400 | 16 / 1.6 — mobile không nhỏ hơn 16 |
-| Small | Be Vietnam Pro 400 | 13.5 / 1.5 |
-| Label | Be Vietnam Pro 600 | 12 / 1.4, uppercase, letter-spacing .1em |
-| Số liệu | `tabular-nums` (utility `.tabular` có sẵn) | — |
+| **40** | **1.2 — SÀN CỨNG** (để dấu tiếng Việt ế ữ ộ ằ không bị cắt; cấm 1.1) | Câu chủ đề của màn — **ĐÚNG MỘT phần tử cỡ 40 mỗi màn. Hai cái = lỗi.** |
+| 20 | 1.4 | Câu phụ, tiêu đề khu |
+| 16 | 1.6 | Body — mobile không nhỏ hơn 16 |
+| 14 | 1.5 | Nhãn, meta, chú thích |
 
-**Luật mỗi màn hình (quyết định mới)**: tối đa **~4 mức chữ trên một màn** —
-Display/hero · Section title · Card title · Label-meta. Thang trên là kho để chọn, không phải
-giấy phép dùng cả 7 mức cùng lúc.
+- Tối đa **4 mức chữ mỗi màn** (thang trên là toàn bộ kho).
+- Số liệu dùng `tabular-nums` (utility `.tabular` có sẵn trong code).
+- **Nhãn KPI được xuống 2 dòng, `min-height` cố định** để mọi KPI cùng hàng cùng chiều cao.
+- Nhãn phụ (vd "12 đề") phải **nhỏ VÀ mờ hơn tên chính rõ rệt**: 14px + màu `--muted`/`--faint` —
+  không bao giờ cùng cỡ-cùng-màu với tên chính.
 
-Nhãn phụ (vd "12 đề") phải **nhỏ VÀ mờ hơn tên chính rõ rệt**: dùng Small/Label với màu `--muted`
-hoặc `--faint` — không bao giờ cùng cỡ-cùng-màu với tên chính.
+### Spacing (gộp từ bảng token v2)
 
-- ✅ Card môn: tên môn H3 18px `--ink` + "12 đề" 13.5px `--muted`.
-- ❌ "12 đề" 16px màu `--ink-2` ngay dưới tên 18px — không đủ tương phản thứ bậc.
+- Thang spacing bội số 4: `4 · 8 · 12 · 16 · 24 · 32 · 48 · 64`.
+- **Khoảng cách phải TƯƠNG PHẢN** (2026-07-09): trong nhóm 4–8px, giữa nhóm 32–48px.
+  Khoảng cách đều nhau là nguyên nhân cơ học của cảm giác "trống trải".
+- Khe giữa thẻ trong lưới: **cố định 16px** (xem mục 5).
 
 ---
 
-## 5. Responsive
+## 5. Responsive & Lưới
 
 ### Nguyên tắc gốc
 
-- **Mobile-first**: thiết kế mobile trước rồi nới lên desktop. Mọi mốc lấy chuẩn theo **vùng chứa
-  nội dung**, không theo viewport (trừ chiều rộng sidebar).
+- **Mobile-first**: thiết kế mobile trước rồi nới lên desktop.
 - Màn rộng hơn → **thêm lề, không giãn nội dung**.
 - Dùng `dvh` thay `vh`; `env(safe-area-inset-bottom)` cho bottom-nav; **không cuộn ngang ở mọi cỡ**.
 
+### Ba luật lưới (2026-07-09 — thay trọn luật lưới cũ)
+
+1. **Số cột TƯỜNG MINH theo breakpoint** — lưới kiểu `repeat(auto-fill/auto-fit, minmax(…))` đã bỏ,
+   dùng cột tường minh (bản vá auto-fit chính là nguồn bug "thẻ bị kéo dãn"):
+   `<768` = **1 cột** · `768–1023` = **2** · `1024–1439` = **3** · `≥1440` = **4**.
+2. **Thẻ có trần `max-width: 380px`; khe giữa thẻ cố định `16px`**, không đổi theo bề rộng màn.
+3. **Chiều rộng dư đi ra LỀ NGOÀI** (`max-width` container + `margin-inline: auto`) — không vào
+   thẻ, không vào khe.
+
+Kèm theo: `grid-auto-rows: 1fr` (thẻ cùng hàng cùng cao); tên thẻ `line-clamp: 1`;
+**hàng cuối không được lẻ 1 thẻ** (điều kiện dừng số 3). KHÔNG nhồi thẻ/khối mới chỉ để lấp chỗ trống.
+
 ### Max-width nội dung
 
-- Layout tổng: container theo bậc màn, canh giữa — **1200px (từ xl 1440) → 1360px (từ 2xl 1920) →
-  khóa 1520px (từ 3xl 2560)** (chuẩn DESIGN_SYSTEM v2).
-- Vùng đọc chữ dài: **600–700px** (~65–75 ký tự/dòng) **(đề xuất — chưa có token trong code)**.
+- Container nội dung: **1200px**, canh giữa; thang theo bậc màn **1200 / 1360 (từ 2xl 1920) /
+  1520 (từ 3xl 2560)** giữ nguyên. ✓ Đã chốt 2026-07-07, không đổi.
+- Vùng đọc chữ dài: **600–700px** (~65–75 ký tự/dòng) **(chưa có token trong code)**.
 
-> **✓ Đã chốt (2026-07-07): giữ thang container 1200/1360/1520**; bỏ đề xuất một mốc ~1400px.
-
-### Breakpoint
+### Breakpoint & điều hướng khung
 
 Token thật trong code (`@theme`): `xs 360px · sm 480px · md 768px · lg 1024px · xl 1440px · 2xl 1920px · 3xl 2560px`.
 
-Ánh xạ hành vi chuẩn theo mốc code:
+| Vùng | Mốc | Nav | Lưới thẻ |
+|---|---|---|---|
+| Mobile | < 768 | **bottom-nav 5 mục** | 1 cột |
+| Tablet / laptop hẹp | 768 – 1439 | **icon-rail 76px** | 2 cột (768–1023) · 3 cột (1024–1439) |
+| Desktop | ≥ 1440 | **sidebar đầy đủ** | 4 cột |
 
-| Vùng | Mốc code | Layout |
-|---|---|---|
-| Mobile | < `md` 768 | 1 cột, **bottom-nav 5 mục**; lưới môn 2 cột (≥`sm` 480: 3 cột) |
-| Tablet | `md` 768 – `lg` 1024 | 2 cột, **sidebar thu icon** (icon-rail) thay bottom-nav |
-| Desktop | `lg` 1024 – `xl` 1440 | 3 cột: sidebar đầy đủ + nội dung + right rail (panel Bi) |
-| Rộng | > `xl` 1440 | Giữ 3 cột, áp max-width, phần thừa thành lề |
-
-> **✓ Đã chốt (2026-07-07): dùng `md` 768 làm điểm đổi bottom-nav → sidebar, KHÔNG thêm mốc 640.**
-> Giữ nguyên thang breakpoint của code (360/480/768/1024/1440/1920/2560); bảng hành vi trên là chuẩn.
-
-### Lưới thẻ
-
-- Lưới thẻ tự thêm cột: `grid-template-columns: repeat(auto-fill, minmax(220px, 1fr))`
-  **(đề xuất — chưa có utility trong code)**. Màn rộng → **thêm cột, thẻ KHÔNG kéo dài**.
-- Chống khoảng trống bằng bộ ba: **max-width container + minmax + giữ đủ nội dung**.
-  **KHÔNG nhồi thẻ/khối mới chỉ để lấp chỗ trống.**
+> ⚠ **Lật quyết định (2026-07-09)**: bảng cũ "768 đổi bottom-nav → sidebar; 1024 sidebar đầy +
+> khung chat ghim cạnh phải" bị thay: 768 chỉ đổi sang **icon-rail 76px**, sidebar đầy đủ chỉ từ
+> **≥1440**, và không có khung nào ghim cạnh phải (xem mục 7). Thang breakpoint của code giữ nguyên.
 
 ### Luật nội dung theo màn
 
 - Cùng một tập thông tin trên mọi cỡ màn — **chỉ đổi cách bày**, không đổi lượng thông tin.
-- Được phép: desktop hiện sẵn thứ mobile giấu sau "Xem thêm" (progressive disclosure ngược).
+- Được phép: desktop hiện sẵn thứ mobile giấu sau "Xem thêm".
 - Không được phép: thêm thông tin mới chỉ vì desktop có chỗ.
-- **Phép thử**: "nếu sản phẩm chỉ có mobile, có nhét thẻ này không?" — không → bỏ.
+- **Phép thử**: "nếu sản phẩm chỉ có mobile, có nhét khối này không?" — không → bỏ.
 
 ---
 
 ## 6. Điều hướng (IA)
 
-- **5 mục chính, giống hệt nhau trên mọi màn**: Trang chủ / Giám sát / Học tập / Theo dõi / (Nhật ký)
-  + nhóm **"Thêm"** gộp mục ít dùng: Khám phá, Cách học, Nhịp sinh hoạt, Nhiệm vụ & sao, Bạn bè,
-  Gia đình, Tài khoản & gói.
-- Mobile: **bottom-nav đúng 5 chỗ** (Nhật ký nằm trong "Thêm"). Desktop: sidebar được hiện nhiều mục hơn.
-- **Học tập là HUB có tab con**: chọn môn → Lộ trình / Luyện theo bài / Luyện theo đề / Thi thử.
-  Màn học chi tiết nằm **bên trong hub**, KHÔNG leo lên nav toàn cục.
-- Mỗi màn xếp theo **việc chính** của nó:
-  - Trang chủ = liếc nhanh (tóm tắt);
-  - Giám sát = xem real-time (camera là hero);
-  - Học tập = catalog (lưới 2 cột + "Xem tất cả" — **không cuộn ngang**);
-  - Theo dõi = phân tích (biểu đồ + số liệu, `tabular-nums`);
-  - Thêm = menu nhóm.
-- Luôn hiện "đang ở đâu": mục nav active tô đậm (nền `--brand`-tint + chữ brand) + **breadcrumb cho
-  trang sâu**.
+- **5 mục nav, giống hệt nhau trên mọi màn và mọi cỡ**: Trang chủ / Giám sát / Học tập / Theo dõi /
+  Thêm. Sidebar desktop KHÔNG hiện nhiều mục hơn — cùng đúng 5 mục.
+- Nhóm **"Thêm"**: 9 mục, 4 nhóm, **Nhật ký nằm ĐẦU** (2026-07-09); tiếp theo: Khám phá, Cách học,
+  Nhịp sinh hoạt, Nhiệm vụ & sao, Bạn bè, Gia đình, Tài khoản & gói, Cài đặt.
+- **Học tập là master-detail TRONG CÙNG MỘT ROUTE** (2026-07-09): ≥1024 cột trái 280px danh sách
+  môn xếp theo 5 nhóm (danh sách hàng, cuộn được) + trang môn bên phải; <1024 danh sách → chạm →
+  trang môn thay thế + nút back. Trang môn: tên môn (cỡ 40) + 4 tab con **Lộ trình / Luyện theo
+  bài / Luyện theo đề / Thi thử**. KHÔNG lưới thẻ. Màn học chi tiết nằm trong hub, KHÔNG leo lên
+  nav toàn cục. **Mặt nạ quyền bằng cờ, không bằng route.**
+- Mỗi màn xếp theo **việc chính** của nó (bố cục chi tiết: mục 11 + `docs/UI_LAYOUT.md`):
+  - Trang chủ = liếc nhanh; Giám sát = hai ô sống (mặt Bi đang chiếu | Bi đang thấy);
+  - Học tập = master-detail; Theo dõi = kết luận + phân tích; Thêm = menu một cột hẹp.
+- Luôn hiện "đang ở đâu": mục nav active = **viên nền brand-tint + nhãn đậm** (không đổi icon sang
+  filled) + breadcrumb cho trang sâu.
 - Điều hướng bằng react-router-dom, URL thật tiếng Việt không dấu (`/hoc-tap`, `/giam-sat`,
-  `/theo-doi`, `/nhat-ky`…) — F5/Back/deep-link phải hoạt động. Tab của tài khoản con lọc theo
-  role + `family_permissions` (server-side là gate thật — xem Protected Fixes trong PROJECT.md).
+  `/theo-doi`…) — F5/Back/deep-link phải hoạt động. Tab của tài khoản con lọc theo role +
+  `family_permissions` (server-side là gate thật — Protected Fixes trong PROJECT.md).
+- **Ba trục người dùng độc lập** (2026-07-09): trình độ nội dung theo NGƯỜI HỌC (3–18 tuổi) ·
+  role `child` / `member` / `owner` · mood giao diện `playful` / `gọn` theo NGƯỜI XEM.
+  Mood mặc định: người học ≤10 → playful, ≥11 → gọn; phụ huynh ghi đè được.
+  **`member` KHÔNG phải `parent`**: không thấy Giám sát, không đọc Nhật ký của người khác,
+  không sửa cờ `child_can_*`. Bộ chọn người học chỉ hiện khi có >1 người học.
 
 ---
 
-## 7. Chat Bi ngữ cảnh (luật hệ thống)
+## 7. Trợ lý Bi (chat ngữ cảnh)
 
-- Bi có mặt ở **mọi màn nội dung**: mobile = nút nổi (FAB) góc dưới (đặt trên bottom-nav, tôn trọng
-  safe-area); desktop = panel ghim ở right rail (khớp DESIGN_SYSTEM: "panel chat Bi ghim phải" từ `xl`).
-- Nhãn nút/panel **đổi theo ngữ cảnh**:
+- Bi có mặt ở mọi màn nội dung dưới dạng **FAB kiểu pill — ở MỌI breakpoint** (2026-07-09).
+  ⚠ Lật quyết định: phương án cũ "desktop ghim khung chat cạnh phải từ xl" bị bỏ hẳn — đây là
+  mâu thuẫn nội bộ cũ của mục này, nay thống nhất: chỉ FAB, bấm mở sheet/khung nổi rồi đóng lại.
+- FAB đặt góc dưới PHẢI, trên bottom-nav, tôn trọng safe-area. **Riêng màn Giám sát: FAB nằm góc
+  TRÁI** để không đứng gần nút `DỪNG` (2026-07-09).
+- Khi bé đang làm bài: **FAB bị GỠ KHỎI DOM** — không phải `opacity:0`, không phải `display:none`
+  (2026-07-09). Nộp bài / hết giờ mới gắn lại.
+- Nhãn nút **đổi theo ngữ cảnh**:
 
 | Màn | Nhãn |
 |---|---|
@@ -250,47 +265,48 @@ Token thật trong code (`@theme`): `xs 360px · sm 480px · md 768px · lg 1024
 | Hub học tập | "Hỏi Bi nên học gì" |
 | Trang môn | "Hỏi Bi cách học" |
 | Màn setup luyện/đề | "Hỏi Bi nên chọn cấu hình nào" |
-| **TRONG lúc làm bài** | **ẨN hoàn toàn** |
-| Sau khi nộp / hết giờ | Hiện lại: "Hỏi Bi cách giải" |
+| **TRONG lúc làm bài** | **Gỡ khỏi DOM** |
+| Sau khi nộp / hết giờ | Gắn lại: "Hỏi Bi cách giải" |
 
 - Nguyên tắc bất biến: **Bi giúp HỌC, không giúp QUA BÀI** — khóa lúc làm, mở lúc chữa.
-  (Toàn bộ mục này là đề xuất hành vi — chưa có trong code.)
+  (Hành vi chưa có trong code.)
 
 ---
 
-## 8. Chuyển động & Mascot động
+## 8. Chuyển động
 
-- Micro-interaction làm web "sống": thẻ hover nhấc nhẹ (mục 2); chuyển trang fade/slide nhẹ;
-  **đang tải dùng skeleton** (không màn trắng rồi nhảy nội dung); xong bài/đạt streak → hiệu ứng
-  nhỏ ăn mừng (confetti nhẹ/mascot nhún).
-- Mascot Bi động, chia mức chi phí:
-  - **Mức rẻ (dùng khắp nơi)**: CSS animation — chớp mắt, nhún, ăng-ten nhấp nháy.
-  - **Mức vừa**: Lottie cho vài khoảnh khắc đặc biệt (hoàn thành mốc lớn, lên hạng).
-  - **KHÔNG làm 3D thời gian thực** ở giai đoạn này.
-- **BẮT BUỘC (an toàn trẻ em + hiệu năng)**:
-  - Mọi animation chỉ dùng `transform` + `opacity` — không animate layout/width/height/top.
-  - Bọc trong `@media (prefers-reduced-motion: no-preference)`. Code đã có lưới an toàn toàn cục
-    trong `styles.css`: `prefers-reduced-motion: reduce` → `animation: none; transition: none`
-    trên mọi phần tử — animation mới vẫn phải viết theo hướng no-preference, không dựa mãi vào
-    lưới `!important` này.
-  - Animation nhẹ, chậm, **không chớp nhanh** (không nhấp nháy >3 lần/giây).
-- Mood Phụ huynh: animation tối thiểu. Mood Trẻ em: được phép thưởng/khích lệ nhiều hơn.
+- Micro-interaction: thẻ hover nhấc nhẹ (mục 2); chuyển trang fade/slide nhẹ; **đang tải dùng
+  skeleton** (không màn trắng rồi nhảy nội dung).
+- **Mọi animation chỉ dùng `transform` + `opacity`** — không animate layout/width/height/top,
+  không hiệu ứng vẽ 3D thời gian thực, không confetti lớn (xem mục 14: Bi cỡ lớn ăn mừng = KHÔNG).
+- Bọc trong `@media (prefers-reduced-motion: no-preference)`. Code đã có lưới an toàn toàn cục
+  trong `styles.css` (`prefers-reduced-motion: reduce` → `animation: none; transition: none`) —
+  animation mới vẫn phải viết theo hướng no-preference, không dựa mãi vào lưới `!important` này.
+- Animation nhẹ, chậm, **không chớp nhanh** (không nhấp nháy >3 lần/giây).
+- Mood `gọn`: animation tối thiểu. Mood `playful`: được khích lệ nhiều hơn — nhưng vẫn trong luật
+  transform+opacity ở trên. (Mood theo NGƯỜI XEM — mục 6, không theo màn.)
 
 ---
 
 ## 9. Empty state & Tiến độ
 
-- Trạng thái rỗng **có chủ đích**: mascot Bi xuất hiện + một câu mời gọi ấm áp + **đúng 1 nút hành
-  động**. KHÔNG để số 0 lạnh, không khoảng trắng trơ, không kẹt spinner vô hạn (DESIGN_SYSTEM đã
-  quy định: mọi vùng dữ liệu rỗng phải có empty state, placeholder trung thực "chưa hỗ trợ" cho phần
-  chưa có backend).
+- Trạng thái rỗng **có chủ đích**: avatar Bi + một câu mời gọi ấm áp + **đúng 1 nút hành động**.
+  KHÔNG để số 0 lạnh, không khoảng trắng trơ, không kẹt spinner vô hạn. Placeholder trung thực
+  "chưa hỗ trợ" cho phần chưa có backend.
   - ✅ "Bi chưa thấy đề nào ở đây. Tải đề đầu tiên lên nhé!" + nút "Tải đề lên".
   - ❌ "0 đề" giữa trang trắng.
-- Cân nhắc **dữ liệu mẫu cho tài khoản mới** (gắn nhãn rõ là mẫu) **(đề xuất — quyết khi làm onboarding)**.
-- Cảm giác tiến độ / "của tôi": khối **"Tiếp tục học"** (quay lại đúng chỗ đang dở) ở đầu hub Học tập;
-  streak; huy hiệu; thanh % / vòng tiến độ. Động lực nghiêng **"tiến bộ/làm chủ"** hơn "đua điểm" —
-  khớp band mastery hiện có: <60 "Cần cố gắng" (đỏ soft) · 60–79 "Khá" (vàng soft) · 80–89 "Thạo"
-  (sky soft) · ≥90 "Làm chủ" (xanh soft), luôn màu + chữ.
+- **Lỗi mạng KHÔNG được đội lốt trạng thái rỗng** (2026-07-09): mất mạng → số liệu cũ mờ đi + ghi
+  giờ ("số liệu của 14:02"), tuyệt đối không đổi thành "chưa có dữ liệu". (Nợ hiện trạng: `apiFetch`
+  đang nuốt lỗi mạng — ghi ở handoff, sửa trong đợt code.)
+- **Không con số nào được hiện ra mà thiếu nguồn**, trừ khi có ghi chú trung thực bên dưới
+  ("42 phút · chưa tính giờ học với robot") (2026-07-09). Component nhận `child_id` + `source`
+  ngay cả khi hôm nay là hằng số — thiết kế trước, dữ liệu sau.
+- Cân nhắc **dữ liệu mẫu cho tài khoản mới** (gắn nhãn rõ là mẫu) **(quyết khi làm onboarding)**.
+- Cảm giác tiến độ: khối **"Tiếp tục học"** ở đầu trang môn; streak; huy hiệu; thanh %/vòng tiến độ.
+  Động lực nghiêng **"tiến bộ/làm chủ"** hơn "đua điểm" — band mastery giữ 4 bậc + luôn màu + chữ:
+  <60 "Cần cố gắng" · 60–79 "Khá" · 80–89 "Thạo" (sky soft) · ≥90 "Làm chủ" (xanh soft).
+  ⚠ Band <60 phải đổi khỏi màu đỏ (đỏ chỉ dành cho DỪNG + cảnh báo an toàn — mục 1); màu thay thế
+  **[CHƯA QUYẾT]** (đề cử: `--warn-soft` + chữ tối — chờ user chốt).
 
 ---
 
@@ -299,18 +315,102 @@ Token thật trong code (`@theme`): `xs 360px · sm 480px · md 768px · lg 1024
 - **Không phơi dữ liệu nhạy cảm của bé** ra UI ngoài vùng đã phân quyền (family isolation +
   `family_permissions` server-side là bất biến — PROJECT.md Protected Fixes).
 - Số liệu kèm **ngữ cảnh** ("đúng 8/10, hơn hôm qua 2 câu") thay vì số trần.
-- **Vùng chạm ≥ 44×44px** (mục tiêu 48px) — đã là quy ước nút trong DESIGN_SYSTEM (`min-height 44px`).
-- Tương phản chữ đạt **WCAG AA** — **LUẬT (an toàn/accessibility — bắt buộc)** cho chữ cảnh báo:
-  chữ cảnh báo/nhãn nhỏ **KHÔNG được dùng `--warn` (#F59E0B) làm màu chữ trên nền trắng** (không đạt
-  WCAG AA — đây chính là lỗi P0 mà audit UI từng bắt: tương phản chữ cảnh báo chỉ ~1.93:1). Bắt buộc
-  một trong hai: **(a)** nền `--warn-soft #FEF3C7` + chữ tối đạt ≥4.5:1 (vd amber-800), hoặc
-  **(b)** `--warn` chỉ cho icon/viền, chữ dùng `--ink`. Áp cho **mọi text cảnh báo ở light theme**.
-- Luật tương tự cho các semantic khác ở cỡ chữ nhỏ trên nền trắng (`--ok #16A34A`, `--info #0EA5E9`,
-  `--err #DC2626` — info cùng vấn đề tương phản, ok/err sát ngưỡng): ưu tiên dùng biến `-soft` làm
-  nền + chữ tối, không dùng màu semantic trần làm màu chữ nhỏ.
+- **Vùng chạm ≥ 44×44px** (mục tiêu 48px) — đã là quy ước nút (`min-height 44px`).
+- Tương phản chữ đạt **WCAG AA — LUẬT bắt buộc, đo bằng công cụ** (điều kiện dừng số 6). Chữ cảnh
+  báo/nhãn nhỏ **KHÔNG được dùng `--warn` (#F59E0B) làm màu chữ trên nền trắng** (lỗi P0 audit UI
+  2026-07-06 từng bắt ~1.93:1). Bắt buộc một trong hai: **(a)** nền `--warn-soft` + chữ tối ≥4.5:1,
+  hoặc **(b)** `--warn` chỉ cho icon/viền, chữ dùng `--ink`. Áp cho mọi text cảnh báo ở light theme.
+- Luật tương tự cho semantic khác ở cỡ chữ nhỏ trên nền trắng (`--ok`, `--info`, `--err`):
+  ưu tiên biến `-soft` làm nền + chữ tối, không dùng màu semantic trần làm màu chữ nhỏ.
 - Focus ring có sẵn trong code: `outline: 3px solid color-mix(in srgb, var(--brand) 45%, transparent)`,
   offset 2px — không được tắt.
 - Child role không mở web ngoài out-of-flow (không `window.open` external — Protected Fix V04).
+
+---
+
+## 11. Bố cục theo màn (2026-07-09)
+
+Khuôn chung 4 màn chính: **một câu cỡ 40 → thứ đang sống → việc làm được → danh sách hàng cuộn
+được → Bi FAB.** Wireframe + số đo đầy đủ: `docs/UI_LAYOUT.md`.
+
+- **Trang chủ**: dải "việc cần làm" (chỉ hiện khi có; là chỗ DUY NHẤT được dùng màu bão hoà) →
+  avatar Bi 32px + câu "Bé ổn." (40) + câu phụ (20) → **3 chỉ số TRẦN, không thẻ** (phút học ·
+  bài làm · sao) → 2 cột `2fr/1fr` (hoạt động gần nhất cuộn được | robot + lối tắt). Bốn trạng
+  thái: có-việc-cần-làm · bình-yên · rỗng · **MẤT MẠNG** (số liệu cũ mờ + ghi giờ — mục 9).
+- **Giám sát** (giữ nguyên tên): câu 40 ("Minh đang học từ vựng.") → **HAI Ô SỐNG cùng cỡ** cạnh
+  nhau: "mặt Bi đang chiếu" (gương flashcard) | "Bi đang thấy" (camera, chạy sẵn, không phải bấm).
+  Ô camera có thanh điều khiển icon+chữ: `Mic` (công tắc gạt) · `Gọi` · `Chụp`, vùng chạm ≥44px.
+  Nhóm "thân thể Bi" tách riêng cách ≥52px: `Lái robot ▸` (gập lại) · `Cho Bi ngủ` · `DỪNG`
+  (bát giác, 64px, tô đặc). Trạng thái "Bi đang ngủ": hai ô sống biến mất, còn một câu + nút
+  "Đánh thức Bi". Ba chế độ Xem/Nói/Gọi + luật mic: `docs/CALL_SPEC.md`.
+- **Học tập**: master-detail cùng route (mục 6). Không lưới thẻ.
+- **Theo dõi**: câu KẾT LUẬN cỡ 40 thay tiêu đề ("Minh tiến bộ ở Toán, chững lại ở Tiếng Anh.") →
+  4 KPI trần, nhãn 2 dòng `min-height` cố định → biểu đồ `2fr` (`flex:1` + `min-height`,
+  **CẤM `height` px cứng**) + khối "cần ôn lại" `1fr`. Biểu đồ dán nhãn thẳng vào đầu đường,
+  KHÔNG chú giải, phân biệt bằng nét liền/nét đứt. MỘT nút hành động: "Giao cho Minh ôn".
+- **Thêm**: một cột hẹp `max-width: 560px` canh giữa — **đây là mẫu ĐÚNG, không phải lỗi**.
+  9 mục, 4 nhóm, Nhật ký ở ĐẦU.
+
+---
+
+## 12. Khung app & luật cuộn (2026-07-09)
+
+- **Khung nav 3 hình thái** (mục 5): bottom-nav <768 · icon-rail 76px ở 768–1439 · sidebar đầy
+  ≥1440. Cùng 5 mục ở mọi hình thái.
+- **Container nội dung `max-width: 1200px`**, canh giữa, `margin-inline: auto`; bề rộng dư đi ra
+  lề ngoài.
+- **Cuộn: mọi màn cuộn bình thường.** NGOẠI LỆ duy nhất — Giám sát: ≥1024 dùng `100dvh` không
+  cuộn; <1024 cuộn bình thường + thanh hành động dính đáy (mic/gọi/DỪNG). **Van an toàn**: nội
+  dung <600px chiều cao hoặc người dùng zoom → cho cuộn lại.
+- **Khoảng cách tương phản**: trong nhóm 4–8px, giữa nhóm 32–48px (mục 4).
+- Bi FAB: mọi màn, góc phải; riêng Giám sát góc trái (mục 7).
+
+### Quy ước component (gộp từ bảng token v2)
+
+- Nút: biến thể `pri` (brand phẳng) / `sec` / `ghost`; mood playful thêm biến thể `kid`
+  (clay `--shadow-clay`). `min-height 44px`.
+- Toast: singleton, một toast một lúc, tự tắt, không chồng.
+- Date picker / số liệu ngày giờ: định dạng vi-VN.
+
+### Quy ước code FE (gộp từ bảng token v2)
+
+- `src/services/api.js` là **lớp gọi API duy nhất** — page/component không tự `fetch`.
+- Đặt tên: component PascalCase, route kebab-case tiếng Việt không dấu.
+- Deploy phải fallback deep-link về `index.html` (react-router).
+- `npm run build` phải PASS trước khi giao.
+
+---
+
+## 13. Hệ thống icon (2026-07-09)
+
+- **Lucide outline duy nhất.** `strokeWidth: 1.5` ở 20–24px, `1.75` ở 16–18px.
+- **Cỡ icon = cỡ chữ + 4** (chữ 16 → icon 20). Luôn `currentColor`. Căn bằng flex center,
+  không theo baseline. **Một icon mỗi hàng** — không xếp chuỗi icon trang trí.
+- Trạng thái active (nav, tab): **viên nền + độ đậm nhãn** — KHÔNG đổi sang biến thể `-filled`.
+- **Nav 5 icon**: `house` · **SVG mặt Bi** (tab Giám sát) · `book-open` · `trending-up` · `menu`.
+- **Nút `DỪNG` không có icon** — chỉ hình bát giác + chữ.
+- **Icon môn học**: một khuôn ô vuông bo `16px`, nền pastel của NHÓM (mục 1), ruột là một glyph
+  Lucide màu đậm của nhóm. KHÔNG mua bộ icon 3D lúc này.
+- **Emoji**: xoá khỏi tầng dữ liệu (cột `emoji` → `icon` tên Lucide trong `MODULE_META`,
+  `learning_items`, `LESSONS`); giữ trong nội dung bài học (flashcard).
+
+---
+
+## 14. Mascot Bi (2026-07-09)
+
+- **Mặt Bi = màn hình VUÔNG tỉ lệ 1:1** (phần cứng không mua được màn tròn). Không vòng tròn,
+  không ăng-ten, không thân.
+- **Không có miệng.** Mọi trạng thái là **3 tham số của cùng một đôi mắt**: chiều cao / độ cong /
+  độ nghiêng. **5 trạng thái**: ngủ · thức · nghe · vui · buồn.
+- **Trên robot**: mắt sáng trên nền đen. **Màn tối = Bi ngủ = camera không chạy.** KHÔNG có LED
+  riêng — màn hình chính là đèn báo. (Chi tiết camera 3 trạng thái: `docs/CALL_SPEC.md`.)
+- **Trong app**: ô vuông bo góc = ảnh của cái màn thật. **Avatar 32px được phép xuất hiện mọi
+  nơi** kể cả cạnh cảnh báo. **Bi cỡ lớn đang ăn mừng thì KHÔNG.**
+- **Logo = mặt Bi ở mức đơn giản nhất.**
+- Animation mascot chỉ `transform` + `opacity`, bọc `prefers-reduced-motion` (mục 8).
+- **Màu mắt Bi: [CHƯA QUYẾT].**
+- KHÔNG thuê designer vẽ thân robot ở giai đoạn này. 9 PNG mascot hiện có trong code coi là
+  placeholder cho tới khi có SVG mặt Bi theo mục này.
 
 ---
 
@@ -322,44 +422,56 @@ Token thật trong code (`@theme`): `xs 360px · sm 480px · md 768px · lg 1024
 |---|---|---|
 | Brand | `--brand` light/dark | `#6D5FE8` / `#8B7CF2` + thang b-50…b-900 |
 | Nền/chữ | `--bg` `--surface` `--surface-2` `--overlay` `--ink` `--ink-2` `--muted` `--faint` `--line` `--line-2` | xem mục 1 |
-| Semantic | `--ok` `--warn` `--err` `--info` + biến `-soft` | xem mục 1 |
+| Semantic | `--ok` `--warn` `--err` `--info` + biến `-soft` | xem mục 1 (đỏ: chỉ DỪNG + an toàn) |
 | Sao thưởng | `--color-star` | `#FFC400` |
-| Nhóm môn | `cat-lang/stem/soc/art/skill` | `#0EA5E9` `#6D5FE8` `#F97316` `#EC4899` `#16A34A` (✓ đã chốt giữ code) |
 | Shadow | `--shadow-c-sm/md/lg`, `--shadow-clay` | xem mục 2 |
-| Font | `--font-display` / `--font-body` | Baloo 2 / Be Vietnam Pro |
-| Breakpoint | xs→3xl | 360/480/768/1024/1440/1920/2560 (✓ đã chốt, không thêm mốc 640) |
+| Breakpoint | xs→3xl | 360/480/768/1024/1440/1920/2560 |
 | Base | body 16px/1.6, focus ring 3px brand 45%, reduced-motion kill-switch | có sẵn |
 | Utility | `.kid-surface`, `.tabular` | có sẵn |
 
-### Chưa có trong code — cần thêm khi implement (tất cả "(đề xuất)")
+### Cần đổi/thêm khi implement (quyết định 2026-07-09)
 
-| Token/utility | Giá trị đề xuất |
+| Token/utility | Giá trị |
 |---|---|
-| Radius thẻ chuẩn hóa | card 16px, card mood bé 20px, nút/input 12px, pill 999 |
+| Font | MỘT họ Be Vietnam Pro — mọi token font trỏ về nó, gỡ họ display cũ |
+| Thang chữ | 14/16/20/40 + line-height 1.5/1.6/1.4/1.2 (mục 4) |
+| Màu nhóm Toán–KHTN | `--color-cat-stem` → `#0D9488` |
+| Lưới thẻ | cột tường minh 1/2/3/4 theo breakpoint; thẻ `max-width 380px`; khe 16px; `grid-auto-rows:1fr` |
+| Nav | icon-rail 76px (768–1439); sidebar đầy chỉ ≥1440 |
+| Radius thẻ | card 16px, card mood playful 20px, nút/input 12px, pill 999 |
 | Hover-lift thẻ | `.card-lift`: `translateY(-2px)` + shadow md→lg, transition 150–200ms |
-| Lưới thẻ auto-fill | `repeat(auto-fill, minmax(220px, 1fr))` |
-| Max-width vùng đọc | 600–700px (65–75 ký tự/dòng) |
-| Max-width layout | thang 1200/1360/1520 theo bậc màn (✓ đã chốt — cần thêm token/utility container) |
-| Nền pastel container icon nhóm | `color-mix(in srgb, var(--color-cat-*) 14%, white)`; dark: 22% trên `--surface` |
-| Cỡ icon lucide | 20px inline / 24px đứng riêng |
-| Chữ cảnh báo AA — **LUẬT bắt buộc** (mục 10) | nền `--warn-soft` + chữ tối ≥4.5:1, hoặc `--warn` chỉ icon/viền + chữ `--ink`; không chữ nhỏ `--warn` trên trắng |
+| Max-width vùng đọc | 600–700px |
+| Container | 1200px + `margin-inline:auto` (thang 1200/1360/1520) |
+| Nền pastel ô icon môn | `color-mix(in srgb, var(--color-cat-*) 14%, white)`; dark: 22% trên `--surface` |
+| Icon | Lucide stroke 1.5/1.75; cỡ = chữ + 4 |
+| Chữ cảnh báo AA — LUẬT | nền `-soft` + chữ tối ≥4.5:1, hoặc màu semantic chỉ icon/viền (mục 10) |
 
-### Cần user quyết (chưa chốt nguồn/giá trị)
+### Cần user quyết (chưa chốt)
 
-- Bộ icon 3D minh họa môn: nguồn asset (hướng 3dicons CC0) — tải về repo, không cắt từ mockup.
-- Bộ mascot Bi + logo vector/SVG: nguồn quyết sau; 9 PNG hiện tại là placeholder.
+- **Màu mắt Bi**: [CHƯA QUYẾT].
+- Màu band mastery <60 thay cho đỏ: [CHƯA QUYẾT] (mục 9).
 - Dữ liệu mẫu cho tài khoản mới: có/không, phạm vi.
 
-## Xung đột spec ↔ code — ĐÃ GIẢI QUYẾT (user quyết 2026-07-07, hướng: giữ giá trị code)
+---
 
-1. **Breakpoint** — ✓ Giữ code: thang `360/480/768/1024/1440/1920/2560`, điểm chuyển bottom-nav →
-   sidebar là `md` 768. Bỏ đề xuất mốc 640; không thêm breakpoint mới.
-2. **Max-width layout** — ✓ Giữ thang DESIGN_SYSTEM: `1200px (xl) / 1360px (2xl) / 1520px (3xl)`
-   canh giữa. Bỏ đề xuất một mốc `~1400px`.
-3. **Màu nhóm môn** — ✓ Giữ code: `ngôn ngữ = xanh trời #0EA5E9, toán & KHTN = tím #6D5FE8,
-   xã hội = cam #F97316, năng khiếu = #EC4899, kỹ năng = #16A34A`. Bỏ đề xuất đảo màu (chỉ suy từ
-   mockup, không có căn cứ hơn code; brand đã là tím).
-4. **Nút chính** — ✓ Giữ code/DESIGN_SYSTEM: nút `pri` brand **phẳng**. Bỏ đề xuất gradient tím
-   (nếu sau này muốn thử, chỉ đổi một biến — mặc định phẳng).
-5. **Màu shadow** — ✓ Giữ code: `rgba(30,30,46,.08)` (ink trung tính). Bỏ đề xuất ngả tím
-   `rgba(80,70,180,.08)`; khác biệt cảm quan nhỏ.
+## Bảy điều kiện dừng (2026-07-09 — thay mọi tiêu chí "khi thấy đẹp")
+
+1. Không thẻ nào rộng quá 380px, ở mọi bề rộng.
+2. Khe giữa thẻ luôn đúng 16px, ở mọi bề rộng.
+3. Mọi thẻ cùng hàng cùng chiều cao; hàng cuối không lẻ một thẻ.
+4. Mỗi màn đúng một phần tử ở cỡ chữ 40px.
+5. Trang chủ không quá 2 sắc màu bão hoà.
+6. Qua WCAG AA (đo bằng công cụ, không bằng mắt).
+7. Không vỡ ở 375 / 768 / 1024 / 1366×768 / 1920.
+
+---
+
+## Lịch sử xung đột spec ↔ code (user quyết 2026-07-07) và trạng thái sau 2026-07-09
+
+1. **Breakpoint** — thang code `360/480/768/1024/1440/1920/2560` GIỮ; nhưng hành vi nav đổi
+   (2026-07-09): 768 → icon-rail (không phải sidebar đầy), sidebar đầy ≥1440.
+2. **Max-width layout** — GIỮ thang `1200/1360/1520` canh giữa. Không đổi.
+3. **Màu nhóm môn** — quyết định 07-07 "Toán & KHTN = tím theo code" **BỊ LẬT 2026-07-09**:
+   Toán–KHTN → `#0D9488`; màu nhóm chỉ còn sống trong khu Học tập dạng pastel + glyph.
+4. **Nút chính** — GIỮ nút `pri` brand phẳng. Không đổi.
+5. **Màu shadow** — GIỮ `rgba(30,30,46,.08)` ink trung tính. Không đổi.

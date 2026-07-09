@@ -1,6 +1,13 @@
 # MASTER PLAN — Robot Bi
 
-> Phiên bản: **1.1** | Tạo: 2026-05-19 | Cập nhật: 2026-05-19 | Trạng thái: **LOCKED**
+> ⚠️ **SNAPSHOT LỊCH SỬ (đánh dấu 2026-07-10)** — plan này đã bị thay thế bởi sáng kiến
+> "FE Rebuild + BE Alignment" (user duyệt 2026-07-05, PROJECT.md mục Active Initiative)
+> và `docs/HARDWARE_FULL_PLAN.md` v2 (phần cứng). Tuổi mục tiêu đã mở rộng 3–18 (2026-07-06);
+> Parent App đã đập xây lại 100% (không còn "polish"); số liệu test/tiến độ phản ánh 2026-05-19.
+> GIỮ file vì `HARDWARE_FULL_PLAN.md` còn trích dẫn §14.x/Stage 5–6.
+> KHÔNG dùng file này để định hướng việc mới.
+
+> Phiên bản: **1.1** | Tạo: 2026-05-19 | Cập nhật: 2026-05-19 | Trạng thái: ~~LOCKED~~ → snapshot lịch sử (2026-07-10)
 > Đây là kế hoạch duy nhất, chính thức cho Robot Bi từ hôm nay đến khi usable ngoài đời thật.
 > Sau khi khóa, không tạo plan lớn mới. Chỉ chia nhỏ master plan này thành phase → sprint → task tuần → task ngày.
 > **v1.1 patches** (xem CHANGELOG mục 14.5): (1) tách Stage 3 → Stage 3A "Learning Usable" + Stage 3B "Learning Smart" (3B sau Stage 4); (2) thêm Stage 1.5 "Mini Body Expression" — body language qua ESP32 motor đã có, chi phí $0; (3) đổi Follow-me từ "drop khỏi v1" thành "Experimental v1.5 Feature" — sau khi v1 stable.

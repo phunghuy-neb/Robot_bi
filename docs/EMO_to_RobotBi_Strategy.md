@@ -15,7 +15,8 @@ EMO là robot AI companion của LivingAI — robot nhỏ di chuyển trên bán
 
 Người dùng EMO không cảm thấy đang dùng thiết bị. Họ cảm thấy đang có bạn.
 
-Robot Bi cần học điều đó — nhưng phải điều chỉnh hoàn toàn cho đối tượng là trẻ em 5–12 tuổi.
+Robot Bi cần học điều đó — nhưng phải điều chỉnh hoàn toàn cho đối tượng là trẻ em 3–18 tuổi
+(mở rộng từ 5–12, user chốt 2026-07-06).
 
 ---
 
