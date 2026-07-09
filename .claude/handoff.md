@@ -11,6 +11,54 @@
 > If a Spec Kit feature is active, the **Active spec** line below points to its folder —
 > reading this file then leads straight to `tasks.md` (the real progress tracker).
 
+- 🔄 **DOCS: KIỂM KÊ PHA 1 ĐỒNG BỘ THIẾT KẾ — CHỜ USER "duyệt pha 2" (2026-07-10, Fable 5, chỉ đọc)**:
+  theo prompt 2 pha của user (đồng bộ toàn bộ tài liệu thiết kế theo quyết định 2026-07-09). Pha 1 XONG:
+  4 subagent đọc trọn 42 file docs/ + .md gốc; báo cáo kiểm kê đầy đủ đã gửi user trong chat
+  (phán quyết GIỮ/SỬA/GỘP/XOÁ từng file + ~83 mâu thuẫn kèm số dòng + 7 câu hỏi chờ quyết).
+  Đề xuất XOÁ 13 file + 8 PNG (EXECUTION_STATE, CODE_REVIEW_STATE, SRS v1, dashboard.html,
+  Master Plan/*.png, 2 prompt một-lần, charter train-loop, 3 .gitkeep, DESIGN_SYSTEM + HARDWARE
+  sau khi gộp phần đáng cứu). User đã quyết câu 1: "làm sạch git status" → đã commit 2 nhóm treo
+  (`ed916cc` UI + commit docs này). Phát hiện phụ đã báo user: PROJECT.md ghi 5-provider nhưng
+  code là 6 (DeepSeek, ai_engine.py:23); nợ learning_progress trong prompt user có thể đã vá
+  một phần bởi slice A (0d647de). Next: user trả lời 6 câu còn lại (gộp DESIGN_SYSTEM?, xác nhận
+  nội dung 8 PNG, mức sửa LED/màn trong HARDWARE_FULL_PLAN, cách ghi nợ learning_progress,
+  PRODUCT_PRINCIPLES nguyên tắc 6, phạm vi SỬA ngoài kế hoạch) + gõ "duyệt pha 2" → tạo nhánh
+  `docs/dong-bo-thiet-ke` rồi thực thi (tạo UI_LAYOUT.md + CALL_SPEC.md, sửa DESIGN_SPEC/
+  DESIGN_BRIEF/HARDWARE_FULL_PLAN/IDEA_BACKLOG/API_CONTRACT, viết lại handoff, xoá file đã duyệt —
+  hỏi lại lần cuối kèm danh sách trước khi xoá).
+- ✅ **DOCS: TẠO docs/DESIGN_BRIEF.md CHO DESIGNER (2026-07-09, Fable 5, docs-only, ĐÃ COMMIT 2026-07-10 cùng handoff khi user yêu cầu làm sạch git status)**:
+  user yêu cầu 1 file mô tả chi tiết dự án + ý tưởng cho designer thiết kế web. Đã tổng hợp từ
+  PROJECT.md/SYSTEM_MAP/PRODUCT_PRINCIPLES/PERSONA/DESIGN_SPEC/IDEA_BACKLOG/PLAN_BACKEND_V1 (§8-9)
+  thành 8 phần: định vị sản phẩm + 3 nhóm user, persona Bi (ảnh hưởng tone UI), hệ sinh thái
+  4 bề mặt, TOÀN BỘ chức năng robot (4.1-4.7), TOÀN BỘ chức năng web theo từng màn (5.1-5.3
+  gồm cả AdminApp), ý tưởng trên giấy chưa thực thi (Routine Mode, device pairing, Robot Display
+  rebuild, cổng thanh toán, hardware plan, adventure mode, dashboard tùy chỉnh, mục tiêu phụ huynh,
+  stubs...), bảng ràng buộc thiết kế đã chốt (tóm tắt DESIGN_SPEC — file gốc vẫn là nguồn sự thật)
+  + 4 mục đang mở cần designer đề xuất, checklist thiết kế màn mới. Docs-only → không chạy test
+  (rule 6), không commit (chờ user). Next: user đưa file cho designer / review nội dung.
+- 🔄 **UI TRANG CHỦ V2 — MOCK ONLY, ĐÃ COMMIT `ed916cc` 2026-07-10 (làm sạch working tree theo yêu cầu user), CHỜ USER REVIEW (2026-07-09, Fable 5, nhánh `ui/trang-chu-v2`)**:
+  theo prompt user: checkpoint `fa4c237` trên 009-parent-app-rebuild (commit toàn bộ working tree cũ)
+  rồi tạo nhánh `ui/trang-chu-v2`. Viết lại `frontend/parent_app/src/pages/TrangChuPage.jsx` theo
+  docs/DESIGN_SPEC.md, DỮ LIỆU GIẢ 3 kịch bản trong file mới `src/pages/trangchu/mockData.js`
+  (DATA_FULL/DATA_EMPTY/DATA_LOADING — đổi ở biến `SCENARIO` đầu page). Bố cục: topbar gọn
+  (logo+chọn bé+chuông), dòng chào + chấm trạng thái, banner cảnh báo AA (nền warn-soft + chữ ink,
+  warn chỉ icon), lưới 2x2 "Tóm tắt hôm nay" có trend chip kèm icon mũi tên, thẻ vị trí robot,
+  hoạt động gần nhất, FAB "Hỏi Bi về hôm nay" + sheet trượt lên (lg: panel ghim right rail),
+  empty state mascot + 1 CTA, skeleton pulse. KHÔNG đụng AppShell/api.js/styles.css/màn khác;
+  KHÔNG gọi API. `npm run build` PASS; 0 hex trong JSX; spacing {4,8,12,16,24,32}; 4 mức chữ
+  (12/14/16/24); vùng chạm nhỏ nhất 44px. Lệch spec đã báo user: bottom-nav thứ tự theo nav.js,
+  md vẫn sidebar đầy đủ (chưa icon-rail), topbar page nằm dưới topbar AppShell — đều do cấm sửa shell.
+  Ban đầu để uncommitted theo yêu cầu; 2026-07-10 user yêu cầu làm sạch git status → đã commit
+  `ed916cc` (build verify lại PASS). Next: user review UI 3 kịch bản (đổi SCENARIO), quyết các
+  điểm lệch shell.
+- ✅ **UI + API SERVER ONLY RESTARTED + TEST ACCOUNTS SEEDED (2026-07-09 18:04 +07, Codex, không đổi code)**:
+  Parent App đang chạy bằng `npm run dev -- --host 127.0.0.1` tại `http://127.0.0.1:5173/`;
+  FastAPI đang chạy riêng bằng `.venv/bin/python -m uvicorn src.api.server:app --host 127.0.0.1 --port 8443 --ssl-certfile ssl/cert.pem --ssl-keyfile ssl/key.pem`
+  tại `https://127.0.0.1:8443/`. Không chạy `src/main.py`, không bật vòng robot/STT/TTS. Đã seed/update
+  family test `robotbi_test`: parent `phuhuynh_test` / `ParentTest123!` role owner; bé ảo profile
+  `demo_child_bi` PIN `123456` role child; bật các cờ `child_can_*` cho family test để user test màn con.
+  Verify: frontend `/` trả `200 OK`, backend `/health` trả `{"status":"ok"}`, parent login + child login
+  đều `200`; không chạy full test vì không đổi code.
 - ✅ **DOCS: TẠO + CHỐT docs/DESIGN_SPEC.md (2026-07-07, Fable 5, docs-only, CHƯA COMMIT)**:
   user yêu cầu viết tài liệu thiết kế nguồn-sự-thật cho Parent App rebuild, tổng hợp 10 cụm quyết
   định (theme/màu, thẻ/shadow, icon, typography, responsive, IA 5-mục + hub Học tập, chat Bi ngữ
