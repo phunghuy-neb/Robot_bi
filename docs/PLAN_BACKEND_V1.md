@@ -225,6 +225,12 @@ Code single-use, TTL mặc định 5′, lưu hash (pattern `device_pairing_code
 ### 6.6 Robot Display WS — xem mục 7 (`WS /ws/device?token=<device_token>`).
 
 ### 6.7 Learning Hub — đã có, đóng băng contract
+
+> ⚠️ Cập nhật 2026-07-10: điều khoản freeze dưới đây **ĐÃ ĐƯỢC MỞ** cho các cụm của sáng kiến
+> FE Rebuild + BE Alignment (PROJECT.md mục Active Initiative, duyệt 2026-07-05) — Phase 3 đã
+> thêm hợp lệ ~65 endpoint learning/upload/quota/social (xem `docs/PLAN_BACKEND_PHASE3.md`).
+> Giữ nguyên văn dưới đây làm mốc lịch sử contract V1; KHÔNG còn hiệu lực cấm-thêm-endpoint.
+
 `GET /api/learning/subjects|tracks|exams|mistakes|mastery|practice|progress|streak`, `POST /api/learning/practice/grade|explain|exams/parse-text|exams/custom`, exam submit (thường/TOEIC S&W/speaking-audio), `GET /api/education/*`. Không thêm endpoint mới V1 (adaptive difficulty V1 Optional — nếu làm chỉ thêm field `difficulty` vào `GET /api/learning/practice`). **FE:** LearningHubPage + components (helper `api.js` đã trỏ path thật).
 
 ### 6.8 Memories — đã có + 2 endpoint data-lifecycle (Phase 5)

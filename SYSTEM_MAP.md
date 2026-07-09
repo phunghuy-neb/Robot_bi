@@ -96,7 +96,7 @@ Robot Bi is a Python/FastAPI AI tutor robot project with a voice conversation lo
 
 ### Parent App — React + Vite SPA (rebuilt 2026-07, initiative "FE Rebuild + BE Alignment", branch 009-parent-app-rebuild)
 
-`frontend/parent_app/` contains a React 18 + Vite 5 SPA, rebuilt 100% on Design System v2 (`docs/DESIGN_SYSTEM.md`): semantic tokens only in `src/styles.css` (Tailwind v4 `@theme`, `.dark` variant, brand "Tím Bi" #6D5FE8/#8B7CF2, Baloo 2 + Be Vietnam Pro, two moods — parent flat / kid playful `kid-surface` + clay buttons), lucide-react icons, 44px tap targets, dark mode via `.dark` class.
+`frontend/parent_app/` contains a React 18 + Vite 5 SPA, rebuilt 100% on the v2 token set (now folded into `docs/DESIGN_SPEC.md`): semantic tokens only in `src/styles.css` (Tailwind v4 `@theme`, `.dark` variant, brand "Tím Bi" #6D5FE8/#8B7CF2, two Google font families in code — the 2026-07-09 design decisions (single Be Vietnam Pro family, explicit grid columns, icon-rail nav) are NOT applied to code yet — two moods (parent flat / kid playful `kid-surface` + clay buttons), lucide-react icons, 44px tap targets, dark mode via `.dark` class.
 
 **Navigation**: react-router-dom SPA with Vietnamese non-accented routes registered in `src/app/App.jsx`; `AppShell` renders sidebar (≥768px) / bottom-nav + drawer (mobile), topbar h1 from nav label, dark-mode toggle. Menu is role-filtered by `navItemsFor()` in `src/app/nav.js`: owner/parent see all; child accounts see only whitelisted screens (Học tập, Khám phá, Cài đặt) plus permission-gated ones (`child_can_*`); a "Quản trị" item appears only for `is_admin`.
 

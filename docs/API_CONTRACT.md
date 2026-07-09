@@ -1,381 +1,137 @@
-# API_CONTRACT.md — Robot Bi API Reference
+# API_CONTRACT.md — v2 (chỉ semantics: quyền, giao thức, ý nghĩa field)
 
-> Phiên bản: 1.0 | Cập nhật: 2026-05-15
-> Source of truth cho tất cả REST endpoints và WebSocket events.
-> Tất cả endpoints (trừ whitelist) đều yêu cầu JWT Bearer token.
-> Cập nhật file này khi thêm/xóa/thay đổi bất kỳ endpoint nào.
-
----
-
-## Authentication
-
-### Token flow
-```
-POST /auth/login/v2          → { access_token, refresh_token }
-Authorization: Bearer <access_token>   ← gửi kèm mọi request
-POST /auth/refresh           → { access_token, refresh_token }  ← khi access hết hạn
-POST /api/auth/logout        → { ok: true }
-```
-
-### Whitelist (không cần token)
-`/health`, `/`, `/static/*`, `/api/status`, `/api/mom/status`,
-`/api/auth/login`, `/api/auth/logout`, `/auth/register`, `/auth/login/v2`, `/auth/refresh`
-
-### WebSocket auth
-Query param: `?token=<access_token>` hoặc `?auth=<access_token>`
-
-### Camera auth
-Header `Authorization: Bearer <token>` hoặc query param `?auth=<token>`
+> Cập nhật: 2026-07-10 · Thay trọn bản v1.0 (2026-05-15) theo audit `docs/BAO_CAO_DONG_BO_API.md`.
+>
+> **NGUỒN SỰ THẬT CHO HÌNH DẠNG API LÀ OPENAPI TỰ SINH** — mở `https://<host>:8443/docs`
+> hoặc `GET /openapi.json` (đang BẬT). File này KHÔNG liệt kê endpoint/path/method nữa —
+> nó chỉ ghi những gì OpenAPI **không** diễn tả được: phân quyền, giao thức WebSocket/ticket,
+> ngữ nghĩa field dễ hiểu nhầm, quy ước lỗi.
+> Chỉ cập nhật file này khi đổi **phân quyền, giao thức, hoặc ngữ nghĩa** — không cập nhật
+> khi thêm/xoá endpoint thường.
 
 ---
 
-## 1. Auth — `/api/auth/` và `/auth/`
+## 1. Mô hình xác thực
 
-| Method | Path | Body | Response | Ghi chú |
-|---|---|---|---|---|
-| POST | `/api/auth/login` | `{pin}` | `{ok, token, family_name}` | Legacy PIN login |
-| POST | `/api/auth/logout` | — | `{ok}` | Logout (no auth required) |
-| POST | `/auth/register` | `{username, password, family_name}` | `{ok, user_id}` | Tạo tài khoản mới |
-| POST | `/auth/login/v2` | `{username, password}` | `{access_token, refresh_token, token_type, user}` | Username/password login |
-| POST | `/auth/refresh` | `{refresh_token}` | `{access_token, refresh_token, token_type}` | Rotate refresh token |
-| GET | `/auth/me` | — | `{user_id, username, family_name, is_admin}` | Thông tin user hiện tại |
-| POST | `/auth/change-password` | `{current_password, new_password}` | `{ok}` | Đổi mật khẩu |
+- **JWT access + refresh rotation**: đăng nhập username/password (Argon2id) → access token
+  (Bearer) + refresh token (lưu hash trong `auth_tokens`, xoay vòng khi refresh, thu hồi khi
+  logout). Chi tiết bất biến: PROJECT.md Protected Fixes.
+- **Token role fail-closed**: access token thiếu/sai claim `role` bị từ chối 401. Role hợp lệ:
+  `owner` / `parent` / `child` (`_KNOWN_FAMILY_ROLES`). Không có mặc định ngầm.
+- **Ticket một-lần thay JWT-trên-URL** (V03/V05 — 2026-07-06/07): trình duyệt không gắn được
+  header cho `<img>`/WebSocket, nên các bề mặt đó dùng **ticket ngắn hạn, dùng một lần,
+  TTL ~45 giây**, truyền qua query `?auth=<ticket>`:
+  - Camera: `POST /api/camera/ticket` → dùng cho stream/snapshot camera.
+  - WebSocket: `POST /api/ws/ticket?channel=events|audio|mom` → dùng cho 3 WS (mục 3).
+  - **JWT đầy đủ đặt trên URL bị TỪ CHỐI** (camera: 401; WS: close 1008). Cấm quay lại mô hình cũ.
+  - Ticket store hiện in-memory đơn tiến trình (Known Gap — vỡ khi chạy nhiều worker).
+- **Rate-limit chống dò**:
+  - `POST /api/auth/login`: 5 lần sai → khóa 15 phút theo IP (bảng `login_attempts`).
+  - `POST /api/auth/child-profiles`: rate-limit theo IP cùng cơ chế; chỉ trả tên gọi rút gọn +
+    avatar; **mã gia đình sai trả kết quả GIỐNG HỆT mã đúng-nhưng-0-hồ-sơ** (không làm oracle
+    dò mã gia đình).
+- **Whitelist công khai** rất hẹp (`/health`, login, child-profiles…). Bản v1.0 ghi
+  `/api/status` và `/api/mom/status` là public — **SAI**: cả hai giờ đòi JWT
+  (mom/status còn là adult-only). Tra danh sách thật qua `/docs`.
 
-**Rate limit**: `/api/auth/login` — 5 lần sai → khóa 15 phút theo IP
+## 2. Phân quyền endpoint (tri thức V01–V05 — OpenAPI không thể hiện)
 
----
+Nguyên tắc: **server-side là gate thật** (`require_role` / `require_adult_or_perm`);
+FE (`PhuHuynhGate`, ẩn menu) chỉ là lớp hiển thị. Mỗi endpoint con-xem-được gắn đúng MỘT cờ,
+điều kiện "người lớn HOẶC con-có-đúng-cờ-đó" — **quyền không dính chùm**.
 
-## 2. Admin — `/api/admin/`
+| Cờ `family_permissions` | Mở cho role `child` các cụm |
+|---|---|
+| `child_can_monitor` | camera ticket/stream, GET events, clips list, webrtc offer/close, GET robot/location |
+| `child_can_journal` | GET conversations + homework/chats, emotion today/summary/monthly, GET memories |
+| `child_can_sleep` | GET settings/sleep |
+| `child_can_safety` | GET age-filter, time-limits, usage/today |
+| `child_can_device` | wifi/status, motor/status, device/connection-qr |
+| `child_can_upload_exam` | upload đề/câu hỏi (exam_upload) |
+| `child_can_notifications` | ⚠ cờ mồ côi — chưa gate endpoint nào (Known Gap, chờ quyết) |
+| `child_can_members` | ⚠ cờ mồ côi — chưa gate endpoint nào (Known Gap, chờ quyết) |
 
-> Yêu cầu `is_admin = true`
+**Adult-only tuyệt đối** (`require_role("owner","parent")`, con 403 kể cả có cờ): motor/* (9 lệnh),
+events notes CRUD, DELETE clips, DELETE conversation, POST homework, POST/export memories,
+POST wifi/add, parent_chat, conversations/parent*, /api/children*, settings/notifications,
+reports/export, analytics daily/weekly, billing, entertainment/youtube/channels, persona/update,
+mom start/stop/status, toàn bộ social (kết bạn/chat/chia sẻ đề), sửa `family_permissions`.
 
-| Method | Path | Body / Query | Response |
+**Admin**: endpoint quản trị (families, duyệt đề global, thanh toán) đòi `is_admin`.
+**Family isolation**: mọi truy vấn dữ liệu scoped theo `family_id` từ token — bất biến.
+
+> Ghi chú thiết kế 2026-07-09 (chưa có trong code): role `member` (người lớn không phải phụ huynh
+> quản lý) — không Giám sát, không đọc Nhật ký người khác, không sửa cờ `child_can_*`.
+> Khi implement phải thêm vào `_KNOWN_FAMILY_ROLES` + bảng trên.
+
+## 3. WebSocket contract (OpenAPI không tả WS)
+
+3 endpoint WS, **auth duy nhất bằng ticket** (mục 1): `?auth=<ticket>`; sai/thiếu/JWT-đầy-đủ →
+close **1008**.
+
+| WS | Kênh ticket | Ai xin được ticket | Ghi chú |
 |---|---|---|---|
-| POST | `/api/admin/families` | `{family_id, display_name?}` | `{family_id, display_name, created_at}` |
-| GET | `/api/admin/families` | — | `{families: [...]}` |
-| DELETE | `/api/admin/families/{family_id}` | — | `{ok, family_id}` |
-| GET | `/api/admin/logs` | `?level&component&since&limit&offset` | `{logs, total, limit, offset}` |
-
-**Lưu ý**: Không thể xóa family của admin đang đăng nhập.
-
----
-
-## 3. Analytics — `/api/analytics/`
-
-| Method | Path | Response |
-|---|---|---|
-| GET | `/api/analytics/weekly` | `{family_id, period_days, conversations, turns, tasks_completed, emotion, learning, hours, words, stories, avg_emotion, daily_activity}` |
-| GET | `/api/analytics/daily` | `{family_id, date, conversations, events, tasks_completed}` |
-| GET | `/api/clips/list` | `{clips: [{event_id, timestamp, type, message, clip_path}]}` |
-| DELETE | `/api/clips/{clip_id}` | `{ok}` |
-
-**`daily_activity`**: Array 24 items `[{hour: 0-23, count: N}]`
-
----
-
-## 4. Conversations — `/api/conversations/`
-
-| Method | Path | Query / Body | Response |
-|---|---|---|---|
-| GET | `/api/conversations` | `?limit&offset` | `{conversations: [{session_id, title, started_at, ended_at, turn_count}], total}` |
-| GET | `/api/conversations/homework` | `?limit&offset` | `{sessions: [...], total}` |
-| GET | `/api/conversations/{session_id}` | — | `{session: {...}, turns: [{turn_id, role, content, timestamp}]}` |
-| DELETE | `/api/conversations/{session_id}` | — | `{ok}` |
-| POST | `/api/conversations/{session_id}/homework` | — | `{ok}` |
-| GET | `/api/conversations/parent` | `?limit&offset` | `{sessions: [...], total}` |
-| GET | `/api/conversations/parent/{session_id}` | — | `{session: {...}, messages: [...]}` |
-| POST | `/api/conversations/parent/messages` | `{session_id?, role, content}` | `{session, messages}` |
-
-**`role`** trong parent chat: `"parent"` hoặc `"bi"`
-
----
-
-## 5. Education — `/api/education/`
-
-| Method | Path | Body | Response |
-|---|---|---|---|
-| POST | `/api/education/flashcard/start` | `{subject, topic, language, difficulty}` | Session info |
-| GET | `/api/education/flashcard/next` | — | `{card_id, front, back, image_url?, ...}` |
-| POST | `/api/education/flashcard/answer` | `{card_id, is_correct, pronunciation_score?}` | `{correct, score, ...}` |
-| POST | `/api/education/flashcard/end` | — | Session summary |
-| GET | `/api/education/summary` | — | `{streak, words_learned, math_solved, questions_answered, subject_progress}` |
-| GET | `/api/education/vocabulary` | — | `{words: [...]}` |
-| GET | `/api/education/schedule` | — | `{schedule: {day: {subject, time}}}` |
-| POST | `/api/education/schedule` | `{schedule}` hoặc `{day, subject, time}` | `{ok, schedule}` |
-
-**`subject_progress`**: `{english: 0-100, math: 0-100, science: 0-100}`
-
----
-
-## 6. Emotion — `/api/emotion/`
-
-| Method | Path | Query | Response |
-|---|---|---|---|
-| GET | `/api/emotion/today` | — | `{dominant, counts: {happy, sad, neutral, stressed}, timestamp}` |
-| GET | `/api/emotion/summary` | — | `{days: [{date, dominant, counts}], alert, alert_message}` |
-| GET | `/api/emotion/monthly` | `?month=YYYY-MM` | `{month, breakdown: {...}}` |
-| GET | `/api/emotions/monthly` | `?month=YYYY-MM` | (alias của endpoint trên) |
-
-**`alert`**: true nếu bé buồn/stressed 3+ ngày liên tiếp
-
----
-
-## 7. Games và Entertainment — `/api/game/`, `/api/entertainment/`, `/api/games/`
-
-### Game metadata
-| Method | Path | Query | Response |
-|---|---|---|---|
-| GET | `/api/entertainment/radio` | `?language&min_age&max_age&enabled_only&child_id` | `{items, channels, total}` |
-| GET | `/api/entertainment/videos` | `?language&min_age&max_age&enabled_only&child_id` | `{items, videos, total}` |
-| GET | `/api/games/interactive` | `?language&min_age&max_age&enabled_only&child_id` | `{items, games, total}` |
-
-### Word Quiz
-| Method | Path | Body | Response |
-|---|---|---|---|
-| POST | `/api/game/word-quiz/start` | `{difficulty}` | `{game_id, total_questions, ...}` |
-| GET | `/api/game/word-quiz/question` | — | `{question, options, question_number}` |
-| POST | `/api/game/word-quiz/answer` | `{answer}` | `{correct, score, next_available}` |
-| POST | `/api/game/word-quiz/end` | — | `{total_score, correct, incorrect}` |
-
-### Voice Quiz
-| Method | Path | Body | Response |
-|---|---|---|---|
-| POST | `/api/game/voice-quiz/start` | — | `{game_id, ...}` |
-| GET | `/api/game/voice-quiz/riddle` | — | `{riddle, hint?, ...}` |
-| POST | `/api/game/voice-quiz/answer` | `{spoken}` | `{correct, answer, score}` |
-
-### Scores
-| Method | Path | Response |
-|---|---|---|
-| GET | `/api/game/scores` | `{word_quiz: [...], voice_quiz: [], math_quiz: []}` |
-
----
-
-## 8. Motor — `/api/motor/`
-
-> Tất cả motor commands có safety cap: `duration_ms` tối đa 5000ms
-
-| Method | Path | Body | Response |
-|---|---|---|---|
-| POST | `/api/motor/forward` | `{speed?, duration_ms?}` | `{ok}` |
-| POST | `/api/motor/backward` | `{speed?, duration_ms?}` | `{ok}` |
-| POST | `/api/motor/left` | `{degrees?}` | `{ok}` |
-| POST | `/api/motor/right` | `{degrees?}` | `{ok}` |
-| POST | `/api/motor/stop` | — | `{ok}` |
-| POST | `/api/motor/home` | — | `{ok}` |
-| POST | `/api/motor/drive` | `{vx: -100..100, omega: -100..100}` | `{ok}` |
-| POST | `/api/motor/joystick` | `{left: -100..100, right: -100..100}` | `{ok}` |
-| POST | `/api/motor/spin` | `{speed?, duration_ms?}` | `{ok}` |
-| GET | `/api/motor/status` | — | `{mode, connected, ws_url, ...}` |
-| POST | `/api/motor/register` | `{ip, port?}` | `{ok, message, motor_mode}` |
-
-**Default values**: `speed=50`, `duration_ms=1000`, `degrees=90`
-
----
-
-## 9. Music — `/api/music/`
-
-| Method | Path | Body / Query | Response |
-|---|---|---|---|
-| POST | `/api/music/play` | `{track_id?, category?}` | Player state |
-| POST | `/api/music/stop` | — | `{ok}` |
-| POST | `/api/music/pause` | — | `{ok}` |
-| POST | `/api/music/next` | — | `{status, action}` |
-| POST | `/api/music/previous` | — | `{status, action}` |
-| POST | `/api/music/shuffle` | — | `{status, shuffle}` |
-| POST | `/api/music/repeat` | — | `{status, repeat}` |
-| POST | `/api/music/volume` | `{level: 0-100}` | `{ok, volume}` |
-| GET | `/api/music/status` | — | `{playing, track, volume, shuffle, repeat}` |
-| GET | `/api/music/playlist` | `?category=lullabies` | `{category, tracks: [...]}` |
-| POST | `/api/music/lullaby` | `{fade_minutes?}` | Lullaby session info |
-
-**Categories**: `lullabies`, `vietnamese`, `english`
-
----
-
-## 10. Ops — Health, Camera, Dashboard
-
-| Method | Path | Auth | Response |
-|---|---|---|---|
-| GET | `/health` | ❌ Không cần | `{status: "ok"}` |
-| GET | `/` | ❌ Không cần | HTML — Parent App hoặc 503 |
-| GET | `/api/camera` | ✅ Token qua `?auth=` hoặc Header | MJPEG stream |
-
-**Camera MJPEG**: `multipart/x-mixed-replace;boundary=frame`
-Dùng trong `<img src="/api/camera?auth=TOKEN">` hoặc `<video>`.
-
----
-
-## 11. Persona — `/api/persona/`
-
-| Method | Path | Body | Response |
-|---|---|---|---|
-| GET | `/api/persona` | — | `{persona: {name, voice_gender, personality, ...}}` |
-| POST | `/api/persona/update` | `{name?, voice_gender?, personality?, ...}` | `{ok, persona}` |
-
----
-
-## 12. Stories — `/api/story/`
-
-| Method | Path | Body / Query | Response |
-|---|---|---|---|
-| GET | `/api/story/list` | `?category` | `{stories: [{story_id, title, category, ...}]}` |
-| POST | `/api/story/tell` | `{story_id?, custom_request?, character_name?}` | `{title, content, ...}` |
-| POST | `/api/story/personalized` | `{child_name?, interests?}` | Story content |
-| POST | `/api/story/bedtime` | — | Bedtime story content |
-
----
-
-## 13. Streaming — WebSocket và Mom Talk
-
-### WebSocket Events (`/ws?token=TOKEN`)
-
-**Kết nối**: Sau khi connect, server push các unread events (tối đa 20).
-
-**Events server → client**:
-```json
-{"type": "cry_detected", "family_id": "...", "timestamp": "..."}
-{"type": "motion_detected", "family_id": "...", "timestamp": "..."}
-{"type": "homework", "session_id": "...", "family_id": "..."}
-{"type": "robot_status", "status": "online|offline|connecting"}
-{"type": "notification", "message": "...", "level": "info|warning|alert"}
-```
-
-**Commands client → server** (qua WebSocket):
-```json
-{"type": "motor", "cmd": "forward", "speed": 50, "duration_ms": 800}
-{"type": "motor", "cmd": "drive", "vx": 50, "omega": 0}
-{"type": "motor", "cmd": "stop"}
-{"type": "wifi", "cmd": "add_wifi:{...}"}
-```
-
-### Audio Monitor WebSocket (`/api/audio/stream?token=TOKEN`)
-- Server → Client: PCM 16-bit LE, 16kHz, mono (binary frames)
-- Một chiều: server stream audio mic phòng về browser
-
-### Mom Talk REST
-| Method | Path | Auth | Response |
-|---|---|---|---|
-| POST | `/api/mom/start` | ✅ | `{status: "mom_talking", message}` |
-| POST | `/api/mom/stop` | ✅ | `{status: "bi_active", message}` |
-| GET | `/api/mom/status` | ❌ | `{mom_talking: bool}` |
-
-### Mom Audio WebSocket (`/api/mom/audio?token=TOKEN`)
-- Client → Server: PCM float32, 16000Hz, mono (Web Audio API format)
-- Server phát qua loa robot (pygame Channel 7)
-- Chỉ phát khi `mom_talking = true`
-
----
-
-## 14. Video Call — `/api/video/`
-
-| Method | Path | Body | Response |
-|---|---|---|---|
-| POST | `/api/video/call/start` | — | `{call_id, family_id, caller_name, started_at}` |
-| POST | `/api/video/call/end` | `{call_id}` | `{ok}` |
-| GET | `/api/video/contacts` | — | `{contacts: [{name, ...}]}` |
-| POST | `/api/video/contacts` | `{name}` | Contact object |
-| GET | `/api/video/history` | — | `{history: []}` |
-
----
-
-## 15. WebRTC — `/api/webrtc/`
-
-| Method | Path | Body | Response | Ghi chú |
-|---|---|---|---|---|
-| POST | `/api/webrtc/offer` | `{sdp, type}` | `{sdp, type}` — SDP answer | 503 nếu aiortc không có |
-| POST | `/api/webrtc/close` | — | `{closed: 0\|1}` | Đóng PC của user hiện tại |
-
-**Fallback**: Nếu WebRTC không khả dụng (Windows dev), dùng MJPEG `/api/camera`.
-
----
-
-## 16. WiFi — `/api/wifi/`
-
-| Method | Path | Body | Auth | Response |
-|---|---|---|---|---|
-| POST | `/api/motor/register` | `{ip, port?}` | ❌ | `{ok, message, motor_mode}` |
-| GET | `/api/wifi/status` | — | ❌ | `{ok, connected, ip, port, ssid, rssi, ...}` |
-| POST | `/api/wifi/add` | `{ssid, password}` | ✅ | `{ok, message}` |
-
----
-
-## 17. Control — `/api/` (core endpoints)
-
-> Các endpoints nằm trong `control_router.py` — phần core của hệ thống
-
-### Robot Status và Device
-| Method | Path | Response |
-|---|---|---|
-| GET | `/api/status` | `{status, uptime, version}` |
-| GET | `/api/robot/location` | `{room, location, ...}` |
-| GET | `/api/device/connection-qr` | `{url, qr_data}` |
-
-### Events
-| Method | Path | Query / Body | Response |
-|---|---|---|---|
-| GET | `/api/events` | `?type&limit&offset&since&until` | `{events: [...], total}` |
-| POST | `/api/events/{event_id}/notes` | `{note}` | `{ok}` |
-
-### Puppet
-| Method | Path | Body | Response |
-|---|---|---|---|
-| POST | `/api/puppet` | `{text}` | `{ok, queued}` |
-
-### Tasks và Stars
-| Method | Path | Body | Response |
-|---|---|---|---|
-| GET | `/api/tasks` | — | `{tasks: [{task_id, name, remind_time, completed_today, stars}]}` |
-| POST | `/api/tasks` | `{name, remind_time?, stars?}` | Task object |
-| POST | `/api/tasks/{task_id}/complete` | — | `{ok, stars}` |
-| DELETE | `/api/tasks/{task_id}` | — | `{ok}` |
-| GET | `/api/stars` | — | `{total_stars, today_stars}` |
-
-### RAG Memory
-| Method | Path | Body | Response |
-|---|---|---|---|
-| GET | `/api/memory` | — | `{memories: [...]}` |
-| POST | `/api/memory` | `{text, metadata?}` | `{ok, memory_id}` |
-| DELETE | `/api/memory/{memory_id}` | — | `{ok}` |
-| DELETE | `/api/memory/clear` | — | `{ok, cleared}` |
-| GET | `/api/memory/export` | — | JSON export |
-
-### Children và Settings
-| Method | Path | Body | Response |
-|---|---|---|---|
-| GET | `/api/children` | — | `{children: [...]}` |
-| GET | `/api/settings/age-filter` | — | `{min_age, max_age}` |
-| POST | `/api/settings/age-filter` | `{min_age, max_age}` | `{ok}` |
-| GET | `/api/settings/time-limits` | — | `{daily_limit_minutes, ...}` |
-| POST | `/api/settings/time-limits` | `{daily_limit_minutes}` | `{ok}` |
-| GET | `/api/settings/sleep` | — | `{sleep_time, wake_time}` |
-| POST | `/api/settings/sleep` | `{sleep_time, wake_time}` | `{ok}` |
-| GET | `/api/settings/notifications` | — | `{...settings}` |
-| POST | `/api/settings/notifications` | `{...settings}` | `{ok}` |
-| GET | `/api/usage/today` | — | `{minutes_used, limit, remaining}` |
-
-### Reports
-| Method | Path | Query | Response |
-|---|---|---|---|
-| GET | `/api/reports/export` | `?format=json\|csv&since&until` | Report data |
-
----
-
-## Error Format
+| `/ws` (events + motor) | `events` | mọi role đã đăng nhập | **Lệnh motor gửi qua `/ws` bị BỎ QUA nếu ticket role không phải owner/parent** (nhất quán REST motor adult-only) |
+| `/api/audio/stream` | `audio` | mọi role đã đăng nhập | audio robot |
+| `/api/mom/audio` | `mom` | **adult-only** (nhất quán `/api/mom/start`) | mom-talk |
+
+**Hai hình dạng frame của `/ws`** (nguồn bug "cảnh báo cry không hiện" — BAO_CAO #1):
+
+1. **Backlog lúc connect**: các event thô từ DB — `{"type": "cry"|"stranger"|"motion"|"known_face"|"chat", ...}`.
+2. **Frame realtime** (notifier): `{"type": "notification", "event_type": "cry"|..., "message": ...}` —
+   `type` luôn là `notification`, loại sự kiện nằm ở `event_type`.
+
+FE phải đọc `evt.event_type || evt.type`. **Không tồn tại** `type: "safety"` phía backend.
+Reconnect: mỗi lần connect lại phải xin ticket MỚI (ticket dùng một lần).
+
+## 4. Ngữ nghĩa field dễ hiểu nhầm
+
+- `analytics weekly.hours` = **ước lượng** `số hội thoại × 0.1` — KHÔNG phải phút học đo thật;
+  không được dán nhãn "Phút học". Số phút học thật lấy từ `/api/learning/report`.
+- `learning_minutes` / `homework_count` **không tồn tại** trong analytics (nguồn thật: learning report).
+- `emotion.dominant` = enum CHUỖI (`happy`…) — không phải emoji; FE tự map.
+- Event: key là `id` + `timestamp`; danh mục `type` thật: `cry / stranger / motion / known_face / chat`.
+- `GET /api/tasks` trả **list trần** với key `id` (không bọc `{tasks:[...]}`, không phải `task_id`).
+- `GET /api/conversations` hiện KHÔNG trả `is_homework` (BAO_CAO #2 — tab "Bài tập" phải dùng
+  `/api/conversations/homework` hoặc chờ BE thêm cột vào SELECT).
+- Settings sleep: shape thật `{enabled, start_time, end_time, days, timezone}`.
+- `POST /api/reports/export` là **POST** (v1.0 ghi GET — sai).
+
+## 5. Quy ước lỗi
 
 ```json
-{
-  "detail": "Mô tả lỗi bằng tiếng Việt hoặc tiếng Anh"
-}
+{ "detail": "Mô tả lỗi" }
 ```
 
-| HTTP Code | Ý nghĩa |
+| Mã | Ý nghĩa |
 |---|---|
 | 400 | Bad request — sai tham số |
-| 401 | Unauthorized — thiếu hoặc sai token |
-| 403 | Forbidden — không có quyền (thiếu family, cần admin) |
-| 404 | Not found |
-| 409 | Conflict — đã tồn tại |
-| 422 | Validation error — sai format |
+| 401 | Thiếu/sai/hết hạn token; ticket sai/tái dùng/hết hạn; JWT trên URL |
+| **402** | **Hết quota gói** (đề custom / AI parse / dung lượng / hồ sơ con) — FE bắn event `bi:quota` để hiện toast nâng gói |
+| 403 | Có token nhưng không đủ quyền (role/cờ `child_can_*`/khác family/cần admin) |
+| 404 | Not found (dùng cả cho chống dò: bạn bè tìm username sai → 404 chung chung) |
+| 409 | Conflict — đã tồn tại / đã xử lý |
+| 422 | Validation error — sai format (tuổi ngoài 3–18, payload thiếu field) |
 | 500 | Internal server error |
-| 503 | Service unavailable (ví dụ: WebRTC không có aiortc) |
+| 503 | Service unavailable (thiếu aiortc, thiếu cấu hình PAY_*, AI offline) |
+| WS 1008 | Đóng WebSocket: auth thất bại (ticket sai/thiếu/JWT trên URL) |
+
+## 6. Thiết bị / firmware
+
+- `POST /api/motor/register` ĐÒI JWT nhưng firmware ESP32 (`Robot_BI.ino`) gọi **không có**
+  Authorization header → luồng tự-đăng-ký của thiết bị hiện **gãy** (401). Chờ quyết định
+  device-auth (đề xuất: shared secret `X-Device-Key` từ `.env`) — xem PROJECT.md Known Gaps.
+- Motor firmware hardcode IP server (`192.168.40.107:8443`) — đổi tay theo deployment.
+- WiFi provisioning: portal trên ESP32 (NVS) + `POST /api/wifi/add` (adult-only) từ app.
+- Robot Display (`face.html`/`flashcard.html`) còn hardcode `?token=` kiểu cũ và trỏ WS không
+  tồn tại — đã gãy từ trước, chờ phase Robot Display (không sửa lẻ).
+
+## 7. Việc mở liên quan contract (không phải lỗi tài liệu)
+
+- 7 lệch FE↔BE của audit 2026-07-07 (`docs/BAO_CAO_DONG_BO_API.md` Bước 2) **chưa vá** —
+  nặng nhất: frame realtime cry (mục 3) và `is_homework` (mục 4). Vá trong đợt code, không
+  phải đợt docs.
+- Tính năng GỌI 3 vòng + camera 3 trạng thái (thiết kế 2026-07-09): contract API sẽ bổ sung
+  khi code — spec nghiệp vụ ở `docs/CALL_SPEC.md` (bản ghi quyền theo liên hệ, ticket duyệt
+  cuộc gọi, hạ bậc 20s, ba đồng hồ mic — trong đó đồng hồ nhịp tim 10s là thiết kế watchdog
+  cho nợ `/api/mom/start` treo `_mom_talking`).

@@ -9,7 +9,7 @@
 
 ## 1. Tầm Nhìn Sản Phẩm
 
-Robot Bi là **người bạn đồng hành thông minh cho trẻ em 5–12 tuổi** — chơi cùng bé, hỗ trợ học tập, và phản ứng với cảm xúc của bé như một người bạn thực sự. Giám sát và báo cáo là tính năng phụ phục vụ phụ huynh yên tâm, không phải trọng tâm sản phẩm.
+Robot Bi là **người bạn đồng hành thông minh cho trẻ em 3–18 tuổi** (mở rộng từ 5–12, user chốt 2026-07-06) — chơi cùng bé, hỗ trợ học tập, và phản ứng với cảm xúc của bé như một người bạn thực sự. Giám sát và báo cáo là tính năng phụ phục vụ phụ huynh yên tâm, không phải trọng tâm sản phẩm.
 
 **Định vị cuối cùng**:
 
@@ -32,7 +32,7 @@ Robot Bi phải tạo cảm giác: **"Bi là người bạn nhỏ của bé."**
 
 ## 2. Người Dùng
 
-### 2.1 Trẻ em (5–12 tuổi) — người dùng chính
+### 2.1 Trẻ em (3–18 tuổi) — người dùng chính
 - Tương tác chủ yếu qua giọng nói
 - Không cần biết đọc để sử dụng
 - Cần trải nghiệm vui, tự nhiên, không giống "học máy"

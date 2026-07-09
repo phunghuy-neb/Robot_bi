@@ -1,13 +1,16 @@
 # HARDWARE_FULL_PLAN.md — Tài liệu Phần cứng Robot Bi
 
-> Phiên bản: 2.0 · Ngày: 2026-07-06 · Người lập: Fable 5 · Thay thế bản 1.0 (2026-07-03)
+> Phiên bản: 2.1 · Ngày: 2026-07-10 (bổ sung quyết định màn mặt Bi VUÔNG 1:1 của phiên thiết kế
+> 2026-07-09 — mục 2.E; gộp phần còn giá trị của `docs/HARDWARE.md` v1.1 vào Phụ lục A.1) ·
+> Bản 2.0: 2026-07-06 · Thay thế bản 1.0 (2026-07-03)
 > Trạng thái: **User đã duyệt** (2026-07-06) 3 quyết định khung: robot **bánh xe** theo docs (không phải dạng cầu),
 > tài liệu này là **nguồn sự thật phần cứng duy nhất** (nâng cấp tại chỗ), phạm vi **V1 chi tiết + V2 phụ lục**.
-> Còn mở: **5 quyết định mua hàng** ở mục 7.2 — trả lời trước khi đặt Đợt 1.
+> Còn mở: **5 quyết định mua hàng** ở mục 7.2 — trả lời trước khi đặt Đợt 1 (quyết định #3 màn hình
+> ĐÃ ĐỔI ĐỀ BÀI theo màn vuông 1:1 — xem 7.2).
 > Phạm vi: phần cứng thân robot (motor + audio + display + nguồn + vỏ). KHÔNG gồm firmware code.
 > Nguồn đối chiếu: `firmware/Robot_BI/Robot_BI.ino`, `firmware/ESP32S3_Mic_Test/`, `firmware/ESP32S3_Speaker_Test/`,
-> `docs/HARDWARE.md` (v1.1), `docs/ARCHITECTURE.md`, `docs/SRS_Robot_Bi_v2.md`, `docs/MASTER_PLAN.md`,
-> `docs/PLAN_BACKEND_V1.md`, `PROJECT.md`.
+> `docs/HARDWARE.md` v1.1 (đã gộp vào Phụ lục A.1), `docs/ARCHITECTURE.md`, `docs/SRS_Robot_Bi_v2.md`,
+> `docs/MASTER_PLAN.md`, `docs/PLAN_BACKEND_V1.md`, `PROJECT.md`.
 > Quy ước nhãn: **[đề xuất]** = docs không chỉ định, đây là lựa chọn của người lập kèm phương án thay thế ·
 > **[CẦN ĐO/VERIFY]** = không được đoán, phải đo/kiểm trước khi chốt · **[chưa chắc]** = thông tin chưa xác nhận được.
 
@@ -23,7 +26,9 @@ di chuyển bằng **2 bánh chủ động drive vi sai + caster**, "mặt" là 
 - **PC/laptop = Home Hub (não)**: chạy toàn bộ AI/API (STT, LLM, TTS, SafetyFilter, FastAPI, SQLite, ChromaDB). Nguồn riêng, không lấy điện từ robot.
 - **Thân robot = 2 board ESP32** (tách motor khỏi audio để giảm nhiễu — ARCHITECTURE.md §8):
   - **ESP32 classic**: motor qua L298N (giữ L298N V1 vì firmware đã chạy; TB6612FNG dự phòng cho firmware v2).
-  - **ESP32-S3 N16R8**: audio (2× INMP441 + MAX98357A — đã có, pin đã test) + màn TFT SPI 3.5" ILI9488 480×320 [đề xuất — khớp canvas 480×320 của `robot_display/index.html`].
+  - **ESP32-S3 N16R8**: audio (2× INMP441 + MAX98357A — đã có, pin đã test) + màn TFT SPI
+    **VUÔNG tỉ lệ 1:1** [model CHƯA QUYẾT — quyết định 2026-07-09, xem mục 2.E; đề xuất ILI9488
+    480×320 (3:2) cũ không còn khớp đề bài].
 - **Nguồn 2 chế độ**: bench = adapter 12V (khuyến nghị cho toàn bộ quá trình ráp/test); mobile = pack Li-ion 3S **có BMS** [CẦN VERIFY pack 18650×3 hiện tại — không BMS thì ngưng dùng].
 - **Giao tiếp**: WiFi 2.4GHz WebSocket (PC↔ESP32 motor port 81, PC↔ESP32-S3 planned Phase 6). Gateway Orange Pi đã bị loại khỏi V1 (PLAN_BACKEND_V1 quyết định #9).
 
@@ -41,7 +46,7 @@ di chuyển bằng **2 bánh chủ động drive vi sai + caster**, "mặt" là 
 │  lấy điện từ robot)  │   │ │ ESP32 MOTOR      │ │        [V1 BẮT BUỘC]
 └──────────────────────┘   │ │  └─ L298N        │ │  ESP32 motor + L298N + 2 motor DC + caster
                            │ │      ├─ Motor T  │ │  ESP32-S3 + 2×INMP441 + MAX98357A + loa
-                           │ │      └─ Motor P  │ │  Màn TFT ILI9488 3.5" SPI [đề xuất]
+                           │ │      └─ Motor P  │ │  Màn TFT VUÔNG 1:1 [model CHƯA QUYẾT — 2.E]
                            │ └──────────────────┘ │  Nguồn: fuse + switch + 2 buck 5V
                            │ ┌──────────────────┐ │  E-stop motor + mute mic + LED status
                            │ │ CẢM BIẾN/GIAO TIẾP│ │
@@ -74,14 +79,14 @@ Mọi chức năng lấy từ file .md của dự án; không bịa thêm. Trạ
 | Phát hiện tiếng khóc — mic riêng khỏi STT (SRS v2 §8.2, PROJECT.md Protected) | ✅ PC | INMP441 thứ 2 (kênh phải) |
 | Mom-talk / audio monitor / puppet (API_CONTRACT §13) | ✅ PC | dùng chung loa + mic trên |
 | Wake word "Bi ơi" (disabled, chưa train — MASTER_PLAN Stage 0, WAKEWORD_GUIDE) | 🔧 | mic luôn cấp điện → công tắc **mute mic vật lý** bắt buộc |
-| Mặt biểu cảm + flashcard 480×320 (SRS v2 §3.2, ARCHITECTURE §3.2) | ✅ UI web / ⬜ màn thật | TFT ILI9488 3.5" SPI [đề xuất] + backlight PWM |
-| Màn "mặt ngủ" / giảm sáng ban đêm (EMO §9.2) | ⬜ | MOSFET PWM backlight (GPIO15 [đề xuất]) |
+| Mặt biểu cảm + flashcard (spec mặt 2026-07-09: màn VUÔNG 1:1, chỉ đôi mắt, sáng trên nền đen — DESIGN_SPEC mục 14) | ✅ UI web / ⬜ màn thật | TFT SPI vuông 1:1 [model CHƯA QUYẾT] + backlight PWM; firmware vẽ đầy khung, góc bo do vỏ |
+| Màn "mặt ngủ" / giảm sáng ban đêm (EMO §9.2; 2026-07-09: **màn tối = Bi ngủ = camera không chạy** — màn hình chính là đèn báo trạng thái) | ⬜ | MOSFET PWM backlight (GPIO15 [đề xuất]) |
 | WiFi setup portal + add-wifi từ app + register (`Robot_BI.ino`, API_CONTRACT §16) | ✅ | ESP32 (NVS Preferences) — không thêm linh kiện |
-| Trạng thái nhìn bằng mắt (nguồn/motor-armed/WiFi) | ⬜ | 3 LED 5mm + trở (LED WiFi cần 1 dòng firmware — V1.5) |
+| Trạng thái nhìn bằng mắt (nguồn/motor-armed/WiFi) | ⬜ | ⚠ Quyết định 2026-07-09: **KHÔNG LED riêng làm tín hiệu trạng thái với người dùng — màn hình chính là đèn báo** (màn tối = Bi ngủ = camera không chạy). Giữ hay bỏ 3 LED kỹ thuật (nguồn/motor-armed/WiFi, giấu trong vỏ, phục vụ lắp ráp/an toàn e-stop): **[CHƯA QUYẾT]** |
 | An toàn trẻ em: dừng motor khẩn cấp | ⬜ | công tắc e-stop cắt rail motor |
 | Tránh vật cản <20cm (MASTER_PLAN Stage 5, SRS v1 §3.5) | ⬜ V2 | HC-SR04/ToF — Phụ lục A |
 | Dock sạc + auto-dock IR; `go_home` hiện CHỈ stop (SRS v2 §3.7, PLAN_BACKEND_V1 §2.3) | ⬜ V2 | dock + IR beacon — Phụ lục A |
-| Camera + motion detect; V1 KHÔNG camera (PLAN_BACKEND_V1 quyết định #10) | ⬜ V2 | ESP32-CAM/IMX219 + privacy LED — Phụ lục A |
+| Camera + motion detect; V1 KHÔNG camera (PLAN_BACKEND_V1 quyết định #10) | ⬜ V2 | ESP32-CAM/IMX219 — Phụ lục A. ⚠ 2026-07-09: **KHÔNG privacy LED** — mô hình 3 trạng thái Ngủ/Thức/Bố-mẹ-xem, "Bố mẹ xem" cố ý giống hệt "Thức" (docs/CALL_SPEC.md) |
 | Cảm biến chạm/xoa đầu (SRS v1+v2 §3.6) | ⬜ V2 | touch capacitive trên ESP32-S3 — Phụ lục A |
 | Nút SOS vật lý (SRS v1 §3.6, MASTER_PLAN §14.4) | ⬜ V2 | nút GPIO — Phụ lục A |
 | Đo áp pin + cảnh báo pin yếu (MASTER_PLAN Stage 5) | ⬜ V2 | voltage divider → ADC ESP32 — Phụ lục A |
@@ -94,7 +99,7 @@ Chức năng thuần phần mềm (LLM chain, Learning Hub, Parent App, quota/th
 
 | Mức | Hạng mục |
 |---|---|
-| **V1 bắt buộc** | ESP32 motor, ESP32-S3, L298N, 2 motor + bánh kit + caster, 2× INMP441, MAX98357A, loa, TFT ILI9488 3.5", 2 buck 5V, cầu chì + đế, công tắc chính, e-stop motor, mute mic, tụ lọc/decoupling, dây/connector/protoboard, adapter 12V bench, multimeter |
+| **V1 bắt buộc** | ESP32 motor, ESP32-S3, L298N, 2 motor + bánh kit + caster, 2× INMP441, MAX98357A, loa, màn TFT SPI vuông 1:1 [model CHƯA QUYẾT — 2.E], 2 buck 5V, cầu chì + đế, công tắc chính, e-stop motor, mute mic, tụ lọc/decoupling, dây/connector/protoboard, adapter 12V bench, multimeter |
 | **V1 optional** | Pack 3S có BMS + sạc (chạy không dây), USB power meter, lưới loa, LED status, đế cao su, quạt 5V nhỏ (chỉ nếu đo thấy nóng) |
 | **V2 (Phụ lục A)** | Camera, ultrasonic/ToF, dock + IR beacon, touch sensor, nút SOS, đo áp pin, Gateway Orange Pi, khung in 3D, TB6612FNG thay L298N, pin nâng cao |
 | **Không làm** | Face recognition, follow-me khi chưa có obstacle safety, auto-dock khi chưa có cảm biến, robot-to-robot P2P, pack lithium tự chế, motor công suất lớn |
@@ -153,9 +158,21 @@ Chức năng thuần phần mềm (LLM chain, Learning Hub, Parent App, quota/th
 
 ### E. Màn hình
 
+> **QUYẾT ĐỊNH 2026-07-09 — Mặt Bi = màn hình VUÔNG tỉ lệ 1:1** (phần cứng không mua được
+> màn tròn; nguồn: phiên thiết kế 2026-07-09, spec mặt ở `docs/DESIGN_SPEC.md` mục 14):
+> - Màn **vuông 1:1**; **firmware vẽ đầy khung**; **góc bo do vỏ máy** (không trông chờ màn bo góc).
+> - Nội dung mặt: **chỉ đôi mắt sáng trên nền đen** (5 trạng thái: ngủ · thức · nghe · vui · buồn —
+>   3 tham số chiều cao/độ cong/độ nghiêng của cùng đôi mắt). Màu mắt: **[CHƯA QUYẾT]**.
+> - **Màn tối = Bi ngủ = camera không chạy.** **KHÔNG có LED riêng** — màn hình chính là đèn báo.
+> - Hệ quả BOM: đề xuất ILI9488 3.5" 480×320 và ST7796 4.0" 480×320 (đều tỉ lệ 3:2) **không còn
+>   khớp đề bài** — cần chọn model TFT SPI vuông (ví dụ lớp màn 480×480 hoặc 720×720 IPS SPI/RGB,
+>   logic 3.3V); model cụ thể **[CHƯA QUYẾT]**, chốt ở quyết định mua hàng #3 (mục 7.2).
+>   Lưu ý dòng chữ cũ "khớp 1:1 canvas 480×320" nghĩa là 1:1 *pixel* với canvas web cũ,
+>   KHÔNG phải tỉ lệ khung — canvas `robot_display` sẽ vẽ lại theo khung vuông ở phase Display.
+
 | Tên | Thông số / Model gợi ý | SL | Vai trò | Ghi chú / thay thế |
 |---|---|---|---|---|
-| Màn TFT SPI | **3.5" ILI9488 480×320 SPI, logic 3.3V** [đề xuất] | 1 (+1 nếu sợ vỡ) | Mặt robot — khớp 1:1 canvas 480×320 của `robot_display/index.html` | Thay thế: ST7796 4.0" 480×320 (to hơn — quyết định #3); ILI9341 3.2" 320×240 (rẻ, phải scale UI). [CẦN VERIFY] mức logic module thực mua trước khi cấp 5V |
+| Màn TFT SPI | **VUÔNG 1:1, logic 3.3V — model [CHƯA QUYẾT]** (quyết định #3 mục 7.2) | 1 (+1 nếu sợ vỡ) | Mặt robot — vẽ đầy khung, góc bo do vỏ | Đề xuất cũ ILI9488 3.5"/ST7796 4.0" (480×320, 3:2) đã bị lật bởi quyết định màn vuông 2026-07-09. [CẦN VERIFY] mức logic module thực mua trước khi cấp 5V |
 | Level shifter | TXS0108E | 0–1 | CHỈ nếu module đòi logic 5V (hiếm) | [CẦN VERIFY] theo module thực |
 | Backlight control | MOSFET AO3400/NPN 2N2222 + trở | 1 | OPT — PWM giảm sáng ban đêm | [CẦN ĐO] dòng BL (thường 100–150mA) — GPIO không kéo trực tiếp nổi. Chưa cần thì BL→3.3V cố định |
 | Cáp nối màn | Dupont F-F 20cm chất lượng, hoặc hàn header | 1 bộ | SPI ≤15cm | Dây SPI dài dễ lỗi, tránh chạy sát dây motor |
@@ -194,7 +211,7 @@ Chức năng thuần phần mềm (LLM chain, Learning Hub, Parent App, quota/th
 | Diode flyback | 1N5819/SS14 | 5 | OPT — chỉ nếu thêm relay/motor rời (L298N có diode nội) | — |
 | TVS diode | SMBJ15A | 2 | OPT — chống xung cắm rút rail 12V | — |
 | Ferrite bead / LC | Bead 5A hoặc 10µH + tụ trên 5V audio | 2 | OPT — lắp nếu test thấy rè (mục 5 bước 11) | — |
-| LED 5mm | Xanh (nguồn), đỏ (motor armed), vàng (WiFi) | 6 | Trạng thái nhìn bằng mắt | Kèm trở 1kΩ |
+| LED 5mm | Xanh (nguồn), đỏ (motor armed), vàng (WiFi) | 6 | ⚠ 2026-07-09: không LED làm tín hiệu trạng thái với người dùng — nếu giữ, chỉ là LED kỹ thuật giấu trong vỏ. Giữ/bỏ: **[CHƯA QUYẾT]** | Kèm trở 1kΩ |
 | Nút nhấn tact | 6×6mm | 5 | Reset/BOOT ra ngoài vỏ nếu cần | — |
 | Công tắc mute mic | Gạt 2 chân nhỏ (dòng mic ~3mA) | 1 +1 | Cắt 3.3V VDD 2 mic — mute vật lý thật | Dán nhãn 🎤/✕ trên vỏ |
 | Header pin 2.54 | Đực + cái, thẳng + góc | 5 dải/loại | Hàn module lên perfboard | — |
@@ -381,6 +398,9 @@ GND                ───────────► GND
 [LED nguồn]       5V#2 ──1kΩ──► LED xanh ──► GND           (sáng = robot bật)
 [LED motor armed] RAIL MOTOR ──chia áp 10kΩ+1kΩ──► LED đỏ  (sáng = motor có điện — e-stop chưa đập)
 [LED WiFi/status] GPIO ESP32-S3 ──1kΩ──► LED vàng          (🔒 RESERVED — cần 1 dòng firmware, để V1.5)
+⚠ 2026-07-09: cả 3 LED trên KHÔNG được lộ ra ngoài như tín hiệu trạng thái với bé/phụ huynh
+  (màn hình chính là đèn báo; màn tối = Bi ngủ = camera không chạy). Nếu giữ thì giấu trong vỏ,
+  chỉ phục vụ lắp ráp/chẩn đoán. Giữ/bỏ: [CHƯA QUYẾT].
 ```
 
 ### 4.5 Bảng pinout — ESP32 classic (motor board)
@@ -535,7 +555,7 @@ GND                ───────────► GND
 | # | Giả định | Căn cứ | Rủi ro nếu sai |
 |---|---|---|---|
 | 1 | Motor kit là TT motor 3–6V 1:48 | Kit xe phổ biến; docs không ghi nhãn | Sai → tính lại điện áp motor + cầu chì (mục 3.5.7) |
-| 2 | Màn ILI9488 3.5" 480×320 [đề xuất] | Khớp canvas UI 480×320; HARDWARE.md gợi ý | Module thực mua khác mức logic → cần level shifter |
+| 2 | Màn TFT SPI vuông 1:1, model [CHƯA QUYẾT] (2026-07-09 lật đề xuất ILI9488 480×320 cũ) | Quyết định mặt Bi màn vuông — phiên thiết kế 2026-07-09 | Model vuông SPI khó mua/đắt → phải trình lại phương án cho user, KHÔNG tự quay về màn 3:2 |
 | 3 | Pin map TFT GPIO8–13,15 [PROPOSED] | Né strapping/USB/PSRAM/I2S | Devkit thực khác → verify trước khi hàn (mục 4.3) |
 | 4 | Loa 4Ω 3W [đề xuất] | MAX98357A ra tối đa 3W/4Ω | User có thể chọn 8Ω êm hơn (quyết định #2) |
 | 5 | Cầu chì 5A là giá trị tạm | Chưa đo stall | Chốt lại sau bước 5 mục 5 |
@@ -547,7 +567,10 @@ GND                ───────────► GND
 
 1. **Pin/nguồn di động:** pack 3S có BMS ráp sẵn · hay 3 cell protected + sạc rời (an toàn nhất, hơi bất tiện) · hay V1 tạm chạy dây adapter (không di động)?
 2. **Loa:** 4Ω 3W (to, rõ) hay 8Ω 2–3W (nhỏ tiếng, êm tai trẻ hơn)? — ảnh hưởng gain MAX98357.
-3. **Màn hình:** chốt ILI9488 3.5" 480×320, hay ST7796 4.0" (to hơn, cùng độ phân giải, vỏ phải rộng hơn)?
+3. **Màn hình:** ⚠ ĐỀ BÀI Đà ĐỔI (2026-07-09) — mặt Bi = màn **VUÔNG 1:1**, hai phương án cũ
+   ILI9488 3.5"/ST7796 4.0" (480×320, 3:2) không còn hợp lệ. Cần chọn **model TFT vuông cụ thể**
+   (ví dụ 480×480 hoặc 720×720 IPS, giao tiếp SPI/RGB, logic 3.3V, kích cỡ 3–4"): **[CHƯA QUYẾT]** —
+   khảo giá + trình phương án trước khi đặt Đợt 1.
 4. **Điện áp motor:** đọc nhãn motor kit → chọn đối sách: cap PWM ~50–60% hay buck 6V riêng cho motor rail? (Cần trước bước 5 mục 5.)
 5. **E-stop:** rocker đỏ (phẳng, trẻ khó nghịch) hay nút nấm emergency (dễ đập nhất nhưng trẻ có thể thích bấm chơi)?
 
@@ -583,7 +606,7 @@ GND                ───────────► GND
 
 | Hạng mục | Linh kiện định hướng | Đấu vào | GPIO dự phòng | Điều kiện bắt đầu |
 |---|---|---|---|---|
-| Camera | ESP32-CAM OV2640 (thử nghiệm, MJPEG) hoặc IMX219 + Gateway (chất lượng) — MASTER_PLAN Stage 6 chưa chốt | Board riêng / Gateway | — | Có use case vision đã kiểm chứng privacy; kèm **privacy LED** bắt buộc |
+| Camera | ESP32-CAM OV2640 (thử nghiệm, MJPEG) hoặc IMX219 + Gateway (chất lượng) — MASTER_PLAN Stage 6 chưa chốt | Board riêng / Gateway | — | Có use case vision đã kiểm chứng privacy. ⚠ 2026-07-09 LẬT yêu cầu "privacy LED bắt buộc" cũ: **KHÔNG privacy LED** — tín hiệu duy nhất là màn hình (màn tối = Bi ngủ = camera không chạy; "Bố mẹ xem" cố ý giống hệt "Thức" — `docs/CALL_SPEC.md`) |
 | Tránh vật cản | 2–4× HC-SR04 (rẻ) hoặc ToF VL53L0X (gọn, I2C) | ESP32 motor | Chân trống ESP32 classic | Trước follow-me; ngưỡng stop <20cm (MASTER_PLAN Stage 5) |
 | Dock sạc + auto-dock | Dock "nhà của Bi" + IR beacon (dock) + IR receiver (robot); pogo pin sạc | ESP32 motor | Chân trống | Sau khi có obstacle; `go_home` hiện chỉ stop — honest-label V1 |
 | Đo áp pin | Voltage divider (100k/22k [đề xuất]) → ADC | ESP32 motor | 1 chân ADC | Cảnh báo pin yếu + về dock (MASTER_PLAN Stage 5) |
@@ -597,6 +620,28 @@ GND                ───────────► GND
 
 **Không làm (mọi phiên bản hiện tại):** face recognition (SRS v2 §3.5 cấm), robot-to-robot P2P, pack lithium tự chế, motor công suất lớn (775/RS550/BTS7960 — quá lực cạnh trẻ nhỏ), màn cảm ứng (UI thiết kế không chạm).
 
+### Phụ lục A.1 — Kiến trúc sản xuất có Gateway (gộp từ `docs/HARDWARE.md` v1.1, 2026-07-10)
+
+> Gateway đã bị loại khỏi V1 (PLAN_BACKEND_V1 quyết định #9 — PC hub đủ). Phần này giữ lại
+> thiết kế sản xuất tương lai từ HARDWARE.md v1.1 để không mất tri thức khi gỡ file đó.
+
+- **Phân vai sản xuất**: Brain Server (PC) làm toàn bộ AI (STT/LLM/TTS/Safety/Vision) ·
+  **Gateway (Orange Pi Zero 2W hoặc tương đương, chạy Linux)** quản thân robot — không làm AI,
+  chỉ I/O: body manager, **WebRTC camera stream**, OTA firmware, health monitor, WiFi reconnect,
+  bridge ESP32 Motor + ESP32-S3 · ESP32 chỉ làm phần cứng. USB webcam chỉ cho prototype.
+- **Linh kiện Gateway** (khi kích hoạt): board Orange Pi Zero 2W + nguồn 5V/2A riêng (tách khỏi
+  motor) + kết nối Gateway↔ESP32 qua UART hoặc WiFi (tuỳ firmware). Raspberry Pi dùng được nếu
+  không cần tối ưu chi phí.
+- **Camera sản xuất**: ⭐ IMX219 (tốt, hỗ trợ libcamera, phổ biến với Orange Pi/RPi) ·
+  thay thế OV5647 (rẻ hơn, chất lượng thấp hơn). Camera nối vào **Gateway** (không nối thẳng
+  Brain Server); Gateway stream **WebRTC** (trễ thấp hơn MJPEG). Không xử lý AI trên camera/Gateway.
+  Prototype tạm: ESP32-CAM OV2640 stream MJPEG về PC (không phải hướng sản xuất; nạp firmware
+  cần FTDI/USB-serial rời).
+- **Bảng protocol tham chiếu**: PC↔ESP32 Motor = WebSocket/WiFi (lệnh di chuyển) ·
+  PC↔ESP32-S3 = WebSocket/WiFi (audio + display command) · PC↔ESP32-CAM = HTTP MJPEG (prototype) ·
+  PC↔Browser = HTTPS + WebSocket · ESP32-S3↔INMP441 = I2S in · ESP32-S3↔MAX98357 = I2S out ·
+  ESP32-S3↔màn = SPI.
+
 ---
 
 ## Phụ lục B — Kế hoạch mua theo đợt
@@ -604,7 +649,8 @@ GND                ───────────► GND
 ### Đợt 1 — điện tử V1 (mua ngay; chặn đường ráp nếu thiếu)
 1. **Nguồn:** adapter 12V/3A + 2× buck MINI560 5V/3A (+2 dự phòng) + đế cầu chì + cầu chì 5A ×5 + công tắc chính + e-stop đỏ + XT30 + DC jack panel + terminal block/Wago.
 2. **Tụ/trở/phụ kiện:** bộ tụ (1000µF/25V, 470µF/25V, 100µF/16V, 0.1µF), trở 10k/1k/220R, LED, tact switch, công tắc mute, header, screw terminal, perfboard, dây silicone 18/22/24AWG, Dupont, heat shrink, cable tie, ốc M3+standoff.
-3. **Display:** ILI9488 3.5" SPI 480×320 (logic 3.3V) + mica trong 2mm.
+3. **Display:** màn TFT SPI **vuông 1:1** (logic 3.3V) + mica trong 2mm — ⚠ CHỜ chốt model
+   (quyết định #3 mục 7.2 đã đổi đề bài 2026-07-09); KHÔNG đặt ILI9488 480×320 cũ.
 4. **Audio còn thiếu:** loa 4Ω 3W 40–50mm (nếu chưa có loa đạt), dây loa; (+1 INMP441, +1 MAX98357 dự phòng nếu muốn).
 5. **Dụng cụ:** multimeter dải 10A (nếu chưa có), mỏ hàn + thiếc + flux, heat gun, kìm; (nên có) bench PSU giới hạn dòng, USB power meter.
 6. **Motor:** 1× TB6612FNG (dự phòng nâng cấp — mua luôn đỡ ship 2 lần; CHƯA lắp).

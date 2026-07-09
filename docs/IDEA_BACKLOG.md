@@ -1,6 +1,7 @@
 # Learning Hub — Tầm Nhìn Đầy Đủ (Robot Bi)
 
-> Cập nhật: 2026-07-05 (thêm mục "Ý tưởng mới 2026-07-05"); bản gốc 2026-05-19.
+> Cập nhật: 2026-07-10 (thêm mục "Ý tưởng mới 2026-07-09" — gắn kết gia đình quanh robot);
+> trước đó 2026-07-05 (mục "Ý tưởng mới 2026-07-05"); bản gốc 2026-05-19.
 > File này mở rộng vision Learning Hub từ MVP Toán → tầm nhìn đầy đủ đa môn.
 > MVP v1 vẫn giữ nguyên ở cuối file. Phần đầu là vision cuối cùng, triển khai sẽ chia giai đoạn.
 
@@ -131,6 +132,31 @@ teach-back với Bi.
   ✅ **V3 ĐÃ LÀM (2026-07-06, commit c592353)** — teach-back (gõ/nói Web Speech vi-VN,
   +2 XP, toggle trong Cách học) + generate-personal theo interests hồ sơ bé + interleaving
   round-robin trong /practice. **TOÀN BỘ Ý TƯỞNG CÁCH HỌC V1+V2+V3 HOÀN TẤT.**
+
+---
+
+## Ý Tưởng Mới — Phiên thiết kế 2026-07-09 (gắn kết gia đình quanh robot; chưa code)
+
+> Bối cảnh: đợt thiết kế lại Parent App + mô hình gọi (`docs/CALL_SPEC.md`). Sáu ý tưởng dưới
+> đã được user chốt đưa vào backlog 2026-07-09; thứ tự trong danh sách = thứ tự ưu tiên đề xuất.
+
+1. **Lời nhắn thoại một chiều** — ƯU TIÊN CAO NHẤT, **đã đủ hạ tầng hiện tại** (đường mom-talk
+   thu âm trên web → phát qua loa robot đã chạy): phụ huynh/người thân được duyệt gửi lời nhắn
+   giọng nói, Bi phát cho bé; là bậc 1 của mô hình gọi 3 bậc (`docs/CALL_SPEC.md` mục 7).
+2. **Nghi thức trước giờ ngủ** — chuỗi ngắn Bi dẫn bé vào giấc ngủ (chào, kể chuyện ru, đèn màn
+   giảm dần → Bi ngủ = màn tối, camera tắt); gắn với bedtime guard + trạng thái "Cho Bi ngủ".
+3. **"Bé làm được điều này — mời bố mẹ khen"** — bé bấm nút thu 5 giây khoe thành quả; clip/lời
+   thoại gửi lên app phụ huynh; phụ huynh đáp lại một câu, phát qua **puppet mode** bằng giọng Bi
+   (hạ tầng puppet đã có).
+4. **Sao do bố mẹ xác nhận trong thông báo** — thông báo thành tích trên app có nút xác nhận
+   thưởng sao ngay trong thông báo; sao "bố mẹ trao" đứng cạnh sao Bi tự chấm (chống lạm phát sao,
+   kéo phụ huynh vào vòng khen).
+5. **Bi kể lại tuần của bé** — bản tin thoại ~60 giây mỗi tuần, Bi tổng hợp tiến bộ/khoảnh khắc
+   đáng nhớ bằng giọng nói cho cả nhà nghe (đầu vào: dữ liệu report/weekly-coach sẵn có; đầu ra
+   qua SafetyFilter như mọi nội dung TTS).
+6. **Album của Bi** — ảnh chụp từ nút `Chụp` màn Giám sát lưu trên PC tại nhà (không cloud,
+   không tự đồng bộ), gom thành album trong Nhật ký; **bé cũng xem được** (`docs/CALL_SPEC.md`
+   mục 10).
 
 ---
 

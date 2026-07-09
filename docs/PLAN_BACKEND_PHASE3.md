@@ -1,6 +1,9 @@
 # PLAN_BACKEND_PHASE3.md — Phase 3 BE Alignment (sáng kiến FE Rebuild + BE Alignment)
 
-> Soạn: 2026-07-06 · Trạng thái: **CHỜ USER DUYỆT — chưa sửa dòng backend nào**
+> Soạn: 2026-07-06 · Trạng thái (cập nhật 2026-07-10): **ĐÃ THI CÔNG XONG đủ 6 cụm A–F
+> (2026-07-06, user duyệt)** — commit `0d647de`(A) `cd9a88e`(B) `9a9f6dc`(D) `962a57c`(C)
+> `add53d5`(E) `92318b1`(F) + `badd483` fix FE + `aaeb7e1` chỉnh cụm E ("Duyệt đề"→"Đề gia
+> đình", không có cổng duyệt). Còn mở duy nhất: adapter cổng ZaloPay/VNPay/MoMo (chờ merchant).
 > Scope gốc: `docs/IDEA_BACKLOG.md` mục "Ý Tưởng Mới — User chốt 2026-07-05" (7 cụm đã duyệt 2 vòng).
 > Điều khoản freeze Learning contract (`docs/PLAN_BACKEND_V1.md` §6.7) được MỞ đúng cho các cụm này
 > (ghi trong PROJECT.md mục Active Initiative).
