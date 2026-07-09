@@ -11,6 +11,65 @@
 > If a Spec Kit feature is active, the **Active spec** line below points to its folder —
 > reading this file then leads straight to `tasks.md` (the real progress tracker).
 
+- ✅ **DOCS: TẠO + CHỐT docs/DESIGN_SPEC.md (2026-07-07, Fable 5, docs-only, CHƯA COMMIT)**:
+  user yêu cầu viết tài liệu thiết kế nguồn-sự-thật cho Parent App rebuild, tổng hợp 10 cụm quyết
+  định (theme/màu, thẻ/shadow, icon, typography, responsive, IA 5-mục + hub Học tập, chat Bi ngữ
+  cảnh khóa-lúc-làm-bài, motion + mascot, empty state/tiến độ, an toàn trẻ em) ĐỐI CHIẾU token thật
+  từ `frontend/parent_app/src/styles.css` (Tailwind v4 `@theme`, không có tailwind.config.js) +
+  `docs/DESIGN_SYSTEM.md` v2. Lượt 2 user quyết **5 xung đột spec↔code theo hướng GIỮ CODE**:
+  (1) breakpoint giữ thang 360/480/768/…, điểm đổi bottom-nav→sidebar = md 768, bỏ mốc 640;
+  (2) container giữ thang 1200/1360/1520, bỏ ~1400px; (3) màu nhóm môn giữ code (ngôn ngữ xanh trời
+  / toán tím / xã hội cam); (4) nút pri brand PHẲNG, bỏ gradient; (5) shadow giữ ink trung tính
+  rgba(30,30,46,.08). Đồng thời NÂNG quy ước chữ cảnh báo WCAG AA thành **LUẬT bắt buộc** (cấm chữ
+  nhỏ `--warn` trên nền trắng — đúng lỗi P0 audit UI 2026-07-06 từng bắt ~1.93:1; bắt buộc nền
+  `-soft` + chữ tối hoặc màu chỉ cho icon/viền; áp tương tự ok/info/err). File không còn xung đột
+  token treo; "Cần user quyết" chỉ còn: nguồn icon 3D môn học, bộ mascot Bi/logo vector, dữ liệu
+  mẫu onboarding. Docs-only → không chạy test (rule 6), không sửa code/styles.css/DESIGN_SYSTEM.md,
+  không commit. Next: dùng DESIGN_SPEC.md làm chuẩn cho UI pass tiếp theo (hover-lift, grid minmax,
+  chat Bi ngữ cảnh, empty state… đang gắn nhãn "đề xuất — chưa có trong code").
+- ✅ **UI + API SERVER ONLY RESTARTED (2026-07-07 15:16 +07, Codex, không đổi code)**:
+  Parent App đang chạy bằng `npm run dev -- --host 127.0.0.1` tại `http://127.0.0.1:5173/`;
+  FastAPI đang chạy riêng bằng `.venv/bin/python -m uvicorn src.api.server:app --host 127.0.0.1 --port 8443 --ssl-certfile ssl/cert.pem --ssl-keyfile ssl/key.pem`
+  tại `https://127.0.0.1:8443/`. Không chạy `src/main.py`, không bật vòng robot/STT/TTS. Verify:
+  frontend `/` trả `200 OK`, backend `GET /health` trả `{"status":"ok"}`, `ss -ltnp` thấy `node`
+  trên 5173 và `python` trên 8443; `pgrep` không thấy `src/main.py`/STT/TTS process. Không chạy test
+  vì không đổi code.
+- ✅ **AUDIT ĐỒNG BỘ API FE↔BE + CONTRACT (2026-07-07, Fable 5, CHỈ ĐỌC + 1 file docs mới, KHÔNG sửa code)**:
+  user yêu cầu rà FE gọi API lệch BE + đưa API_CONTRACT.md về đúng vai. Kết quả ghi
+  `docs/BAO_CAO_DONG_BO_API.md`: (1) OpenAPI đang BẬT (/docs, /openapi.json — server.py:95 không tắt)
+  → nguồn chuẩn hình dạng API; route dump từ app = ~230 HTTP + 3 WS. (2) FE khớp 100% ở mức
+  path/method; 7 lệch field/ngữ nghĩa thật: nặng nhất là cảnh báo realtime cry không bao giờ hiện
+  (TrangChuPage:155 so evt.type==='cry' nhưng frame realtime của notifier.py:115-121 là
+  type='notification' + event_type='cry'; type 'safety' không tồn tại phía BE) và tab "Bài tập"
+  Nhật ký luôn rỗng (GET /api/conversations không trả is_homework mà NhatKyPage:174 lọc theo nó);
+  còn lại: learning_minutes/homework_count không tồn tại trong analytics, weekly.hours (giờ ước lượng)
+  hiển thị như "Phút học", emotion.dominant là enum chuỗi đổ vào ô emoji, video duration không có
+  trong _content_row_to_dict, vài nhánh chết (res.child_id, evt.db_id, wrapper parent-chat/
+  robot-location mồ côi). Cụm learning/exam/billing/social + auth/ticket khớp hoàn toàn.
+  (3) Contract v1.0 sai ~16 mục (WS/camera vẫn dạy JWT-trên-URL, motor/register ghi 2 lần mâu thuẫn —
+  thật ra ĐÒI JWT wifi_router.py:37, whitelist /api/status sai, /api/memory* sai path, reports/export
+  sai method, tasks/sleep/emotion-monthly sai shape...) + thiếu hẳn learning/social/billing/
+  family-permissions/admin (~120 endpoint). (4) Đề xuất đổi vai (Bước 4 của báo cáo): OpenAPI =
+  hình dạng; API_CONTRACT.md v2 thu gọn còn semantics (bảng cờ child_can_*, ticket, WS frame
+  2 hình dạng, ngữ nghĩa field, quy ước lỗi) — CHỜ USER DUYỆT mục lục rồi mới viết lại.
+  Audit-only → không chạy test (rule 6), không commit. Next: user duyệt (a) thứ tự vá 7 lệch FE↔BE
+  (khuyên cry realtime + is_homework trước), (b) mục lục API_CONTRACT v2.
+- 🔄 **VÁ V03 ĐỢT 2: TICKET CHO 3 WEBSOCKET + GATE FE (2026-07-07, Fable 5, CHƯA COMMIT — chờ user)**:
+  (1) **JWT-trên-URL 3 WS đã đóng**: ops_router.py tổng quát hóa ticket store camera thành
+  `issue_ticket`/`consume_ticket` scope hẹp (camera/ws-events/ws-audio/ws-mom, TTL 45s, một-lần,
+  in-memory như cũ); streaming_router.py thêm `POST /api/ws/ticket?channel=events|audio|mom`
+  (mom adult-only nhất quán /api/mom/start) + cả 3 WS `/ws`, `/api/audio/stream`, `/api/mom/audio`
+  CHỈ nhận ticket qua ?auth= (JWT đầy đủ trên URL → 1008); motor qua /ws giờ bị bỏ qua nếu role
+  không phải owner/parent (nhất quán adult-only REST motor). FE api.js: `getWsTicket()` — xin
+  ticket mới mỗi lần connect/reconnect cho /ws và mom-audio. robot_display face/flashcard.html
+  KHÔNG đụng (vốn đã gãy contract, chờ phase Display). (2) **Gate FE nhất quán**: App.jsx bọc
+  PhuHuynhGate cho /theo-doi + /nhiem-vu (mâu thuẫn ý-đồ-con-dùng-NhiemVu ghi chú trong code,
+  chờ user quyết ở bước IA). (3) **2 cờ mồ côi** child_can_notifications/child_can_members:
+  chỉ xác minh + báo cáo (grep = 0 gate), KHÔNG sửa — chờ user quyết bỏ toggle hay wire.
+  PROJECT.md: Protected Fixes thêm bất biến WS-ticket; Known Gaps sửa 2 mục — `python3 sync.py`
+  đã chạy. Test: thêm nhóm 117 (4 test ticket WS); vite build PASS; **775/775 PASS**
+  (.venv/bin/python tests/run_tests.py). Next: user quyết 2 cờ mồ côi + con-có-vào-/nhiem-vu;
+  verify browser mom-talk/realtime với backend thật.
 - ✅ **DOCS: GHI BẤT BIẾN BẢO MẬT V01–V05 VÀO PROJECT.md (2026-07-07, Fable 5, ĐÃ COMMIT — code vá
   V01–V05 + đợt 2-3 = `4990d79`; docs + handoff = commit docs(security) ngay sau `4990d79`,
   nhánh 009-parent-app-rebuild)**:
@@ -18,6 +77,10 @@
   (ticket cho 2 WS, device-auth motor/register, per-child perms... — chờ user chọn đợt sau).
   Working tree còn `.claude/settings.local.json` (user config) + nhóm untracked phiên trước
   (PLAN_BACKEND_V1, train-loop, infra/systemd, Cham_Diem) — cố ý không commit, chờ user quyết.
+  ⚠ Lưu ý hook: `frontend/parent_app/Cham_Diem/` untracked làm `handoff-reminder.sh` block stop
+  lặp vô hạn khi handoff.md sạch (hook grep cả untracked, không phân biệt; giống vụ ASSET/
+  reference-mockups 2026-07-05 phải gitignore). Fix đề xuất chờ user chọn: (a) gitignore
+  Cham_Diem/ như tiền lệ, hoặc (b) sửa hook chỉ xét file tracked (bỏ dòng `??`).
   thêm vào **Protected Fixes** (dưới dòng "JWT middleware and route protection...") 7 bất biến đợt vá
   V01–V05: enforce phân quyền server-side qua require_role/require_adult_or_perm (PhuHuynhGate chỉ là
   lớp phụ), require_role fail-closed theo _KNOWN_FAMILY_ROLES, enforce cờ child_can_* "người lớn HOẶC

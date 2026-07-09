@@ -200,6 +200,7 @@ Do not regress these behaviors without explicit user approval and full verificat
   - `require_role` is **fail-closed** by default: tokens with a missing or unknown `role` claim are rejected (no implicit `parent` default). Only JWT access tokens with role in `_KNOWN_FAMILY_ROLES` (`owner`/`parent`/`child`) pass. Do not relax this to fail-open.
   - `family_permissions.child_can_*` flags are enforced server-side: each child-viewable endpoint is bound to exactly one flag with the condition "adult OR child-with-that-flag". Permissions must not bleed together — enabling one flag must not open access governed by another.
   - Camera stream auth uses a short-lived single-use ticket (`POST /api/camera/ticket`, TTL ~45s) passed via query param; camera endpoints must NOT accept a full JWT on the URL anymore.
+  - WebSocket auth (V03 đợt 2, 2026-07-07): all 3 WebSockets (`/ws`, `/api/audio/stream`, `/api/mom/audio`) use the same short-lived single-use ticket mechanism via `POST /api/ws/ticket?channel=events|audio|mom` (channel `mom` is adult-only, consistent with `/api/mom/start`); WebSocket endpoints must NOT accept a full JWT on the URL anymore. Motor commands over `/ws` are ignored unless the ticket role is `owner`/`parent` (consistent with adult-only REST `/api/motor/*`).
   - Child role must not open external web/content out-of-flow (no `window.open` to external URLs on the Khám phá screen for child accounts).
   - Child PIN input must be `type=password` (never plaintext).
   - `/api/auth/child-profiles`: rate-limited per IP via SQLite `login_attempts`, returns only shortened display name + avatar, and an invalid family code must respond identically to a valid code with 0 profiles (no oracle on family-code validity).
@@ -299,10 +300,10 @@ start_robot.bat
 - YAMNet TFLite cry detection depends on optional TensorFlow Lite support and falls back when unavailable.
 - No camera is connected; camera startup is disabled by default. Browser audio, microphone capture, mobile behavior, and motor hardware require real-device verification.
 - Parent App migrated to React+Vite; `frontend/parent_app/src/` is the real source. Radio/videos/games/emotions now return real backend data (empty state when none) — mock fallbacks removed; a few "save settings" buttons remain stubs.
-- JWT still travels on the URL for 2 WebSockets (`/ws?token=`, `/api/mom/audio?token=`) — same class of issue the camera ticket fixed; the ticket mechanism should be applied there too (not done yet).
+- `frontend/robot_display/face.html`/`flashcard.html` still hardcode `?token=` JWT WebSocket connects — already non-functional (contract mismatch, `/ws/display` does not exist), untouched pending the Robot Display phase. The Parent App itself no longer puts JWT on any URL (fixed 2026-07-07 via `POST /api/ws/ticket`).
 - `family_permissions.child_can_*` flags are **global per family**, not per child profile — multiple children share one permission set.
 - Child profiles (`child_profiles`: name/age) and child login accounts (`users` with role=`child`, username `child__<family>__<id>`) are two separate entities; their mapping needs review.
-- The camera ticket store is in-memory (single-process) — it breaks under multiple workers; move to a shared store when scaling.
+- The ticket store (camera + WebSocket tickets in `ops_router.py`) is in-memory (single-process) — it breaks under multiple workers; move to a shared store when scaling.
 - Family codes may be low-entropy/guessable (derivable from usernames `child__<family>__`); consider server-generated high-entropy codes (product decision, not done yet).
 - `POST /api/motor/register` requires JWT but the ESP32 firmware calls it without an Authorization header → the device self-registration flow is broken; needs device auth (`X-Device-Key` shared secret) — not done yet.
 - The "Xem" button on the Khám phá screen is silent for the child role (it does not open external web — safe — but gives no "nhờ bố mẹ mở giúp" feedback); UX defect, to be cleaned up in the UI pass.

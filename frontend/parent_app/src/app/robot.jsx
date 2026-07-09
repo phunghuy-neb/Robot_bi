@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { connectWebSocket, disconnectWebSocket } from '../services/api.js';
 
-// Kết nối WS /ws?token= một lần cho cả app (sau khi đăng nhập):
+// Kết nối WS /ws một lần cho cả app (sau khi đăng nhập; auth bằng ticket
+// dùng-một-lần qua POST /api/ws/ticket — không đưa JWT lên URL):
 // status 'online'/'offline' + sự kiện realtime mới nhất (events, safety, cry...).
 const RobotContext = createContext({ status: 'offline', lastEvent: null });
 

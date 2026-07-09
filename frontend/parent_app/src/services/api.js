@@ -167,6 +167,14 @@ export async function apiFetch(path, opts = {}) {
 }
 
 // —— WebSocket: robot status ——
+// V03 đợt 2: KHÔNG đưa JWT lên URL WebSocket nữa. Mỗi lần kết nối xin một
+// ticket dùng-một-lần (TTL 45s) qua POST /api/ws/ticket (JWT trong header),
+// rồi mở WS với ?auth=<ticket>. Reconnect phải xin ticket MỚI (ticket một-lần).
+async function getWsTicket(channel) {
+  const d = await apiFetch(`/api/ws/ticket?channel=${encodeURIComponent(channel)}`, { method: 'POST' });
+  return d?.ticket || null;
+}
+
 let _ws = null;
 let _wsDelay = 1000;
 let _wsLoggedOut = false;
@@ -181,10 +189,23 @@ export function connectWebSocket(onEvent, onStatusChange) {
   _doConnect();
 }
 
-function _doConnect() {
+function _scheduleWsReconnect() {
+  if (_wsLoggedOut) return;
+  _wsReconnectTimer = setTimeout(_doConnect, Math.min(_wsDelay, 12000));
+  _wsDelay = Math.min(_wsDelay * 1.5, 12000);
+}
+
+async function _doConnect() {
   if (_wsLoggedOut || !_token) return;
+  const ticket = await getWsTicket('events');
+  if (_wsLoggedOut) return;
+  if (!ticket) {
+    _wsOnStatusChange && _wsOnStatusChange('offline');
+    _scheduleWsReconnect();
+    return;
+  }
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  _ws = new WebSocket(`${proto}//${location.host}/ws?token=${encodeURIComponent(_token)}`);
+  _ws = new WebSocket(`${proto}//${location.host}/ws?auth=${encodeURIComponent(ticket)}`);
   _ws.onopen = () => {
     _wsDelay = 1000;
     _wsOnStatusChange && _wsOnStatusChange('online');
@@ -194,9 +215,7 @@ function _doConnect() {
   };
   _ws.onclose = () => {
     _wsOnStatusChange && _wsOnStatusChange('offline');
-    if (_wsLoggedOut) return;
-    _wsReconnectTimer = setTimeout(_doConnect, Math.min(_wsDelay, 12000));
-    _wsDelay = Math.min(_wsDelay * 1.5, 12000);
+    _scheduleWsReconnect();
   };
   _ws.onerror = () => _ws && _ws.close();
 }
@@ -225,8 +244,11 @@ export async function startMomMic() {
     });
     const sr = await apiFetch('/api/mom/start', { method: 'POST' });
     if (!sr) throw new Error('Không thể báo server');
+    // Ticket dùng-một-lần thay cho JWT trên URL (V03 đợt 2)
+    const ticket = await getWsTicket('mom');
+    if (!ticket) throw new Error('Không lấy được vé kết nối mic');
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    _momAudioWs = new WebSocket(`${proto}//${location.host}/api/mom/audio?token=${encodeURIComponent(_token)}`);
+    _momAudioWs = new WebSocket(`${proto}//${location.host}/api/mom/audio?auth=${encodeURIComponent(ticket)}`);
     _momAudioWs.binaryType = 'arraybuffer';
     await new Promise((res, rej) => {
       _momAudioWs.onopen = res;
