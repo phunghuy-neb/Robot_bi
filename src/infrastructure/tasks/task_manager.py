@@ -295,7 +295,7 @@ class TaskManager:
                         task["last_reminded_date"] = today
                         if self.tts_callback:
                             messages_to_speak.append(
-                                f"Bi nhac ban: {task['name']} nhe! Ban da lam chua?"
+                                f"Bi nhắc bạn: {task['name']} nhé! Bạn đã làm chưa?"
                             )
             for message in messages_to_speak:
                 threading.Thread(

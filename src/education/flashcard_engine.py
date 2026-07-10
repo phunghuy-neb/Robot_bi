@@ -42,7 +42,7 @@ class FlashcardEngine:
                 raise ValueError("Deck missing cards list")
             return data
         except Exception:
-            logger.exception("[FlashcardEngine] Khong the load deck %s/%s", subject, topic)
+            logger.exception("[FlashcardEngine] Không thể load deck %s/%s", subject, topic)
             return {"subject": subject, "topic": topic, "language": "en", "cards": []}
 
     def start_session(
@@ -116,7 +116,7 @@ class FlashcardEngine:
             self.answers.append(answer)
             if card and not is_correct:
                 self.review_queue.append(card)
-            feedback = "Dung roi!" if is_correct else "Chua dung, minh on lai nhe."
+            feedback = "Đúng rồi!" if is_correct else "Chưa đúng, mình ôn lại nhé."
             return {
                 "correct": bool(is_correct),
                 "feedback": feedback,
@@ -125,7 +125,7 @@ class FlashcardEngine:
             }
         except Exception:
             logger.exception("[FlashcardEngine] submit_answer failed")
-            return {"correct": False, "feedback": "Co loi khi cham bai.", "next_action": "continue", "score": 0}
+            return {"correct": False, "feedback": "Có lỗi khi chấm bài.", "next_action": "continue", "score": 0}
 
     def end_session(self) -> dict:
         """Ket thuc session. Returns summary."""

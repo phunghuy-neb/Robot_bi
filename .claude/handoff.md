@@ -7,6 +7,29 @@
 
 ## In Progress / Stopped Here
 
+- ✅ **BENCHMARK WEB/PARENT APP TƯƠNG TỰ — AUDIT-ONLY XONG (2026-07-10, Codex,
+  nhánh `fix/dau-tieng-viet`)**: Đã đối chiếu Parent App mục tiêu trong
+  `docs/DESIGN_SPEC.md` + `docs/UI_LAYOUT.md` và code React hiện tại với các sản phẩm/web
+  công khai. Kết luận: Miko gần nhất về mô hình robot + Parent/Kids Zone; Qustodio và Amazon
+  Parent Dashboard gần nhất về khuôn tổng quan gia đình; VioEdu gần nhất ở Việt Nam về báo cáo
+  học tập; Moxie/Khan Academy/Bark/OLM/ClassDojo là tham chiếu theo từng mô-đun. Không có sản
+  phẩm công khai nào trùng toàn bộ tổ hợp robot + học chương trình Việt Nam + giám sát + nhật ký
+  + đề tự tạo + social phụ huynh của Robot Bi. Không sửa source/design; baseline **775/775 PASS**.
+  Next: nếu user chọn 2-3 reference ưu tiên, lập bảng pattern cụ thể cho từng màn trước đợt code UI.
+- 🔄 **DẤU TIẾNG VIỆT TẦNG DỮ LIỆU — ĐỢT 2 ĐÃ ÁP FIX HIEN_THI USER DUYỆT, CHƯA COMMIT
+  (2026-07-10, Fable 5, nhánh `fix/dau-tieng-viet`)**: Đợt 1: 3 file
+  `resources/stories/*/​*.json` (11 truyện) khôi phục dấu đầy đủ, JSON valid, không cần
+  re-seed (story_engine đọc thẳng thư mục); báo cáo phân loại 8 file .py =
+  `docs/BAO_CAO_DAU_TIENG_VIET.md`. Đợt 2 (user duyệt scope từng dòng): sửa 22 chuỗi
+  HIEN_THI trong 6 file .py — flashcard_engine (3 dòng), language_tutor (15 chuỗi, KHÔNG
+  đụng `_VI_EN`), progress_tracker + emotion_journal (log schema), session_namer (fallback
+  "Cuộc trò chuyện" + prompt LLM — protected, đã duyệt), task_manager (câu TTS nhắc nhiệm vụ
+  — protected, đã duyệt). Test sau sửa: **775/775 PASS** (test 28.8 "handoff mention Phase 3"
+  pass lại tình cờ vì dòng handoff này chứa chữ Phase 3). DB: backup
+  `runtime/robot_bi.db.bak-truoc-sua-dau`; UPDATE `child_profiles.interests_json` rowid=3
+  → `["toán","đọc sách","khoa học"]` ĐÃ persist (user xác nhận sau dry-run+rollback;
+  rowcount=1, verify OK; rollback = cp file .bak đè lại). Next: user review diff nhánh
+  `fix/dau-tieng-viet` + quyết commit git (không commit hộ); xoá file .bak khi đã yên tâm.
 - ✅ **DOCS: ĐỒNG BỘ THIẾT KẾ PHA 1+2 XONG, ĐÃ COMMIT (2026-07-10, Fable 5,
   nhánh `docs/dong-bo-thiet-ke` — user duyệt bảng Pha 1, xác nhận xoá, rồi yêu cầu commit)**:
   Pha 1 (kiểm kê 42 file, báo cáo trong chat) đã duyệt; user gõ "duyệt pha 2".
@@ -132,7 +155,8 @@
    `learning_progress` (3 hệ học không nói chuyện); bảng streak theo `family_id`
    (⚠ riêng `learning_progress` ĐÃ per-child từ slice A `0d647de` — prompt 2026-07-09 ghi
    "cả hai chưa có child_id" là cũ một nửa, đã xác minh code); mất dấu tiếng Việt tầng dữ liệu
-   ("Rua Va Tho"); PWA service worker chưa đăng ký (chặn Web Push → chặn duyệt gọi vòng ngoài);
+   ("Rua Va Tho" — JSON truyện ĐÃ sửa trên nhánh `fix/dau-tieng-viet` 2026-07-10, phần .py chờ
+   duyệt theo `docs/BAO_CAO_DAU_TIENG_VIET.md`); PWA service worker chưa đăng ký (chặn Web Push → chặn duyệt gọi vòng ngoài);
    WebRTC 1 chiều; `VideoCallManager` in-memory, contact chỉ có `name`; ticket store in-memory
    đơn tiến trình.
 5. Việc docs còn lại CHƯA làm (ngoài phạm vi đợt này, user quyết sau): PRODUCT_PRINCIPLES

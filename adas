@@ -1,0 +1,231 @@
+[1mdiff --git a/resources/stories/bedtime/ru_ngu.json b/resources/stories/bedtime/ru_ngu.json[m
+[1mindex 3e933c6..585f69f 100644[m
+[1m--- a/resources/stories/bedtime/ru_ngu.json[m
+[1m+++ b/resources/stories/bedtime/ru_ngu.json[m
+[36m@@ -1,7 +1,7 @@[m
+[31m-{[m
+[31m-  "stories": [[m
+[31m-    {"id": "bedtime_001", "title": "Trang Nho Ngoai Hien", "category": "bedtime", "age_min": 3, "age_max": 9, "duration_min": 2, "content": "Dem xuong rat em. Trang nho sang diu dang, noi voi Bi rang hay hit tho cham va nghi ve mot ngay vui.", "moral": "Ngu ngon giup ngay mai khoe manh"},[m
+[31m-    {"id": "bedtime_002", "title": "Dam May Di Ngu", "category": "bedtime", "age_min": 3, "age_max": 8, "duration_min": 2, "content": "Dam may trang troi nhe qua bau troi. May gap nhung ngoi sao va cung nhau ngu mot giac that yen binh.", "moral": "Binh yen bat dau tu hoi tho nhe"},[m
+[31m-    {"id": "bedtime_003", "title": "Khu Vuon Im Lang", "category": "bedtime", "age_min": 3, "age_max": 8, "duration_min": 3, "content": "Trong khu vuon, la cay khe reo. Moi bong hoa khep canh, chuc Bi ngu ngon va mo mot giac mo dep.", "moral": "Co the nghi ngoi sau mot ngay cham chi"}[m
+[31m-  ][m
+[31m-}[m
+[32m+[m[32m{[m
+[32m+[m[32m  "stories": [[m
+[32m+[m[32m    {"id": "bedtime_001", "title": "Trăng Nhỏ Ngoài Hiên", "category": "bedtime", "age_min": 3, "age_max": 9, "duration_min": 2, "content": "Đêm xuống rất êm. Trăng nhỏ sáng dịu dàng, nói với Bi rằng hãy hít thở chậm và nghĩ về một ngày vui.", "moral": "Ngủ ngon giúp ngày mai khỏe mạnh"},[m
+[32m+[m[32m    {"id": "bedtime_002", "title": "Đám Mây Đi Ngủ", "category": "bedtime", "age_min": 3, "age_max": 8, "duration_min": 2, "content": "Đám mây trắng trôi nhẹ qua bầu trời. Mây gặp những ngôi sao và cùng nhau ngủ một giấc thật yên bình.", "moral": "Bình yên bắt đầu từ hơi thở nhẹ"},[m
+[32m+[m[32m    {"id": "bedtime_003", "title": "Khu Vườn Im Lặng", "category": "bedtime", "age_min": 3, "age_max": 8, "duration_min": 3, "content": "Trong khu vườn, lá cây khẽ reo. Mỗi bông hoa khép cánh, chúc Bi ngủ ngon và mơ một giấc mơ đẹp.", "moral": "Có thể nghỉ ngơi sau một ngày chăm chỉ"}[m
+[32m+[m[32m  ][m
+[32m+[m[32m}[m
+[1mdiff --git a/resources/stories/fables/ngu_ngon.json b/resources/stories/fables/ngu_ngon.json[m
+[1mindex b32f829..f24c1a6 100644[m
+[1m--- a/resources/stories/fables/ngu_ngon.json[m
+[1m+++ b/resources/stories/fables/ngu_ngon.json[m
+[36m@@ -1,9 +1,9 @@[m
+[31m-{[m
+[31m-  "stories": [[m
+[31m-    {"id": "fable_001", "title": "Rua Va Tho", "category": "fable", "age_min": 4, "age_max": 10, "duration_min": 3, "content": "Tho chay rat nhanh nen chu quan. Rua di cham nhung deu dan, cuoi cung ve dich truoc.", "moral": "Kien tri quan trong hon khoe khoang"},[m
+[31m-    {"id": "fable_002", "title": "Kien Va Ve Sau", "category": "fable", "age_min": 4, "age_max": 10, "duration_min": 3, "content": "Mua he kien cham chi de danh thuc an. Ve sau chi hat ca nen mua dong bi doi.", "moral": "Biet chuan bi cho tuong lai"},[m
+[31m-    {"id": "fable_003", "title": "Cao Va Chum Nho", "category": "fable", "age_min": 5, "age_max": 10, "duration_min": 3, "content": "Cao muon an nho nhung khong voi toi. Cao bo di va noi nho con xanh.", "moral": "Hay thanh that voi cam xuc cua minh"},[m
+[31m-    {"id": "fable_004", "title": "Cau Be Chan Cuu", "category": "fable", "age_min": 5, "age_max": 10, "duration_min": 3, "content": "Cau be nhieu lan noi doi co soi. Khi soi den that, khong ai tin cau nua.", "moral": "Noi that giup moi nguoi tin tuong"},[m
+[31m-    {"id": "fable_005", "title": "Su Tu Va Chuot Nhat", "category": "fable", "age_min": 4, "age_max": 9, "duration_min": 3, "content": "Su tu tha chuot nho. Sau nay chuot can day luoi cuu su tu.", "moral": "Ai cung co the giup ich"}[m
+[31m-  ][m
+[31m-}[m
+[32m+[m[32m{[m
+[32m+[m[32m  "stories": [[m
+[32m+[m[32m    {"id": "fable_001", "title": "Rùa và Thỏ", "category": "fable", "age_min": 4, "age_max": 10, "duration_min": 3, "content": "Thỏ chạy rất nhanh nên chủ quan. Rùa đi chậm nhưng đều đặn, cuối cùng về đích trước.", "moral": "Kiên trì quan trọng hơn khoe khoang"},[m
+[32m+[m[32m    {"id": "fable_002", "title": "Kiến và Ve Sầu", "category": "fable", "age_min": 4, "age_max": 10, "duration_min": 3, "content": "Mùa hè kiến chăm chỉ để dành thức ăn. Ve sầu chỉ hát ca nên mùa đông bị đói.", "moral": "Biết chuẩn bị cho tương lai"},[m
+[32m+[m[32m    {"id": "fable_003", "title": "Cáo và Chùm Nho", "category": "fable", "age_min": 5, "age_max": 10, "duration_min": 3, "content": "Cáo muốn ăn nho nhưng không với tới. Cáo bỏ đi và nói nho còn xanh.", "moral": "Hãy thành thật với cảm xúc của mình"},[m
+[32m+[m[32m    {"id": "fable_004", "title": "Cậu Bé Chăn Cừu", "category": "fable", "age_min": 5, "age_max": 10, "duration_min": 3, "content": "Cậu bé nhiều lần nói dối có sói. Khi sói đến thật, không ai tin cậu nữa.", "moral": "Nói thật giúp mọi người tin tưởng"},[m
+[32m+[m[32m    {"id": "fable_005", "title": "Sư Tử và Chuột Nhắt", "category": "fable", "age_min": 4, "age_max": 9, "duration_min": 3, "content": "Sư tử tha chuột nhỏ. Sau này chuột cắn dây lưới cứu sư tử.", "moral": "Ai cũng có thể giúp ích"}[m
+[32m+[m[32m  ][m
+[32m+[m[32m}[m
+[1mdiff --git a/resources/stories/fairy_tales/co_tich.json b/resources/stories/fairy_tales/co_tich.json[m
+[1mindex 60e8092..cbb43d8 100644[m
+[1m--- a/resources/stories/fairy_tales/co_tich.json[m
+[1m+++ b/resources/stories/fairy_tales/co_tich.json[m
+[36m@@ -1,9 +1,9 @@[m
+[31m-{[m
+[31m-  "stories": [[m
+[31m-    {"id": "fairy_001", "title": "Co Be Lo Lem", "category": "fairy_tale", "age_min": 4, "age_max": 10, "duration_min": 5, "content": "Ngay xua co mot co be cham chi va tot bung. Du gap kho khan, em van giu long nhan hau va cuoi cung duoc moi nguoi yeu quy.", "moral": "Long tot bung luon duoc den dap"},[m
+[31m-    {"id": "fairy_002", "title": "Cay Tre Tram Dot", "category": "fairy_tale", "age_min": 5, "age_max": 10, "duration_min": 5, "content": "Mot chang trai hien lanh luon lam viec cham chi. Nho that tha va kien tri, chang vuot qua thu thach va tim duoc hanh phuc.", "moral": "That tha va kien tri se chien thang"},[m
+[31m-    {"id": "fairy_003", "title": "Tam Cam", "category": "fairy_tale", "age_min": 6, "age_max": 12, "duration_min": 6, "content": "Tam hien hau, cham chi va biet yeu thuong. Sau nhieu thu thach, dieu tot dep da den voi Tam.", "moral": "Song hien lanh va dung cam"},[m
+[31m-    {"id": "fairy_004", "title": "Su Tich Qua Dua Hau", "category": "fairy_tale", "age_min": 5, "age_max": 10, "duration_min": 4, "content": "Mai An Tiem song tu lap tren dao vang. Bang cong suc va tri thong minh, gia dinh tim ra qua dua hau mat lanh.", "moral": "Tu lap va lao dong tao nen thanh qua"},[m
+[31m-    {"id": "fairy_005", "title": "Thanh Giong", "category": "fairy_tale", "age_min": 5, "age_max": 12, "duration_min": 5, "content": "Cau be Giong lon nhanh de bao ve lang xom. Sau chien thang, Giong bay ve troi trong long biet on cua moi nguoi.", "moral": "Dung cam de bao ve dieu tot"}[m
+[31m-  ][m
+[31m-}[m
+[32m+[m[32m{[m
+[32m+[m[32m  "stories": [[m
+[32m+[m[32m    {"id": "fairy_001", "title": "Cô Bé Lọ Lem", "category": "fairy_tale", "age_min": 4, "age_max": 10, "duration_min": 5, "content": "Ngày xưa có một cô bé chăm chỉ và tốt bụng. Dù gặp khó khăn, em vẫn giữ lòng nhân hậu và cuối cùng được mọi người yêu quý.", "moral": "Lòng tốt bụng luôn được đền đáp"},[m
+[32m+[m[32m    {"id": "fairy_002", "title": "Cây Tre Trăm Đốt", "category": "fairy_tale", "age_min": 5, "age_max": 10, "duration_min": 5, "content": "Một chàng trai hiền lành luôn làm việc chăm chỉ. Nhờ thật thà và kiên trì, chàng vượt qua thử thách và tìm được hạnh phúc.", "moral": "Thật thà và kiên trì sẽ chiến thắng"},[m
+[32m+[m[32m    {"id": "fairy_003", "title": "Tấm Cám", "category": "fairy_tale", "age_min": 6, "age_max": 12, "duration_min": 6, "content": "Tấm hiền hậu, chăm chỉ và biết yêu thương. Sau nhiều thử thách, điều tốt đẹp đã đến với Tấm.", "moral": "Sống hiền lành và dũng cảm"},[m
+[32m+[m[32m    {"id": "fairy_004", "title": "Sự Tích Quả Dưa Hấu", "category": "fairy_tale", "age_min": 5, "age_max": 10, "duration_min": 4, "content": "Mai An Tiêm sống tự lập trên đảo vắng. Bằng công sức và trí thông minh, gia đình tìm ra quả dưa hấu mát lành.", "moral": "Tự lập và lao động tạo nên thành quả"},[m
+[32m+[m[32m    {"id": "fairy_005", "title": "Thánh Gióng", "category": "fairy_tale", "age_min": 5, "age_max": 12, "duration_min": 5, "content": "Cậu bé Gióng lớn nhanh để bảo vệ làng xóm. Sau chiến thắng, Gióng bay về trời trong lòng biết ơn của mọi người.", "moral": "Dũng cảm để bảo vệ điều tốt"}[m
+[32m+[m[32m  ][m
+[32m+[m[32m}[m
+[1mdiff --git a/src/education/flashcard_engine.py b/src/education/flashcard_engine.py[m
+[1mindex 2f20ec3..867855c 100644[m
+[1m--- a/src/education/flashcard_engine.py[m
+[1m+++ b/src/education/flashcard_engine.py[m
+[36m@@ -42,7 +42,7 @@[m [mclass FlashcardEngine:[m
+                 raise ValueError("Deck missing cards list")[m
+             return data[m
+         except Exception:[m
+[31m-            logger.exception("[FlashcardEngine] Khong the load deck %s/%s", subject, topic)[m
+[32m+[m[32m            logger.exception("[FlashcardEngine] Không thể load deck %s/%s", subject, topic)[m[41m[m
+             return {"subject": subject, "topic": topic, "language": "en", "cards": []}[m
+ [m
+     def start_session([m
+[36m@@ -116,7 +116,7 @@[m [mclass FlashcardEngine:[m
+             self.answers.append(answer)[m
+             if card and not is_correct:[m
+                 self.review_queue.append(card)[m
+[31m-            feedback = "Dung roi!" if is_correct else "Chua dung, minh on lai nhe."[m
+[32m+[m[32m            feedback = "Đúng rồi!" if is_correct else "Chưa đúng, mình ôn lại nhé."[m[41m[m
+             return {[m
+                 "correct": bool(is_correct),[m
+                 "feedback": feedback,[m
+[36m@@ -125,7 +125,7 @@[m [mclass FlashcardEngine:[m
+             }[m
+         except Exception:[m
+             logger.exception("[FlashcardEngine] submit_answer failed")[m
+[31m-            return {"correct": False, "feedback": "Co loi khi cham bai.", "next_action": "continue", "score": 0}[m
+[32m+[m[32m            return {"correct": False, "feedback": "Có lỗi khi chấm bài.", "next_action": "continue", "score": 0}[m[41m[m
+ [m
+     def end_session(self) -> dict:[m
+         """Ket thuc session. Returns summary."""[m
+[1mdiff --git a/src/education/language_tutor.py b/src/education/language_tutor.py[m
+[1mindex 6a74804..74cea38 100644[m
+[1m--- a/src/education/language_tutor.py[m
+[1m+++ b/src/education/language_tutor.py[m
+[36m@@ -11,11 +11,11 @@[m [mclass LanguageTutor:[m
+     """Gia su ngon ngu cuc bo, khong phu thuoc LLM."""[m
+ [m
+     SUPPORTED_LANGUAGES = {[m
+[31m-        "en": {"name": "Tieng Anh", "voice": "en-US-JennyNeural"},[m
+[31m-        "ja": {"name": "Tieng Nhat", "voice": "ja-JP-NanamiNeural"},[m
+[31m-        "ko": {"name": "Tieng Han", "voice": "ko-KR-SunHiNeural"},[m
+[31m-        "zh": {"name": "Tieng Trung", "voice": "zh-CN-XiaoxiaoNeural"},[m
+[31m-        "fr": {"name": "Tieng Phap", "voice": "fr-FR-DeniseNeural"},[m
+[32m+[m[32m        "en": {"name": "Tiếng Anh", "voice": "en-US-JennyNeural"},[m[41m[m
+[32m+[m[32m        "ja": {"name": "Tiếng Nhật", "voice": "ja-JP-NanamiNeural"},[m[41m[m
+[32m+[m[32m        "ko": {"name": "Tiếng Hàn", "voice": "ko-KR-SunHiNeural"},[m[41m[m
+[32m+[m[32m        "zh": {"name": "Tiếng Trung", "voice": "zh-CN-XiaoxiaoNeural"},[m[41m[m
+[32m+[m[32m        "fr": {"name": "Tiếng Pháp", "voice": "fr-FR-DeniseNeural"},[m[41m[m
+     }[m
+ [m
+     _VI_EN = {[m
+[36m@@ -30,9 +30,9 @@[m [mclass LanguageTutor:[m
+ [m
+     _GUIDES = {[m
+         "en": {[m
+[31m-            "cat": {"phonetic": "/kæt/", "syllables": ["cat"], "tips": "Mo mieng ngan, am cuoi /t/ gon."},[m
+[31m-            "dog": {"phonetic": "/dɔːɡ/", "syllables": ["dog"], "tips": "Keo dai am /ɔː/ nhe."},[m
+[31m-            "hello": {"phonetic": "/həˈloʊ/", "syllables": ["he", "llo"], "tips": "Nhan am thu hai."},[m
+[32m+[m[32m            "cat": {"phonetic": "/kæt/", "syllables": ["cat"], "tips": "Mở miệng ngắn, âm cuối /t/ gọn."},[m[41m[m
+[32m+[m[32m            "dog": {"phonetic": "/dɔːɡ/", "syllables": ["dog"], "tips": "Kéo dài âm /ɔː/ nhẹ."},[m[41m[m
+[32m+[m[32m            "hello": {"phonetic": "/həˈloʊ/", "syllables": ["he", "llo"], "tips": "Nhấn âm thứ hai."},[m[41m[m
+         }[m
+     }[m
+ [m
+[36m@@ -46,9 +46,9 @@[m [mclass LanguageTutor:[m
+                 "level": level,[m
+                 "voice": info["voice"],[m
+                 "items": [[m
+[31m-                    {"word": "hello", "meaning": "xin chao"},[m
+[31m-                    {"word": "thank you", "meaning": "cam on"},[m
+[31m-                    {"word": "goodbye", "meaning": "tam biet"},[m
+[32m+[m[32m                    {"word": "hello", "meaning": "xin chào"},[m[41m[m
+[32m+[m[32m                    {"word": "thank you", "meaning": "cảm ơn"},[m[41m[m
+[32m+[m[32m                    {"word": "goodbye", "meaning": "tạm biệt"},[m[41m[m
+                 ],[m
+             }[m
+         except Exception:[m
+[36m@@ -62,13 +62,13 @@[m [mclass LanguageTutor:[m
+             issues = [][m
+             if language == "en" and stripped:[m
+                 if stripped[0].islower():[m
+[31m-                    issues.append("Cau tieng Anh nen viet hoa chu cai dau.")[m
+[32m+[m[32m                    issues.append("Câu tiếng Anh nên viết hoa chữ cái đầu.")[m[41m[m
+                 if stripped[-1] not in ".!?":[m
+[31m-                    issues.append("Cau nen ket thuc bang dau cau.")[m
+[32m+[m[32m                    issues.append("Câu nên kết thúc bằng dấu câu.")[m[41m[m
+             return {"ok": len(issues) == 0, "issues": issues}[m
+         except Exception:[m
+             logger.exception("[LanguageTutor] check_grammar failed")[m
+[31m-            return {"ok": False, "issues": ["Khong the kiem tra grammar."]}[m
+[32m+[m[32m            return {"ok": False, "issues": ["Không thể kiểm tra grammar."]}[m[41m[m
+ [m
+     def translate(self, text: str, from_lang: str, to_lang: str) -> str:[m
+         """Dich mot so cum co ban bang tu dien cuc bo."""[m
+[36m@@ -90,7 +90,7 @@[m [mclass LanguageTutor:[m
+             normalized = (word or "").strip().lower()[m
+             guide = self._GUIDES.get(language, {}).get(normalized)[m
+             if guide is None:[m
+[31m-                guide = {"phonetic": "", "syllables": [normalized] if normalized else [], "tips": "Nghe mau va lap lai cham."}[m
+[32m+[m[32m                guide = {"phonetic": "", "syllables": [normalized] if normalized else [], "tips": "Nghe mẫu và lặp lại chậm."}[m[41m[m
+             return {"word": word, "language": language, **guide}[m
+         except Exception:[m
+             logger.exception("[LanguageTutor] get_pronunciation_guide failed")[m
+[1mdiff --git a/src/education/progress_tracker.py b/src/education/progress_tracker.py[m
+[1mindex 1d4c583..da19955 100644[m
+[1m--- a/src/education/progress_tracker.py[m
+[1m+++ b/src/education/progress_tracker.py[m
+[36m@@ -56,7 +56,7 @@[m [mclass ProgressTracker:[m
+                 )[m
+                 conn.commit()[m
+         except Exception:[m
+[31m-            logger.exception("[ProgressTracker] Khong the tao schema")[m
+[32m+[m[32m            logger.exception("[ProgressTracker] Không thể tạo schema")[m[41m[m
+ [m
+     def record_session(self, family_id, subject, correct, incorrect, duration_sec, child_id=""):[m
+         """Ghi nhan mot phien hoc. child_id='' = phien chung (runtime robot chua ganh be)."""[m
+[1mdiff --git a/src/emotion/emotion_journal.py b/src/emotion/emotion_journal.py[m
+[1mindex b36f7e9..b0ef7fd 100644[m
+[1m--- a/src/emotion/emotion_journal.py[m
+[1m+++ b/src/emotion/emotion_journal.py[m
+[36m@@ -41,7 +41,7 @@[m [mclass EmotionJournal:[m
+                 )[m
+                 conn.commit()[m
+         except Exception:[m
+[31m-            logger.exception("[EmotionJournal] Khong the tao schema")[m
+[32m+[m[32m            logger.exception("[EmotionJournal] Không thể tạo schema")[m[41m[m
+ [m
+     def add_entry(self, family_id, emotion, note="") -> bool:[m
+         """Them mot entry cam xuc cho family."""[m
+[1mdiff --git a/src/infrastructure/sessions/session_namer.py b/src/infrastructure/sessions/session_namer.py[m
+[1mindex fe9398b..78cb9ec 100644[m
+[1m--- a/src/infrastructure/sessions/session_namer.py[m
+[1m+++ b/src/infrastructure/sessions/session_namer.py[m
+[36m@@ -15,14 +15,14 @@[m [m_GROQ_MODEL = "llama-3.3-70b-versatile"[m
+ [m
+ def _fallback_title(user_text: str) -> str:[m
+     fallback = (user_text or "").strip()[:30].strip()[m
+[31m-    return fallback or "Cuoc tro chuyen"[m
+[32m+[m[32m    return fallback or "Cuộc trò chuyện"[m[41m[m
+ [m
+ [m
+ def _generate_session_title(user_text: str) -> str:[m
+     prompt = ([m
+[31m-        "Tom tat cau hoi sau thanh 3-5 tu tieng Viet ngan gon, khong dau cham cuoi.\n"[m
+[31m-        f"Cau hoi: {user_text}\n"[m
+[31m-        "Chi tra loi ten chu de, khong giai thich."[m
+[32m+[m[32m        "Tóm tắt câu hỏi sau thành 3-5 từ tiếng Việt ngắn gọn, không dấu chấm cuối.\n"[m[41m[m
+[32m+[m[32m        f"Câu hỏi: {user_text}\n"[m[41m[m
+[32m+[m[32m        "Chỉ trả lời tên chủ đề, không giải thích."[m[41m[m
+     )[m
+     groq_api_key = os.getenv("GROQ_API_KEY", "").strip()[m
+     if not groq_api_key or groq_api_key.startswith("DIEN_"):[m
+[1mdiff --git a/src/infrastructure/tasks/task_manager.py b/src/infrastructure/tasks/task_manager.py[m
+[1mindex 9399e42..6bf437f 100644[m
+[1m--- a/src/infrastructure/tasks/task_manager.py[m
+[1m+++ b/src/infrastructure/tasks/task_manager.py[m
+[36m@@ -295,7 +295,7 @@[m [mclass TaskManager:[m
+                         task["last_reminded_date"] = today[m
+                         if self.tts_callback:[m
+                             messages_to_speak.append([m
+[31m-                                f"Bi nhac ban: {task['name']} nhe! Ban da lam chua?"[m
+[32m+[m[32m                                f"Bi nhắc bạn: {task['name']} nhé! Bạn đã làm chưa?"[m[41m[m
+                             )[m
+             for message in messages_to_speak:[m
+                 threading.Thread([m
