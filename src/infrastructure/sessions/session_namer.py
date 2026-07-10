@@ -15,14 +15,14 @@ _GROQ_MODEL = "llama-3.3-70b-versatile"
 
 def _fallback_title(user_text: str) -> str:
     fallback = (user_text or "").strip()[:30].strip()
-    return fallback or "Cuoc tro chuyen"
+    return fallback or "Cuộc trò chuyện"
 
 
 def _generate_session_title(user_text: str) -> str:
     prompt = (
-        "Tom tat cau hoi sau thanh 3-5 tu tieng Viet ngan gon, khong dau cham cuoi.\n"
-        f"Cau hoi: {user_text}\n"
-        "Chi tra loi ten chu de, khong giai thich."
+        "Tóm tắt câu hỏi sau thành 3-5 từ tiếng Việt ngắn gọn, không dấu chấm cuối.\n"
+        f"Câu hỏi: {user_text}\n"
+        "Chỉ trả lời tên chủ đề, không giải thích."
     )
     groq_api_key = os.getenv("GROQ_API_KEY", "").strip()
     if not groq_api_key or groq_api_key.startswith("DIEN_"):

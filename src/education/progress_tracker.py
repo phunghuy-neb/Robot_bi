@@ -56,7 +56,7 @@ class ProgressTracker:
                 )
                 conn.commit()
         except Exception:
-            logger.exception("[ProgressTracker] Khong the tao schema")
+            logger.exception("[ProgressTracker] Không thể tạo schema")
 
     def record_session(self, family_id, subject, correct, incorrect, duration_sec, child_id=""):
         """Ghi nhan mot phien hoc. child_id='' = phien chung (runtime robot chua ganh be)."""

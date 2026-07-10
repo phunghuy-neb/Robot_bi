@@ -11,11 +11,11 @@ class LanguageTutor:
     """Gia su ngon ngu cuc bo, khong phu thuoc LLM."""
 
     SUPPORTED_LANGUAGES = {
-        "en": {"name": "Tieng Anh", "voice": "en-US-JennyNeural"},
-        "ja": {"name": "Tieng Nhat", "voice": "ja-JP-NanamiNeural"},
-        "ko": {"name": "Tieng Han", "voice": "ko-KR-SunHiNeural"},
-        "zh": {"name": "Tieng Trung", "voice": "zh-CN-XiaoxiaoNeural"},
-        "fr": {"name": "Tieng Phap", "voice": "fr-FR-DeniseNeural"},
+        "en": {"name": "Tiếng Anh", "voice": "en-US-JennyNeural"},
+        "ja": {"name": "Tiếng Nhật", "voice": "ja-JP-NanamiNeural"},
+        "ko": {"name": "Tiếng Hàn", "voice": "ko-KR-SunHiNeural"},
+        "zh": {"name": "Tiếng Trung", "voice": "zh-CN-XiaoxiaoNeural"},
+        "fr": {"name": "Tiếng Pháp", "voice": "fr-FR-DeniseNeural"},
     }
 
     _VI_EN = {
@@ -30,9 +30,9 @@ class LanguageTutor:
 
     _GUIDES = {
         "en": {
-            "cat": {"phonetic": "/kæt/", "syllables": ["cat"], "tips": "Mo mieng ngan, am cuoi /t/ gon."},
-            "dog": {"phonetic": "/dɔːɡ/", "syllables": ["dog"], "tips": "Keo dai am /ɔː/ nhe."},
-            "hello": {"phonetic": "/həˈloʊ/", "syllables": ["he", "llo"], "tips": "Nhan am thu hai."},
+            "cat": {"phonetic": "/kæt/", "syllables": ["cat"], "tips": "Mở miệng ngắn, âm cuối /t/ gọn."},
+            "dog": {"phonetic": "/dɔːɡ/", "syllables": ["dog"], "tips": "Kéo dài âm /ɔː/ nhẹ."},
+            "hello": {"phonetic": "/həˈloʊ/", "syllables": ["he", "llo"], "tips": "Nhấn âm thứ hai."},
         }
     }
 
@@ -46,9 +46,9 @@ class LanguageTutor:
                 "level": level,
                 "voice": info["voice"],
                 "items": [
-                    {"word": "hello", "meaning": "xin chao"},
-                    {"word": "thank you", "meaning": "cam on"},
-                    {"word": "goodbye", "meaning": "tam biet"},
+                    {"word": "hello", "meaning": "xin chào"},
+                    {"word": "thank you", "meaning": "cảm ơn"},
+                    {"word": "goodbye", "meaning": "tạm biệt"},
                 ],
             }
         except Exception:
@@ -62,13 +62,13 @@ class LanguageTutor:
             issues = []
             if language == "en" and stripped:
                 if stripped[0].islower():
-                    issues.append("Cau tieng Anh nen viet hoa chu cai dau.")
+                    issues.append("Câu tiếng Anh nên viết hoa chữ cái đầu.")
                 if stripped[-1] not in ".!?":
-                    issues.append("Cau nen ket thuc bang dau cau.")
+                    issues.append("Câu nên kết thúc bằng dấu câu.")
             return {"ok": len(issues) == 0, "issues": issues}
         except Exception:
             logger.exception("[LanguageTutor] check_grammar failed")
-            return {"ok": False, "issues": ["Khong the kiem tra grammar."]}
+            return {"ok": False, "issues": ["Không thể kiểm tra grammar."]}
 
     def translate(self, text: str, from_lang: str, to_lang: str) -> str:
         """Dich mot so cum co ban bang tu dien cuc bo."""
@@ -90,7 +90,7 @@ class LanguageTutor:
             normalized = (word or "").strip().lower()
             guide = self._GUIDES.get(language, {}).get(normalized)
             if guide is None:
-                guide = {"phonetic": "", "syllables": [normalized] if normalized else [], "tips": "Nghe mau va lap lai cham."}
+                guide = {"phonetic": "", "syllables": [normalized] if normalized else [], "tips": "Nghe mẫu và lặp lại chậm."}
             return {"word": word, "language": language, **guide}
         except Exception:
             logger.exception("[LanguageTutor] get_pronunciation_guide failed")

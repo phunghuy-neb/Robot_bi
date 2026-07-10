@@ -41,7 +41,7 @@ class EmotionJournal:
                 )
                 conn.commit()
         except Exception:
-            logger.exception("[EmotionJournal] Khong the tao schema")
+            logger.exception("[EmotionJournal] Không thể tạo schema")
 
     def add_entry(self, family_id, emotion, note="") -> bool:
         """Them mot entry cam xuc cho family."""
