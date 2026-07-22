@@ -84,7 +84,7 @@ FOCUS_ROTATION = (
     {
         "id": "tutoring",
         "title": "Tutoring Quality",
-        "objective": "Improve step-by-step teaching, Socratic hints, homework help, and challenge level for children ages 5-12.",
+        "objective": "Improve step-by-step teaching, Socratic hints, homework help, and challenge level for children ages 3-18.",
         "read_scope": "education/learning context summary, tutoring scenarios, rubric learning-quality criteria, golden answers.",
         "write_scope": "Improve teaching policy and scenarios; avoid adding broad new product features.",
     },

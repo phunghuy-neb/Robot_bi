@@ -1,7 +1,7 @@
 """
 knowledge_client.py — Robot Bi: lớp tra cứu API ngoài (an toàn, no-key)
 =======================================================================
-Gom các nguồn kiến thức/giải trí công khai cho trẻ 5-12 thành một service
+Gom các nguồn kiến thức/giải trí công khai cho trẻ 3-18 thành một service
 dùng chung: HTTP có timeout, cache TTL, và lọc nội dung qua SafetyFilter.
 
 Nguyên tắc:
