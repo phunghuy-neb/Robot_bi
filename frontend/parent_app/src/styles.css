@@ -1,5 +1,6 @@
-/* Robot Bi — Design System v2 (duyệt 2026-07-05) — xem docs/DESIGN_SYSTEM.md */
-@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;600&display=swap');
+/* Robot Bi — Design System (quyết định 2026-07-09/10) — nguồn: docs/DESIGN_SPEC.md */
+/* MỘT họ chữ duy nhất: Be Vietnam Pro. Baloo 2 đã bỏ (DESIGN_SPEC mục 4). */
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -33,6 +34,28 @@
   --shadow-c-sm: 0 1px 2px rgba(30, 30, 46, 0.06);
   --shadow-c-md: 0 4px 12px rgba(30, 30, 46, 0.08);
   --shadow-c-lg: 0 12px 32px rgba(30, 30, 46, 0.12);
+
+  /* ── Token mới (2026-07-10) — chỉ THÊM, không sửa giá trị cũ ── */
+  --brand-soft: #ece9fd;
+
+  /* 5 nhóm môn: CHỈ sống trong khu Học tập, làm nền pastel + màu glyph.
+     KHÔNG BAO GIỜ làm màu chữ — teal trên --surface chỉ 3.4:1 (< AA 4.5:1). */
+  --subj-ngonngu: #ec4899;
+  --subj-ngonngu-soft: #fce7f3;
+  --subj-toankh: #0d9488;
+  --subj-toankh-soft: #ccfbf1;
+  --subj-xahoi: #d97706;
+  --subj-xahoi-soft: #fef3c7;
+  --subj-nangkhieu: #8b5cf6;
+  --subj-nangkhieu-soft: #ede9fe;
+  --subj-kynang: #059669;
+  --subj-kynang-soft: #d1fae5;
+
+  /* Mặt Bi = ảnh của một THIẾT BỊ, không phải một bề mặt UI (DESIGN_SPEC mục 14.1).
+     --bi-face KHÔNG đảo theo theme: mặt Bi luôn tối ở cả light lẫn dark.
+     --bi-eye luôn trắng. Cái màn hình thật của robot không đổi màu khi phụ huynh bật dark mode. */
+  --bi-eye: #ffffff;
+  --bi-face: #1e1e2e;
 }
 .dark {
   --bg: #121320;
@@ -62,6 +85,16 @@
   --shadow-c-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-c-md: 0 4px 12px rgba(0, 0, 0, 0.45);
   --shadow-c-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
+
+  /* [CHƯA QUYẾT] giá trị dark chính thức cho --brand-soft; tạm dùng b-900 theo đúng
+     mẫu các token `-soft` hiện có trong file này (dark = tối, không phải pastel sáng). */
+  --brand-soft: #2b2263;
+
+  /* [CHƯA QUYẾT] giá trị dark cho bộ --subj-*-soft (DESIGN_SPEC mục "Màu nhóm môn").
+     Khu Học tập chưa dựng lại theo khuôn mới nên chưa cần — giữ nguyên giá trị sáng. */
+
+  /* --bi-face và --bi-eye CỐ Ý KHÔNG có mặt ở đây: chúng không đảo theo theme
+     (DESIGN_SPEC mục 14.1). Đừng thêm chúng vào khối .dark này. */
 }
 
 /* ── Map token vào Tailwind ── */
@@ -78,7 +111,20 @@
   --color-line-2: var(--line-2);
   --color-brand: var(--brand);
   --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
   --color-on-brand: var(--on-brand);
+  --color-bi-eye: var(--bi-eye);
+  --color-bi-face: var(--bi-face);
+  --color-subj-ngonngu: var(--subj-ngonngu);
+  --color-subj-ngonngu-soft: var(--subj-ngonngu-soft);
+  --color-subj-toankh: var(--subj-toankh);
+  --color-subj-toankh-soft: var(--subj-toankh-soft);
+  --color-subj-xahoi: var(--subj-xahoi);
+  --color-subj-xahoi-soft: var(--subj-xahoi-soft);
+  --color-subj-nangkhieu: var(--subj-nangkhieu);
+  --color-subj-nangkhieu-soft: var(--subj-nangkhieu-soft);
+  --color-subj-kynang: var(--subj-kynang);
+  --color-subj-kynang-soft: var(--subj-kynang-soft);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --color-err: var(--err);
@@ -113,8 +159,22 @@
   --color-cat-art: #ec4899;
   --color-cat-skill: #16a34a;
 
-  --font-display: 'Baloo 2', system-ui, sans-serif;
   --font-body: 'Be Vietnam Pro', system-ui, sans-serif;
+  /* MỘT họ chữ: mọi token font trỏ về --font-body. Giữ tên --font-display để các
+     component cũ dùng class `font-display` không phải sửa. */
+  --font-display: var(--font-body);
+
+  /* Thang chữ 4 mức (DESIGN_SPEC mục 4). Tối đa 4 mức mỗi màn;
+     đúng MỘT phần tử `text-hero` (40px) trên mỗi màn.
+     line-height 40 → 1.2 là SÀN CỨNG: dấu tiếng Việt `ế ữ ộ ằ` chồng cao, dưới 1.2 bị cắt cụt. */
+  --text-s: 14px;
+  --text-s--line-height: 1.5;
+  --text-m: 16px;
+  --text-m--line-height: 1.6;
+  --text-l: 20px;
+  --text-l--line-height: 1.4;
+  --text-hero: 40px;
+  --text-hero--line-height: 1.2;
 
   /* breakpoint hệ Robot Bi: 360 → 32"+ */
   --breakpoint-xs: 360px;
@@ -142,11 +202,14 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    line-height: 1.15;
+    /* 1.2 = sàn cứng cho dấu tiếng Việt (trước đây 1.15 → cụt dấu ở cỡ 40). */
+    line-height: 1.2;
     text-wrap: balance;
   }
   :focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--brand) 45%, transparent);
+    /* Brand ĐẶC, không pha loãng: bản 45% chỉ đạt ~1.8–2.1:1 so với nền — dưới ngưỡng 3:1
+       của WCAG 2.2 Focus Appearance. --brand trên --bg đạt ~4.6:1. */
+    outline: 3px solid var(--brand);
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -165,4 +228,22 @@
 }
 @utility tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Chớp mắt của mặt Bi: chỉ `transform`, 120ms. Lưới reduced-motion toàn cục ở
+   @layer base đã tắt animation khi người dùng yêu cầu giảm chuyển động. */
+@keyframes bi-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.05);
+  }
+}
+.bi-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bi-blink 4s infinite;
 }

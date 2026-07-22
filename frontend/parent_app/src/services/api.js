@@ -80,6 +80,9 @@ export async function logout() {
   _refreshToken = '';
   localStorage.removeItem('bi_token');
   localStorage.removeItem('bi_refresh');
+  // Đăng xuất phải xoá cả mốc "lần cuối có dữ liệu" — nếu không, người đăng nhập kế tiếp trên
+  // cùng tab sẽ thấy giờ chốt dữ liệu của gia đình trước.
+  clearStaleTimestamps();
 }
 
 // —— Auth: refresh token ——
@@ -134,36 +137,124 @@ export async function checkExistingSession() {
   }
 }
 
-// —— apiFetch with 401 → refresh → retry → logout ——
-export async function apiFetch(path, opts = {}) {
+// —— apiFetch: 401 → refresh → retry → logout ——
+//
+// Bản cũ nuốt MỌI lỗi thành `null`, nên tầng UI không phân biệt được "mất mạng" với
+// "server trả 200 nhưng chưa có dữ liệu". Trong một sản phẩm giám sát trẻ em đó không
+// phải lỗi giao diện: phụ huynh sẽ tưởng con đang ngủ trong khi robot mất điện.
+//
+// `apiFetchResult()` là bản triển khai thật, trả về phong bì:
+//     { data, error: null | 'network' | 'http' | 'empty', stale_at }
+//   - 'network' : không tới được server (TypeError / AbortError / timeout).
+//   - 'http'    : tới được server nhưng server từ chối (401 hết đường cứu, 402, 4xx/5xx khác).
+//                 Đây KHÔNG phải 'empty' — một con 500 không có nghĩa là bé chưa học gì.
+//   - 'empty'   : 200 nhưng thân rỗng (null / [] / {}).
+//   - stale_at  : thời điểm lần cuối chính đường dẫn này trả dữ liệu thành công, để màn
+//                 MẤT MẠNG ghi được "Số liệu bên dưới là của 14:02" thay vì giả làm rỗng.
+//
+// `apiFetch()` giữ nguyên contract cũ (trả thẳng data hoặc null) vì đang có ~152 nơi gọi trong
+// file này + 4 trang ngoài phạm vi đợt này. Màn nào cần phân biệt lỗi thì gọi `apiFetchResult()`.
+//
+// `stale_at` là một `Date` (không phải chuỗi giờ) — tầng UI tự định dạng khi hiển thị.
+const _LAST_OK_CAP = 200;
+const _lastOkAt = new Map(); // `${method}:${path}` -> Date của lần 200-có-dữ-liệu gần nhất
+
+function _okKey(path, opts) {
+  return `${(opts.method || 'GET').toUpperCase()}:${path}`;
+}
+
+export function clearStaleTimestamps() {
+  _lastOkAt.clear();
+}
+
+function _rememberOk(key, when) {
+  // Map không giới hạn sẽ phình theo mọi path có id/query trong vòng đời SPA → chặn trần,
+  // xoá entry cũ nhất (Map giữ thứ tự chèn).
+  if (_lastOkAt.size >= _LAST_OK_CAP && !_lastOkAt.has(key)) {
+    _lastOkAt.delete(_lastOkAt.keys().next().value);
+  }
+  _lastOkAt.set(key, when);
+}
+
+function _isEmptyBody(d) {
+  if (d === null || d === undefined) return true;
+  if (Array.isArray(d)) return d.length === 0;
+  if (typeof d === 'object') return Object.keys(d).length === 0;
+  return false;
+}
+
+function _fail(key, error) {
+  return { data: null, error, stale_at: _lastOkAt.get(key) || null };
+}
+
+function _quotaEvent(res) {
+  res
+    .json()
+    .then((body) => window.dispatchEvent(new CustomEvent('bi:quota', { detail: body?.detail || null })))
+    .catch(() => { /* body không phải JSON — bỏ qua */ });
+}
+
+export async function apiFetchResult(path, opts = {}) {
+  const key = _okKey(path, opts);
+  let r;
   try {
     const h1 = { ...authHeader(), ...(opts.headers || {}) };
-    const r = await fetch(path, { ...opts, headers: h1 });
+    r = await fetch(path, { ...opts, headers: h1 });
+
     if (r.status === 401) {
-      if (_refreshToken) {
-        const ok = await refreshToken();
-        if (!ok) { await logout(); return null; }
-        const h2 = { ...authHeader(), ...(opts.headers || {}) };
-        const retry = await fetch(path, { ...opts, headers: h2 });
-        if (retry.ok) return await retry.json();
+      const refreshed = _refreshToken ? await refreshToken() : false;
+      if (!refreshed) {
+        await logout();
+        return _fail(key, 'http');
       }
-      await logout();
-      return null;
+      const h2 = { ...authHeader(), ...(opts.headers || {}) };
+      r = await fetch(path, { ...opts, headers: h2 });
+      // Sau khi làm mới token thành công, một phản hồi 404/500/402 KHÔNG có nghĩa là hết phiên.
+      // Chỉ 401 lần hai mới là hết phiên. (Bản cũ logout với mọi retry !ok — đăng xuất oan.)
+      if (r.status === 401) {
+        await logout();
+        return _fail(key, 'http');
+      }
     }
+
     if (r.status === 402) {
       // Quota gói (Phase 3 cụm D): bắn sự kiện để AppShell hiện toast + gợi ý nâng cấp.
-      // Vẫn trả null như mọi lỗi khác — không đổi contract của apiFetch.
-      try {
-        const body = await r.json();
-        window.dispatchEvent(new CustomEvent('bi:quota', { detail: body?.detail || null }));
-      } catch (_) { /* body không phải JSON — bỏ qua */ }
-      return null;
+      _quotaEvent(r);
+      return _fail(key, 'http');
     }
-    if (!r.ok) throw new Error(r.status);
-    return await r.json();
+    if (!r.ok) return _fail(key, 'http');
   } catch (_) {
-    return null;
+    // fetch() chỉ ném khi KHÔNG tới được server: DNS/offline/CORS/abort/timeout.
+    return _fail(key, 'network');
   }
+
+  // 204 No Content / thân rỗng là "rỗng" thật sự.
+  if (r.status === 204 || r.headers.get('content-length') === '0') {
+    return { data: null, error: 'empty', stale_at: _lastOkAt.get(key) || null };
+  }
+
+  const isJson = (r.headers.get('content-type') || '').includes('json');
+  let data;
+  try {
+    data = await r.json();
+  } catch (_) {
+    // Server hứa JSON mà đọc không xong ⇒ thân bị cắt giữa chừng: đó là sự cố ĐƯỜNG TRUYỀN.
+    // Server trả HTML/text ⇒ server sai, không phải mạng. Cả hai đều KHÔNG được coi là 'empty':
+    // phía an toàn là báo lỗi + giữ số liệu cũ, chứ không phải nói "bé chưa học gì".
+    return _fail(key, isJson ? 'network' : 'http');
+  }
+
+  if (_isEmptyBody(data)) {
+    return { data, error: 'empty', stale_at: _lastOkAt.get(key) || null };
+  }
+  const now = new Date();
+  _rememberOk(key, now);
+  return { data, error: null, stale_at: now };
+}
+
+export async function apiFetch(path, opts = {}) {
+  const { data } = await apiFetchResult(path, opts);
+  return data;
 }
 
 // —— WebSocket: robot status ——
