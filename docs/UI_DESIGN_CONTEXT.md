@@ -7,16 +7,12 @@
 
 ## ⚠ Bối cảnh quan trọng trước khi đọc tiếp
 
-Nhánh `redesign/parent-app` **đã có một đợt đập-đi-xây-lại Parent App (Pha 1→4) chạy xong nhưng
-chưa commit** — xem `.claude/handoff.md` mục "REDESIGN PARENT APP — PHA 1→4 XONG, CHƯA COMMIT".
-Toàn bộ khảo sát dưới đây đọc **working tree hiện tại** (tức là đã bao gồm bản redesign đó), không
-phải baseline cũ trên `main`. Vì vậy:
+Khảo sát này đọc **bản Parent App sau đợt đập-đi-xây-lại (Pha 1→4)**, không phải baseline cũ trên
+`main`. Đợt redesign đó **nay đã được commit**. Vì vậy:
 
 - Mục 9 (đề xuất sitemap) mô tả sitemap **ĐÃ được thiết kế lại một lần** — không đề xuất lại từ đầu,
   chỉ nêu phần còn lệch dựa trên chức năng thật.
 - Mục 7 (đánh giá) chấm điểm bản DS v2 mới, không phải bản admin-dashboard cũ.
-- `git diff --stat main -- frontend/parent_app` hiện có **229 file thay đổi, +11897/−7082 dòng**,
-  chưa commit trên nhánh này.
 
 ---
 

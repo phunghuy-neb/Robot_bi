@@ -197,6 +197,18 @@ Hai câu hỏi dưới đây **không chặn** việc dựng Trang chủ; chúng
 2. **Tỉ lệ ruột ô camera** trên màn Giám sát — phụ thuộc cảm biến thật (chưa mua camera). Chốt khi
    dựng màn Giám sát; phần thừa quanh khung hình dùng nền tối.
 
+### `frontend/parent_v2/` — prototype chưa quyết (ghi nhận 2026-07-22)
+
+Thư mục `frontend/parent_v2/` là **prototype UI riêng, untracked, mock 100%** ("Đèn ngủ"), **ngoài
+phạm vi** `docs/DESIGN_SPEC.md` và ngoài mọi tài liệu khác — trước ngày ghi nhận này, **không file
+docs nào biết đến sự tồn tại của nó**; toàn bộ tài liệu UI đang mô tả `frontend/parent_app/`.
+
+Nó **dùng font Baloo 2**, trái luật "MỘT họ duy nhất Be Vietnam Pro" của `DESIGN_SPEC.md`.
+
+**Chưa quyết**: nếu đây là hướng đi thật → cần một dòng trong `SYSTEM_MAP.md` §6 và
+`docs/STATUS_MAP.md` §2, và phải hoà giải với `DESIGN_SPEC.md`. Nếu là thử nghiệm bỏ đi → xoá thư
+mục. **Chưa ai đụng vào thư mục này** trong đợt dọn tài liệu 2026-07-22.
+
 ---
 
 ## Vision

@@ -1,5 +1,13 @@
 # Báo cáo rà soát dấu tiếng Việt — nhánh `fix/dau-tieng-viet`
 
+> LỖI THỜI — không đọc như sự thật hiện tại. Xem docs/INDEX.md.
+>
+> ⚠️ Lưu trữ 2026-07-22 (báo cáo audit theo thời điểm). Nội dung còn hiệu lực đã được nâng lên
+> tài liệu sống trước khi lưu trữ: khung phân loại `SO_KHOP`/`HIEN_THI` và **3 khoá không dấu CẤM
+> sửa** → `PROJECT.md` §Protected Fixes; 24 chuỗi `HIEN_THI` chờ duyệt → `docs/CODE_REVIEW_STATE.md`
+> §3.6; giá trị DB mất dấu (`child_profiles.interests_json` rowid=3) → `docs/CODE_REVIEW_STATE.md`
+> §3.7. File này giữ lại vì còn **bản đề xuất có dấu từng dòng** và phụ lục 562 giá trị thô.
+
 > Ngày: 2026-07-10 · Phạm vi: 3 file JSON truyện (đã sửa) + 8 file `.py` (chỉ phân loại, KHÔNG sửa)
 > + quét read-only `runtime/robot_bi.db` (chỉ SELECT, không có lệnh ghi nào).
 > 4 file bảng từ khoá không dấu (`vi_normalize.py`, `emotion_analyzer.py`, `homework_classifier.py`,

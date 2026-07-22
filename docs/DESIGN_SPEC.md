@@ -490,6 +490,21 @@ màu khi phụ huynh bật dark mode.
 
 ---
 
+## Checklist khi thiết kế màn mới
+
+> Gộp từ `DESIGN_BRIEF.md` mục 8 (2026-07-22, file gốc đã chuyển `docs/_archive/`).
+
+1. NGƯỜI XEM màn này là ai → **mood nào** (`playful` ≤10 / `gọn` ≥11, phụ huynh ghi đè)?
+   Role nào thấy được (child / member / owner)? Trình độ nội dung theo NGƯỜI HỌC nào?
+2. Phụ huynh có **hiểu trong 10 giây** không? Bé 5 tuổi có bắt đầu được trong 30 giây không?
+3. Nội dung giống nhau mọi cỡ màn — chỉ đổi cách bày. "Nếu chỉ có mobile, có nhét thẻ này không?"
+4. Empty / loading / error đều có thiết kế (mascot + 1 CTA / skeleton / lỗi nói thật).
+5. Copywriting bằng giọng Bi: ấm, không áp lực, không tạo cảm giác tội lỗi, khen nỗ lực.
+6. Kiểm tra tương phản AA + vùng chạm 44px + không chỉ-dựa-màu.
+7. Có chỗ cho chat Bi ngữ cảnh chưa? (và nhớ: ẩn khi đang làm bài.)
+
+---
+
 ## Lịch sử xung đột spec ↔ code (user quyết 2026-07-07) và trạng thái sau 2026-07-09
 
 1. **Breakpoint** — thang code `360/480/768/1024/1440/1920/2560` GIỮ; nhưng hành vi nav đổi
