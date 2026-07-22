@@ -7,6 +7,28 @@
 
 ## In Progress / Stopped Here
 
+- ✅ **DỌN TÀI LIỆU: GỘP FILE TRÙNG + LẬP CƠ CHẾ CHỐNG TRÙNG (2026-07-22, Opus 4.8, nhánh
+  `safety/hardening`)** — **CHƯA COMMIT**, user tự commit.
+  - **Phase 1 khảo sát** (đọc toàn bộ 21 file `docs/` + 6 file gốc): phản bác 2/4 dòng của đề xuất
+    khởi điểm sau khi kiểm chứng bằng code. `UI_DESIGN_CONTEXT.md` **không** lỗi thời (chỉ 13 dòng
+    đầu sai) và ở điểm focus-ring nó **đúng hơn** `DESIGN_SPEC.md` (`styles.css:212` =
+    `outline: 3px solid var(--brand)` đặc, không phải bản `color-mix 45%`).
+    `BAO_CAO_DONG_BO_API.md` nếu archive sẽ tạo tham chiếu treo (`API_CONTRACT.md:3,131` +
+    handoff:413) và mất §2.2/§2.3/§2.5 vốn chưa chuyển đi đâu.
+  - **User chốt**: A1 (`UI_DESIGN_CONTEXT` → `docs/`, giữ) · B1 (`BAO_CAO_DONG_BO_API` giữ ở
+    `docs/`) · C có (thêm 2 dòng `PROJECT.md` Protected Fixes) · D1 (dùng `docs/_archive/` sẵn có,
+    không tạo `docs/archive/`) · E giữ `SYSTEM_MAP.md` ở gốc.
+  - **Phase 2 đã làm**: trích §8 `DESIGN_BRIEF` → `DESIGN_SPEC.md`; trích khung `SO_KHOP`/`HIEN_THI`
+    + 3 khoá CẤM sửa → `PROJECT.md` §Protected Fixes; trích 24 chuỗi `HIEN_THI` + 1 giá trị DB mất
+    dấu → `CODE_REVIEW_STATE.md` §3.6–3.7; `git mv` 2 file vào `_archive/` (0 file bị xoá) +
+    header LỖI THỜI; `git mv UI_DESIGN_CONTEXT.md` → `docs/`; `INDEX.md` khớp đĩa thật, thêm cấp
+    **KHẢO SÁT**, cột `Xác minh` điền theo **ngày commit thật** (không đồng loạt hôm nay);
+    `sync.py` chạy 2 lần, `CLAUDE.md`/`AGENTS.md` khớp `PROJECT.md`.
+  - **Kết quả `check_docs.py`**: ORPHAN 0 · MISSING 0 · DRIFT 0 · **STALE 1** —
+    `STATUS_MAP.md` quá hạn 10 ngày (commit cuối 2026-06-28, chu kỳ 14n). Đây là tool chạy đúng,
+    **cố ý không sửa ngày** theo `INDEX.md` §Quy trình bước 4 ("KHÔNG sửa ngày mà không đọc").
+  - **Next**: đọc lại `docs/STATUS_MAP.md`, xác nhận còn đúng rồi cập nhật cột `Xác minh` → hết STALE.
+
 - ✅ **KIỂM KÊ TRẠNG THÁI + ĐƯA VIỆC 1 THÁNG QUA VÀO GIT, PUSH ORIGIN (2026-07-22, Sonnet 5,
   nhánh `safety/hardening`)**: sau kỳ nghỉ ~1 tháng, working tree bẩn từ ~2026-07-11 (28 file
   modified + 8 mục untracked) và `origin/main` đứng yên từ 2026-06-28 (local ahead 79 commit,
@@ -133,7 +155,8 @@
   - Chạy script chụp ảnh CDP → **48 ảnh** (22 route × desktop 1440×900 + mobile 390×844) tại
     `ui-audit/screenshots/`. Dữ liệu hiển thị trong ảnh là demo chèn qua `window.fetch` override
     trong-trình-duyệt (script), **không ghi vào `runtime/robot_bi.db`**.
-  - Viết `UI_DESIGN_CONTEXT.md` (gốc dự án, ~550 dòng, đủ 10 mục theo yêu cầu gốc) — dựa trên đọc
+  - Viết `UI_DESIGN_CONTEXT.md` (~550 dòng, đủ 10 mục theo yêu cầu gốc; ban đầu ở thư mục gốc, đã
+    chuyển `docs/UI_DESIGN_CONTEXT.md` ngày 2026-07-22 và đăng ký INDEX cấp KHẢO SÁT) — dựa trên đọc
     trực tiếp toàn bộ `frontend/parent_app/src/` (2 agent Explore song song đọc hết ~50 file trang/
     component + đọc tay các file kiến trúc lõi: `App.jsx`, `AppShell.jsx`, `nav.js`, `styles.css`,
     `api.js`, `auth.jsx`, `theme.js`, `activeChild.js`, `TrangChuPage.jsx`).
@@ -149,8 +172,9 @@
     `ExamListView.jsx` có upload PDF/OCR); 2 implementation Toast song song (`components/Toast.jsx`
     cho admin vs `ToastHost` inline trong `AppShell.jsx` cho phần còn lại).
   - Session này **KHÔNG sửa code, không commit, không chạy `sync.py`** (đúng yêu cầu gốc "chỉ khảo
-    sát và lập tài liệu"). `UI_DESIGN_CONTEXT.md` và `ui-audit/screenshots/` hiện là **untracked**.
-  - **Next**: user đọc `UI_DESIGN_CONTEXT.md` mục 7 (đánh giá) + mục 8 (5 câu hỏi cần chốt) → quyết
+    sát và lập tài liệu"). `UI_DESIGN_CONTEXT.md` và `ui-audit/screenshots/` khi đó là **untracked**
+    (file docs nay đã track, ở `docs/UI_DESIGN_CONTEXT.md`).
+  - **Next**: user đọc `docs/UI_DESIGN_CONTEXT.md` mục 7 (đánh giá) + mục 8 (5 câu hỏi cần chốt) → quyết
     định có xử lý Critical/High ngay không, hay để dành cho phase sau của Active Initiative. Codex
     CLI đang chờ ở phiên tương tác riêng (không thuộc Claude Code) — không cần thao tác gì thêm với
     nó, việc nó đang làm đã được hoàn tất ở đây.
@@ -386,6 +410,8 @@ Nguồn chi tiết: `docs/DESIGN_SPEC.md` · `docs/UI_LAYOUT.md` · `docs/CALL_S
 | File | Lý do | Thay bởi |
 |---|---|---|
 | `docs/MASTER_PLAN.md` | Tự khai snapshot lịch sử ở dòng 2; số liệu dừng ở 2026-05-19 | `PROJECT.md` Active Initiative + `PLAN_BACKEND_V1/PHASE3` + `HARDWARE_FULL_PLAN` v2.1 |
+| `docs/DESIGN_BRIEF.md` (2026-07-22) | Mục 7 mâu thuẫn `DESIGN_SPEC.md` ở 3 điểm, kiểm chứng bằng `styles.css`: 4/5 màu nhóm môn sai · thang container 1200/1360/1520 đã bỏ · band mastery <60 ghi `[CHƯA QUYẾT]` trong khi đã chốt `var(--muted)`. Mục 8 đã gộp vào `DESIGN_SPEC.md` | `DESIGN_SPEC.md` + `UI_LAYOUT.md` + `CALL_SPEC.md` |
+| `docs/BAO_CAO_DAU_TIENG_VIET.md` (2026-07-22) | Báo cáo audit theo thời điểm; nội dung còn hiệu lực đã nâng lên tài liệu sống trước khi lưu trữ. Giữ file vì còn bản đề xuất có dấu từng dòng + phụ lục 562 giá trị DB thô | `PROJECT.md` §Protected Fixes + `CODE_REVIEW_STATE.md` §3.6–3.7 |
 
 Lý do đầy đủ + quy ước thư mục: `docs/_archive/README.md`.
 (13 file + 8 PNG khác đã bị `git rm` trong phiên 2026-07-10 trước đó theo xác nhận user —
@@ -444,9 +470,10 @@ danh sách nằm trong commit `b0cea15`; khôi phục từ lịch sử git.)
 - Dữ liệu mẫu onboarding cho tài khoản mới.
 - Hai câu hỏi thi công đã chuyển sang `docs/IDEA_BACKLOG.md` (cơ chế chống "hàng cuối lẻ 1 thẻ" ·
   tỉ lệ ruột ô camera) — chốt khi dựng đúng bề mặt của chúng.
-- ⚠ **Nợ đồng bộ docs**: `docs/DESIGN_BRIEF.md` dòng ~419–420 vẫn liệt kê "màu band mastery <60"
-  là `[CHƯA QUYẾT]`. File này **ngoài Scope đợt 2**, chưa sửa — cần cập nhật ở đợt sau
-  (giá trị đúng: `var(--muted)`).
+- ✅ **Nợ đồng bộ docs — ĐÃ ĐÓNG (2026-07-22)**: `DESIGN_BRIEF.md` (dòng ~419–420 liệt kê "màu band
+  mastery <60" là `[CHƯA QUYẾT]` trong khi đã chốt `var(--muted)`) đã chuyển
+  `docs/_archive/DESIGN_BRIEF.md` cùng 2 mâu thuẫn khác của mục 7. Nguồn sự thật còn lại:
+  `docs/DESIGN_SPEC.md`.
 - Nhóm `[CHƯA QUYẾT]` của `CALL_SPEC.md` §12 (ảnh liên hệ bắt buộc?, mặc định
   "cần-phụ-huynh-có-mặt", bố cục form/thông báo, TTL link Zalo, TURN provider, trường Nhật ký).
 

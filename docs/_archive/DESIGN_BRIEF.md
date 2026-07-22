@@ -1,5 +1,14 @@
 # DESIGN BRIEF — Robot Bi (tài liệu cho Designer)
 
+> LỖI THỜI — không đọc như sự thật hiện tại. Xem docs/INDEX.md.
+>
+> ⚠️ Lưu trữ 2026-07-22. Mục 7 ("Ràng buộc thiết kế ĐÃ CHỐT") **mâu thuẫn với `docs/DESIGN_SPEC.md`
+> ở 3 điểm đã kiểm chứng bằng `frontend/parent_app/src/styles.css`**: (a) 4/5 màu nhóm môn sai
+> (Ngôn ngữ · Xã hội · Năng khiếu · Kỹ năng); (b) còn ghi thang container 1200/1360/1520 vốn đã bỏ
+> 2026-07-10; (c) còn ghi màu band mastery <60 là `[CHƯA QUYẾT]` trong khi đã chốt `var(--muted)`.
+> Mục 8 (checklist thiết kế màn mới) đã gộp vào `docs/DESIGN_SPEC.md`.
+> Nguồn sự thật thiết kế: `docs/DESIGN_SPEC.md` + `docs/UI_LAYOUT.md` + `docs/CALL_SPEC.md`.
+
 > Cập nhật: 2026-07-09
 > Mục đích: giúp designer hiểu TOÀN CẢNH dự án Robot Bi — sản phẩm là gì, ai dùng,
 > robot làm được gì, web làm được gì, và những ý tưởng đang trên giấy chưa thực thi —

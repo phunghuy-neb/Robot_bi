@@ -78,6 +78,43 @@ vui. Đây là **false-positive cost đã biết và được duyệt** (thà ch
 trả lời cụt lủn" thì đây là chỗ nhìn đầu tiên. Cần-gạt khả dĩ về sau: chỉ MEDIUM mới hạ được sau N lượt sạch;
 HIGH/manipulation thì giữ sticky.
 
+### 3.6 Còn treo — 24 chuỗi `HIEN_THI` chưa thêm dấu (audit 2026-07-10)
+
+Gộp từ `BAO_CAO_DAU_TIENG_VIET.md` (2026-07-22, file gốc đã chuyển `docs/_archive/`). Audit phân loại
+chuỗi runtime trong 8 file `.py` theo 4 nhãn `SO_KHOP` / `HIEN_THI` / `KHONG_RO` / `GHI_CHU_DEV`
+(khung phân loại nay là ràng buộc cứng — `PROJECT.md` §Protected Fixes). Kết luận: **24 chuỗi
+`HIEN_THI` nên thêm dấu, KHÔNG dòng nào được sửa** vì chờ user duyệt và 2 file thuộc Protected Fixes.
+
+Phân bố: `flashcard_engine.py` (4 — dòng 119×2, 128, 45) · `language_tutor.py` (15 — gồm dòng 14, 15)
+· `progress_tracker.py` (1) · `emotion_journal.py` (1) · `session_namer.py` (2 — dòng 18 và prompt
+LLM dòng 22–25) · `task_manager.py` (1 — dòng 298). Bản đề xuất có dấu đầy đủ nằm trong file archive.
+
+Hai file cần user duyệt riêng vì thuộc Protected Fixes: `session_namer.py`, `task_manager.py`.
+
+⚠ `session_namer.py:22-25` là **`HIEN_THI` gián tiếp**: prompt gửi LLM không hiển thị, nhưng prompt
+viết không dấu làm tăng rủi ro model trả tiêu đề không dấu — và tiêu đề đó lưu vào
+`conversations.title`, hiển thị ở Parent App.
+
+**Ba khoá CẤM sửa** đã nâng lên `PROJECT.md` §Protected Fixes, không lặp lại ở đây.
+
+### 3.7 Còn treo — 1 giá trị DB mất dấu (quét read-only 2026-07-10)
+
+Quét read-only `runtime/robot_bi.db` (URI `mode=ro`, chỉ `SELECT`): 55 bảng, 562 giá trị nghi vấn thô,
+sau phân loại còn **đúng 1 giá trị mất dấu thật**:
+
+> `child_profiles.interests_json` rowid=3 = `["toan","doc sach","khoa hoc"]` (đúng phải là
+> `["toán","đọc sách","khoa học"]`).
+
+Cần xác định đây là **giá trị hiển thị** (Parent App) hay **khoá so khớp** nội dung trước khi sửa —
+theo đúng khung `SO_KHOP` / `HIEN_THI`. 561 giá trị còn lại là false positive đã phân loại: slug
+`snake_case` của `question_bank.topic` (543), câu hỏi tiếng Anh trùng token (9), JSON escape
+`\u00XX` vốn có dấu đầy đủ (3), tiếng Việt đúng chính tả vốn không cần dấu (5).
+
+Các bảng hiển thị chính (`conversations.title`, `turns.content`, `tasks.name`, `events.message`) sạch.
+
+⚠ Giới hạn heuristic: giá trị **mất dấu MỘT PHẦN** (vừa có chữ có dấu vừa mất dấu trong cùng một ô)
+không bị bắt — đợt rà chỉ nhắm loại mất dấu toàn phần kiểu `"Rua Va Tho"`.
+
 ## 4. Sổ phát hiện
 
 | # | Ngày | Phát hiện | Hạng | File | Fix | Test xác minh | Codex |
