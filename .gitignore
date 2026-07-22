@@ -96,3 +96,6 @@ ASSET/
 
 # SSL self-signed (tự sinh khi chạy — không commit private key)
 ssl/*.pem
+
+# Artifact audit UI (screenshot tạm, không phải source)
+ui-audit/
