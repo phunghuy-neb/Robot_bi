@@ -4,6 +4,13 @@
 > Phạm vi: `frontend/parent_app/` (Parent App). AdminApp (`/quan-tri`) được khảo sát vì nó sống trong
 > cùng repo/route table, nhưng theo `PROJECT.md` nó **GIỮ NGUYÊN**, không nằm trong phạm vi rebuild.
 > Robot Display (`frontend/robot_display/`) **ngoài phạm vi** tài liệu này.
+>
+> ⚠ **Cập nhật 2026-07-22**: `frontend/parent_app/` nay **DEPRECATED**; Parent App chính thức là
+> `frontend/parent_v2/`. File này vẫn còn giá trị — nó là **bản kiểm kê những gì phải port sang
+> `parent_v2`** (contract API, component, màn nào mock/thật, API mồ côi). Nhưng **mọi mô tả token
+> và bố cục dưới đây là của `parent_app`, KHÔNG phải luật thiết kế hiện hành**: luật hiện hành
+> (5 tab, 1 breakpoint 1024, container 1440px, `auto-fit`, FAB tròn, font theo bề mặt) nằm ở
+> `docs/DESIGN_SPEC.md` + `docs/UI_LAYOUT.md`.
 
 ## ⚠ Bối cảnh quan trọng trước khi đọc tiếp
 

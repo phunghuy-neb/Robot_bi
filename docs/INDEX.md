@@ -34,8 +34,9 @@ Cột `Xác minh` = lần cuối **con người** đọc lại và xác nhận c
 | `EMO_to_RobotBi_Strategy.md` | NGUYÊN TẮC | Chiến lược "ảo giác sự sống", học từ EMO | 180 | 2026-07-10 |
 | `ARCHITECTURE.md` | SPEC | Kiến trúc kỹ thuật tổng thể | 60 | 2026-06-23 |
 | `API_CONTRACT.md` | SPEC | Phân quyền, WebSocket, ngữ nghĩa field, quy ước lỗi | 30 | 2026-07-10 |
-| `DESIGN_SPEC.md` | SPEC | **Token thiết kế**: màu, chữ, spacing, radius | 60 | 2026-07-22 |
-| `UI_LAYOUT.md` | SPEC | **Bố cục 5 màn parent app**: breakpoint, luật cuộn, luật lưới, wireframe | 30 | 2026-07-22 |
+| `DESIGN_SPEC.md` | SPEC | **Token thiết kế parent shell**: màu, chữ, spacing, radius, font theo bề mặt | 60 | 2026-07-22 |
+| `UI_LAYOUT.md` | SPEC | **Bố cục 5 tab parent shell**: breakpoint, luật cuộn, luật lưới, wireframe, trạng thái lỗi | 30 | 2026-07-22 |
+| `LEARNING_SPACE.md` | SPEC | **Bố cục khu Học tập** (shell độc lập) + token màu nhóm môn `--subj-*` | 60 | 2026-07-22 |
 | `CALL_SPEC.md` | SPEC | Nghiệp vụ gọi: 3 vòng liên hệ, ticket duyệt, hạ bậc | 60 | 2026-07-22 |
 | `SRS_Robot_Bi_v2.md` | SPEC | Yêu cầu hệ thống | 90 | 2026-07-22 |
 | `HARDWARE_FULL_PLAN.md` | SPEC | Kế hoạch phần cứng | 60 | 2026-07-22 |
@@ -60,6 +61,7 @@ Cột `Xác minh` = lần cuối **con người** đọc lại và xác nhận c
 | `_archive/DESIGN_BRIEF.md` | Brief thiết kế một lần. Mục 7 mâu thuẫn `DESIGN_SPEC.md` ở 3 điểm (4/5 màu nhóm môn, thang container, band mastery <60) — đã kiểm chứng bằng `styles.css`. Mục 8 (checklist thiết kế màn mới) đã gộp vào `DESIGN_SPEC.md` |
 | `_archive/BAO_CAO_DAU_TIENG_VIET.md` | Báo cáo audit theo thời điểm. Khung `SO_KHOP`/`HIEN_THI` + 3 khoá CẤM sửa đã lên `PROJECT.md` §Protected Fixes; 24 chuỗi chờ duyệt + 1 giá trị DB đã lên `CODE_REVIEW_STATE.md` §3.6–3.7 |
 | `_archive/MASTER_PLAN.md` | Snapshot lịch sử (2026-07-10). Giữ vì `HARDWARE_FULL_PLAN.md` còn trích dẫn §14.x/Stage 5–6 |
+| `_archive/DECISIONS_2026-07-22.md` | File trung chuyển theo thiết kế. Đã hợp nhất đủ 19 dòng checklist §15 vào `DESIGN_SPEC` + `UI_LAYOUT` + `LEARNING_SPACE` + `STATUS_MAP` + `SYSTEM_MAP` + `ARCHITECTURE` §4.1 + `IDEA_BACKLOG`. Giữ làm biên bản gốc + nơi tra nguyên văn luật cũ bị thay |
 
 ---
 
@@ -69,8 +71,9 @@ Tra bảng này TRƯỚC khi định tạo file mới.
 
 | Muốn ghi về... | Vào file |
 |---|---|
-| Màu, font, spacing, token | `DESIGN_SPEC.md` |
-| Bố cục màn, breakpoint, cuộn, lưới, wireframe | `UI_LAYOUT.md` |
+| Màu, font, spacing, token (parent shell) | `DESIGN_SPEC.md` |
+| Bố cục 5 tab, breakpoint, cuộn, lưới, wireframe | `UI_LAYOUT.md` |
+| Bố cục khu Học tập, màu nhóm môn `--subj-*` | `LEARNING_SPACE.md` |
 | Luồng gọi, quyền liên hệ | `CALL_SPEC.md` |
 | Endpoint, phân quyền, lỗi API | `API_CONTRACT.md` |
 | Tính năng nào xong/dở/chưa có | `STATUS_MAP.md` |
