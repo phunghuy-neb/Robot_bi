@@ -7,6 +7,48 @@
 
 ## In Progress / Stopped Here
 
+- ✅ **KIỂM KÊ TRẠNG THÁI + ĐƯA VIỆC 1 THÁNG QUA VÀO GIT, PUSH ORIGIN (2026-07-22, Sonnet 5,
+  nhánh `safety/hardening`)**: sau kỳ nghỉ ~1 tháng, working tree bẩn từ ~2026-07-11 (28 file
+  modified + 8 mục untracked) và `origin/main` đứng yên từ 2026-06-28 (local ahead 79 commit,
+  chưa từng push) — rủi ro mất trắng nếu máy hỏng. Đã xử lý theo 2 bước:
+  1. **Audit chỉ đọc**: viết `.claude/STATUS_2026-07-22.md` (git thực tế, phân loại file dirty,
+     792/792 PASS xác nhận, đối chiếu doc vs code, việc dở dang `.specify/specs` + backlog,
+     firmware). Phát hiện đáng chú ý: 2 worktree cũ (`wf_e2f08e14-a10-1` "lát Nhật ký",
+     `wf_e2f08e14-a10-4` "lát Trang chủ") tưởng mồ côi nhưng soi diff xác nhận cả hai **đã được
+     xử lý** (Nhật ký tích hợp tay qua `cb5e54f`; Trang chủ bị `ed916cc` thay mock **có chủ đích
+     theo yêu cầu user**, không phải mất) — chi tiết trong file audit.
+  2. **Commit + push có kiểm soát**, tách an toàn khỏi phần đang khoá:
+     - Quét phụ thuộc trước khi commit: `src/main.py` (import `SessionCaution`),
+       `src/web_search/search_engine.py` (import `strip_injection`),
+       `src/memory/rag_manager.py` (import `detect_injection`/`strip_injection`),
+       `tests/run_tests.py` (import `output_classifier` + các hàm trên) **đều vỡ import** nếu
+       commit mà không có `src/safety/safety_filter.py` (các hàm/class này CHỈ tồn tại ở bản
+       chưa commit) — nên cả 4 file này phải HOLD-BACK cùng `src/safety/**`, dù kế hoạch gốc
+       định xếp `main.py` vào commit core và `search_engine.py`/`rag_manager.py` vào nhóm chờ
+       duyệt riêng.
+     - 4 commit trên `safety/hardening`: `6da73d9` (chore: `.gitignore` +`ui-audit/`),
+       `fa6ee1f` (docs: đồng bộ thiết kế + `MASTER_PLAN.md` → `docs/_archive/` bằng git rename +
+       file audit này), `6fe7009` (ui: Trang chủ v2 + AppShell/nav + `Icon.jsx`/`BiFace.jsx` mới),
+       `bf70e29` (chore: `control_router.py` age-filter fail-closed + `knowledge_client.py` +
+       `scripts/claude_ai_train_loop.py`, tuổi 5-12→3-18).
+     - User quyết định (2026-07-22) **bỏ hẳn nhóm C5 "safety-adjacent"** (`src/ai/prompts.py`,
+       `src/ai/persona_manager.py`, `config.json`, `resources/safety_config.json`) — gộp chung
+       vào khối đang khoá thay vì commit riêng, lý do: commit config `safety_classifier_*` khi
+       `output_classifier.py` chưa vào cây tạo lịch sử sai lệch.
+     - Push **toàn bộ 16 branch local** lên `origin` (trước đó origin chỉ có 3 branch, dừng ở
+       2026-06-28) — tất cả fast-forward hoặc branch mới, không xung đột. `origin/safety/hardening`
+       giờ trỏ đúng `bf70e29`. `.venv/bin/python tests/run_tests.py` = 792/792 PASS sau commit cuối.
+  - **Còn nguyên uncommitted (cố ý, đang khoá)**: `src/safety/safety_filter.py`,
+    `src/safety/output_classifier.py` (chờ red-team Codex 0-lọt), `tests/run_tests.py`,
+    `src/main.py`, `src/web_search/search_engine.py`, `src/memory/rag_manager.py` (vỡ import nếu
+    tách riêng), `src/ai/prompts.py`, `src/ai/persona_manager.py`, `config.json`,
+    `resources/safety_config.json` (gộp cùng khối theo quyết định user). `frontend/parent_v2/`
+    vẫn untracked, ngoài phạm vi (prototype riêng, chưa chốt số phận).
+  - **Next**: chốt vòng Codex red-team cho `src/safety/**` → khi 0-lọt, commit toàn bộ khối trên
+    (bao gồm `main.py`/`search_engine.py`/`rag_manager.py`/`tests/run_tests.py` cùng lúc, vì chúng
+    phụ thuộc cứng lẫn nhau) → push. Việc dở dang khác (Spec Kit 003/004/005 gần 0% tick,
+    4 worktree cũ ở `.claude/worktrees/` an toàn để dọn) xem chi tiết `.claude/STATUS_2026-07-22.md`.
+
 - ✅ **DỌN HANDOFF VỀ ĐÚNG PHẠM VI ROBOT BI (2026-07-21, Codex)**: đã xóa 182 dòng ghi
   chép ngoài phạm vi dự án. Giữ nguyên các mục về cấu hình repo Codex, UI, safety,
   backend/frontend, test và môi trường chạy dự án. Docs-only, không chạy test. **Next**: tiếp tục
