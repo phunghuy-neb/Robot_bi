@@ -347,7 +347,7 @@ merchant; hiện VietQR + admin xác nhận tay chạy trước).
   pin/dock sạc. Audio truyền mạng, chống vọng — firmware sản xuất chưa có.
 - → **Mascot trong web = ảnh của cái màn thật**: ô vuông bo góc, chỉ đôi mắt trên nền đen,
   không miệng, không ăng-ten, không thân. KHÔNG vẽ thân robot ở giai đoạn này
-  (mục 14 `docs/DESIGN_SPEC.md`). Màu mắt Bi: **[CHƯA QUYẾT]**.
+  (mục 14 `docs/DESIGN_SPEC.md`). Màu mắt Bi: **TRẮNG `#FFFFFF` — đã chốt 2026-07-10**.
 
 ### 6.2 Vision xa hơn (định hướng, chưa có plan code)
 
@@ -413,14 +413,14 @@ so sánh mạnh/yếu, xem theo ngày/tuần/tháng. Giai đoạn đầu làm đ
 
 ### Đang MỞ — cần designer đề xuất / user quyết
 
-1. **Màu mắt Bi**: [CHƯA QUYẾT].
-2. **Onboarding + dữ liệu mẫu** cho tài khoản mới: có hay không, phạm vi, cách gắn nhãn "mẫu".
-3. Hình hóa Lộ trình học (list hiện tại → tiến hóa hướng bản đồ phiêu lưu?).
-4. Vị trí Sổ lỗi + Mastery trong trang môn (không còn là tab ngang hàng): [CHƯA QUYẾT].
-5. Màu band mastery <60 thay cho đỏ (đỏ chỉ còn cho DỪNG/an toàn): [CHƯA QUYẾT].
+1. **Onboarding + dữ liệu mẫu** cho tài khoản mới: có hay không, phạm vi, cách gắn nhãn "mẫu".
+2. Hình hóa Lộ trình học (list hiện tại → tiến hóa hướng bản đồ phiêu lưu?).
+3. Vị trí Sổ lỗi + Mastery trong trang môn (không còn là tab ngang hàng): [CHƯA QUYẾT].
+4. Màu band mastery <60 thay cho đỏ (đỏ chỉ còn cho DỪNG/an toàn): [CHƯA QUYẾT].
 
-(Hai mục MỞ cũ đã được QUYẾT 2026-07-09: mascot = mặt Bi vuông chỉ-mắt, không thuê vẽ thân;
-KHÔNG mua bộ icon 3D — icon môn dùng glyph Lucide trên ô pastel.)
+(Ba mục MỞ cũ đã được QUYẾT: mascot = mặt Bi vuông chỉ-mắt, không thuê vẽ thân (2026-07-09);
+KHÔNG mua bộ icon 3D — icon môn dùng glyph Lucide trên ô pastel (2026-07-09);
+màu mắt Bi = **TRẮNG `#FFFFFF`** trên nền mặt tối (2026-07-10).)
 
 ---
 

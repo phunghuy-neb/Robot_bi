@@ -62,22 +62,28 @@ Thang brand đầy đủ (primitive cố định trong code): `b-50 #F1EFFE` →
 
 ### Màu nhóm môn
 
-| Token | Trong code | Giá trị mới (2026-07-09 — chưa có trong code) | Nhóm |
+Bộ token mới **`--subj-*`** (chốt 2026-07-10 — thay thế các token `--color-cat-*` cũ; mỗi nhóm
+một cặp màu đậm cho glyph + màu `-soft` pastel cho nền ô icon, giá trị TƯỜNG MINH, không dùng
+`color-mix`):
+
+| Token | Glyph (đậm) | Nền `-soft` (pastel) | Nhóm |
 |---|---|---|---|
-| `--color-cat-lang` | `#0EA5E9` (xanh trời) | giữ | Ngôn ngữ |
-| `--color-cat-stem` | `#6D5FE8` (tím) | **`#0D9488` (teal)** — trả tím về cho thương hiệu | Toán & KHTN |
-| `--color-cat-soc` | `#F97316` (cam) | giữ | Xã hội |
-| `--color-cat-art` | `#EC4899` (hồng) | giữ | Năng khiếu |
-| `--color-cat-skill` | `#16A34A` (xanh lá) | giữ | Kỹ năng & khác |
+| `--subj-ngonngu` | `#EC4899` (hồng) | `#FCE7F3` | Ngôn ngữ |
+| `--subj-toankh` | `#0D9488` (teal) | `#CCFBF1` | Toán – KHTN |
+| `--subj-xahoi` | `#D97706` (hổ phách) | `#FEF3C7` | Xã hội |
+| `--subj-nangkhieu` | `#8B5CF6` (tím nhạt) | `#EDE9FE` | Năng khiếu |
+| `--subj-kynang` | `#059669` (xanh ngọc) | `#D1FAE5` | Kỹ năng |
 
 > ⚠ **Lật quyết định (2026-07-09)**: quyết định 2026-07-07 "giữ Toán & KHTN = tím theo code" bị
 > lật — Toán–KHTN đổi sang `#0D9488` để tím là sắc bão hoà duy nhất của thương hiệu.
 > Đồng thời cách dùng đổi: 5 màu nhóm không còn là màu "tô cả app" — chúng chỉ còn sống dưới dạng
 > **nền pastel của ô icon môn + màu glyph**, và **chỉ trong khu Học tập**.
+> Bổ sung 2026-07-10: bảng gán màu đủ cả 5 nhóm ở trên đã chốt (trước đó 4 nhóm ngoài Toán–KHTN
+> còn [CHƯA QUYẾT]); các token `--color-cat-*` cũ trong code sẽ được thay dần bằng `--subj-*`.
 
-Nền pastel ô icon môn theo nhóm **(2026-07-09 — chưa có trong code)**: tint ~12–16% của màu nhóm
-trên nền trắng, ví dụ `color-mix(in srgb, var(--color-cat-lang) 14%, white)`; dark mode dùng
-`color-mix(... 22%, var(--surface))`.
+**LUẬT AA cho màu nhóm môn**: màu nhóm **KHÔNG BAO GIỜ làm màu chữ** — ví dụ `--subj-toankh`
+trên `--surface` chỉ đạt 3.4:1, dưới ngưỡng WCAG AA 4.5:1. Chỉ dùng làm nền pastel + màu glyph.
+Giá trị `-soft` cho dark mode: **[CHƯA QUYẾT]**.
 
 ### Nút chính
 
@@ -152,7 +158,7 @@ cũ khỏi spec; khi implement, mọi token font trỏ về Be Vietnam Pro.
 
 | Cỡ | line-height | Vai trò |
 |---|---|---|
-| **40** | **1.2 — SÀN CỨNG** (để dấu tiếng Việt ế ữ ộ ằ không bị cắt; cấm 1.1) | Câu chủ đề của màn — **ĐÚNG MỘT phần tử cỡ 40 mỗi màn. Hai cái = lỗi.** |
+| **40** | **1.2 — SÀN CỨNG** (để dấu tiếng Việt ế ữ ộ ằ không bị cắt; cấm 1.1) | Câu chủ đề của màn — **KHÔNG QUÁ MỘT phần tử cỡ 40 mỗi màn. Hai cái = lỗi; không có cái nào là hợp lệ khi màn chưa có chữ để nói (đang tải).** |
 | 20 | 1.4 | Câu phụ, tiêu đề khu |
 | 16 | 1.6 | Body — mobile không nhỏ hơn 16 |
 | 14 | 1.5 | Nhãn, meta, chú thích |
@@ -194,8 +200,10 @@ Kèm theo: `grid-auto-rows: 1fr` (thẻ cùng hàng cùng cao); tên thẻ `line
 
 ### Max-width nội dung
 
-- Container nội dung: **1200px**, canh giữa; thang theo bậc màn **1200 / 1360 (từ 2xl 1920) /
-  1520 (từ 3xl 2560)** giữ nguyên. ✓ Đã chốt 2026-07-07, không đổi.
+- Container nội dung: **1200px cố định**, canh giữa. ⚠ **LẬT 2026-07-10**: thang nới
+  **1200 / 1360 (từ 2xl) / 1520 (từ 3xl)** chốt ngày 07-07 **đã bỏ**. Lý do: quyết định
+  2026-07-09 ghi thẳng "chiều rộng dư đi ra LỀ NGOÀI, không vào thẻ, không vào khe"; giữ thang nới
+  thì ở 1920px cột `1fr` của Trang chủ phình lên ~429px, vượt trần thẻ 380px.
 - Vùng đọc chữ dài: **600–700px** (~65–75 ký tự/dòng) **(chưa có token trong code)**.
 
 ### Breakpoint & điều hướng khung
@@ -305,8 +313,9 @@ Token thật trong code (`@theme`): `xs 360px · sm 480px · md 768px · lg 1024
 - Cảm giác tiến độ: khối **"Tiếp tục học"** ở đầu trang môn; streak; huy hiệu; thanh %/vòng tiến độ.
   Động lực nghiêng **"tiến bộ/làm chủ"** hơn "đua điểm" — band mastery giữ 4 bậc + luôn màu + chữ:
   <60 "Cần cố gắng" · 60–79 "Khá" · 80–89 "Thạo" (sky soft) · ≥90 "Làm chủ" (xanh soft).
-  ⚠ Band <60 phải đổi khỏi màu đỏ (đỏ chỉ dành cho DỪNG + cảnh báo an toàn — mục 1); màu thay thế
-  **[CHƯA QUYẾT]** (đề cử: `--warn-soft` + chữ tối — chờ user chốt).
+- **Band mastery `<60%` = `var(--muted)` — ĐÃ CHỐT 2026-07-10.** KHÔNG phải `var(--err)`.
+  **Điểm thấp không phải lỗi.** Cùng lý do streak có "ngày băng": sản phẩm này **không trừng phạt**.
+  `--err` chỉ dành cho `DỪNG` và cảnh báo an toàn — không nơi nào khác trong app (mục 1).
 
 ---
 
@@ -408,7 +417,18 @@ Khuôn chung 4 màn chính: **một câu cỡ 40 → thứ đang sống → vi�
   nơi** kể cả cạnh cảnh báo. **Bi cỡ lớn đang ăn mừng thì KHÔNG.**
 - **Logo = mặt Bi ở mức đơn giản nhất.**
 - Animation mascot chỉ `transform` + `opacity`, bọc `prefers-reduced-motion` (mục 8).
-- **Màu mắt Bi: [CHƯA QUYẾT].**
+- **Màu mắt Bi: TRẮNG `#FFFFFF` trên nền tối — ĐÃ CHỐT 2026-07-10** (token `--bi-eye: #FFFFFF`).
+
+### 14.1. Luật `--bi-face` KHÔNG đảo theo theme (chốt 2026-07-10)
+
+> **`--bi-face` KHÔNG đảo theo theme. Mặt Bi luôn tối, ở cả light lẫn dark.**
+> Nó là ảnh của một **thiết bị**, không phải một bề mặt UI. **`--bi-eye` luôn trắng.**
+
+Hệ quả thi công: `--bi-face` **không được** khai báo là `var(--ink)` — làm thế thì `.dark` lật nó
+sáng lên. Nó phải là **giá trị tối cố định** (`#1E1E2E`) trong `:root`, và **cố ý vắng mặt** trong
+khối `.dark`. `--bi-eye` cũng vậy: `#FFFFFF` cố định, không có bản dark. Mọi bề mặt UI khác đảo
+theo theme như thường — riêng khuôn mặt Bi thì không, vì cái màn hình thật của robot không đổi
+màu khi phụ huynh bật dark mode.
 - KHÔNG thuê designer vẽ thân robot ở giai đoạn này. 9 PNG mascot hiện có trong code coi là
   placeholder cho tới khi có SVG mặt Bi theo mục này.
 
@@ -435,21 +455,24 @@ Khuôn chung 4 màn chính: **một câu cỡ 40 → thứ đang sống → vi�
 |---|---|
 | Font | MỘT họ Be Vietnam Pro — mọi token font trỏ về nó, gỡ họ display cũ |
 | Thang chữ | 14/16/20/40 + line-height 1.5/1.6/1.4/1.2 (mục 4) |
-| Màu nhóm Toán–KHTN | `--color-cat-stem` → `#0D9488` |
+| Màu nhóm môn | bộ token `--subj-*` + `--subj-*-soft` (đủ 5 nhóm, giá trị tường minh — bảng ở mục "Màu nhóm môn"); thay dần `--color-cat-*` cũ |
+| Brand soft | `--brand-soft: #ECE9FD` |
+| Mặt Bi | `--bi-eye: #FFFFFF` (mắt trắng, luôn trắng) · `--bi-face: #1E1E2E` (nền mặt, **luôn tối, không đảo theo theme** — mục 14.1) |
 | Lưới thẻ | cột tường minh 1/2/3/4 theo breakpoint; thẻ `max-width 380px`; khe 16px; `grid-auto-rows:1fr` |
 | Nav | icon-rail 76px (768–1439); sidebar đầy chỉ ≥1440 |
 | Radius thẻ | card 16px, card mood playful 20px, nút/input 12px, pill 999 |
 | Hover-lift thẻ | `.card-lift`: `translateY(-2px)` + shadow md→lg, transition 150–200ms |
 | Max-width vùng đọc | 600–700px |
-| Container | 1200px + `margin-inline:auto` (thang 1200/1360/1520) |
-| Nền pastel ô icon môn | `color-mix(in srgb, var(--color-cat-*) 14%, white)`; dark: 22% trên `--surface` |
+| Container | **1200px cố định** + `margin-inline:auto`. ⚠ Thang nới 1360/1520 ở 2xl/3xl **ĐÃ BỎ 2026-07-10**: ở 1920px nó làm cột `1fr` của Trang chủ phình lên ~429px, vượt trần 380px; và quyết định chốt ghi thẳng "chiều rộng dư đi ra LỀ NGOÀI" |
+| Nền pastel ô icon môn | token `--subj-*-soft` tường minh (không dùng `color-mix`); giá trị dark mode [CHƯA QUYẾT] |
 | Icon | Lucide stroke 1.5/1.75; cỡ = chữ + 4 |
 | Chữ cảnh báo AA — LUẬT | nền `-soft` + chữ tối ≥4.5:1, hoặc màu semantic chỉ icon/viền (mục 10) |
 
 ### Cần user quyết (chưa chốt)
 
-- **Màu mắt Bi**: [CHƯA QUYẾT].
-- Màu band mastery <60 thay cho đỏ: [CHƯA QUYẾT] (mục 9).
+- ~~Màu mắt Bi~~ → **ĐÃ CHỐT 2026-07-10: trắng `#FFFFFF`** (mục 14).
+- ~~Màu band mastery <60 thay cho đỏ~~ → **ĐÃ CHỐT 2026-07-10: `var(--muted)`** (mục 9).
+- Giá trị dark mode cho bộ `--subj-*-soft` và `--brand-soft`: [CHƯA QUYẾT].
 - Dữ liệu mẫu cho tài khoản mới: có/không, phạm vi.
 
 ---
@@ -459,7 +482,8 @@ Khuôn chung 4 màn chính: **một câu cỡ 40 → thứ đang sống → vi�
 1. Không thẻ nào rộng quá 380px, ở mọi bề rộng.
 2. Khe giữa thẻ luôn đúng 16px, ở mọi bề rộng.
 3. Mọi thẻ cùng hàng cùng chiều cao; hàng cuối không lẻ một thẻ.
-4. Mỗi màn đúng một phần tử ở cỡ chữ 40px.
+4. **KHÔNG QUÁ MỘT phần tử** ở cỡ chữ 40px trên mỗi màn. Hai cái là lỗi; **không cái nào cũng hợp
+   lệ** ở trạng thái không có chữ để nói (đang tải chỉ có khung xương giữ chỗ 48px).
 5. Trang chủ không quá 2 sắc màu bão hoà.
 6. Qua WCAG AA (đo bằng công cụ, không bằng mắt).
 7. Không vỡ ở 375 / 768 / 1024 / 1366×768 / 1920.
@@ -470,7 +494,8 @@ Khuôn chung 4 màn chính: **một câu cỡ 40 → thứ đang sống → vi�
 
 1. **Breakpoint** — thang code `360/480/768/1024/1440/1920/2560` GIỮ; nhưng hành vi nav đổi
    (2026-07-09): 768 → icon-rail (không phải sidebar đầy), sidebar đầy ≥1440.
-2. **Max-width layout** — GIỮ thang `1200/1360/1520` canh giữa. Không đổi.
+2. **Max-width layout** — thang `1200/1360/1520` **BỊ LẬT 2026-07-10**: container **1200px cố định**,
+   dư bề rộng ra lề ngoài (xem mục "Max-width nội dung").
 3. **Màu nhóm môn** — quyết định 07-07 "Toán & KHTN = tím theo code" **BỊ LẬT 2026-07-09**:
    Toán–KHTN → `#0D9488`; màu nhóm chỉ còn sống trong khu Học tập dạng pastel + glyph.
 4. **Nút chính** — GIỮ nút `pri` brand phẳng. Không đổi.

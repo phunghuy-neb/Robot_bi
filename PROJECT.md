@@ -75,6 +75,19 @@ nằm ở `docs/IDEA_BACKLOG.md` mục "Ý tưởng mới — User chốt 2026-0
   - Robot Bi design rules and existing frontend conventions override any generic skill rule.
 - Docs/audit-only: do not run tests unless code changed.
 - Do not read full changelog, `runtime/`, `logs/`, `.env`, model/cache/media files, or `__pycache__/` by default.
+- Bảng chi tiết "loại task → file CẦN đọc → file ĐỪNG đọc": xem `SYSTEM_MAP.md` mục 12 (Token Map).
+
+## Agent Working Rules
+
+Áp dụng cho Claude Code và Codex CLI. Bổ sung cho **Mandatory Rules**, không thay thế.
+
+1. **Explore trước khi code** (mở rộng Mandatory Rule 3): ngoài việc đọc file liên quan, phải `grep` pattern tương tự đang có trong repo và bám convention sẵn có. Không tự chế convention mới.
+2. **Trích nguồn convention.** Trước khi viết code, nêu convention đang bám + trích chỗ tìm thấy nó (ví dụ: "theo error-handling ở `src/api/routers/learning_hub_router.py:L120`"). Không trích được nguồn = đang tự chế → dừng và hỏi lại.
+3. **Ưu tiên sửa file có sẵn hơn tạo file mới.** Trước khi tạo file mới (kể cả file nguồn), phải xác nhận không extend được file hiện có. Xem thêm **File Creation Policy**.
+4. **Minimal diff.** Chỉ sửa dòng/file liên quan trực tiếp tới task. Bug phát hiện ngoài scope: ghi vào `.claude/handoff.md`, không tự sửa.
+5. **Không giả định dependency có sẵn.** Kiểm tra `requirements.txt` / `frontend/parent_app/package.json` trước khi `import`. Thêm dependency mới cần user duyệt (**Machine Setup Policy**).
+6. **Output test/build gọn.** Khi chạy `python tests/run_tests.py` (117 group, ~11.000 dòng) hoặc `npm run build`: chỉ đưa dòng FAIL + tổng kết `PASS N/N` vào ngữ cảnh. Không dán toàn bộ log.
+7. **Báo cáo thẳng.** Không mở đầu bằng lời khen. Đi thẳng: pass/fail → vấn đề còn lại → việc cần user quyết.
 
 ## File Creation Policy
 
@@ -85,6 +98,7 @@ Allowed new files:
 - `changelog/YYYY-MM-DD-*.md` at session end when a changelog is appropriate
 - `.specify/specs/<feature>/...` only when using Spec Kit
 - `docs/...` only for human-facing documentation requested by the user
+- `docs/CODE_REVIEW_STATE.md` — ngoại lệ được ghi rõ (user duyệt 2026-07-11): sổ phân vai review Claude ↔ Codex + trạng thái phát hiện/vá/xác minh. Không tạo file review nào khác ngoài file này.
 - `docs/archive/...` only when archiving old docs
 - `tests/...` for verification tests
 - Source files under `src/`, `frontend/`, or `firmware/` only when the task requires them

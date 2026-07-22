@@ -6,7 +6,7 @@ Cách đọc tài liệu này:
 
 - Mọi con số và luật đã chốt trong phiên 2026-07-09 được giữ nguyên từng chữ.
 - Số đo chỉ mang tính thi công (phiên chốt chưa nêu) được đánh dấu **(đề xuất)** — được phép chỉnh khi dựng thật, miễn không phá luật đã chốt.
-- Điểm chưa có quyết định được ghi rõ `[CHƯA QUYẾT]`.
+- Mọi điểm trong file này **đã được chốt**. Những gì còn phải quyết khi dựng màn tương ứng được ghi thẳng vào `docs/IDEA_BACKLOG.md` mục "Câu hỏi thi công còn mở", không để lửng trong bản vẽ.
 - Wireframe vẽ ở 2 mốc đại diện cho mỗi màn: **mobile 375px** (đại diện dải <768) và **desktop 1366px** (đại diện dải ≥1024, dùng icon-rail 76px). Từ ≥1440 icon-rail được thay bằng sidebar đầy đủ — bố cục nội dung không đổi, chỉ đổi hình thái điều hướng.
 - Khung kẻ trong wireframe chỉ là **ranh giới vùng** để đọc bản vẽ; vùng nào không phải "thẻ" theo luật ở mục 0.4 thì khi dựng thật **không có viền, không có nền nổi**.
 
@@ -25,7 +25,7 @@ Cách đọc tài liệu này:
 Nav có **5 mục**, thứ tự cố định, icon Lucide outline — riêng tab Giám sát dùng **SVG mặt Bi**:
 
 1. `house` — Trang chủ
-2. **SVG mặt Bi** — Giám sát (màu mắt Bi trong SVG: `[CHƯA QUYẾT]`)
+2. **SVG mặt Bi** — Giám sát (màu mắt Bi trong SVG: **trắng `--bi-eye: #FFFFFF` trên nền tối `--bi-face` — đã chốt 2026-07-10**)
 3. `book-open` — Học tập
 4. `trending-up` — Theo dõi
 5. `menu` — Thêm
@@ -50,7 +50,7 @@ Role `member` **không thấy Giám sát** → nav của member chỉ còn 4 m�
 
 ### 0.2 Container & lề
 
-- Container nội dung **max-width 1200px** (thang mở rộng 1200 / 1360 / 1520), canh giữa bằng `margin-inline: auto`.
+- Container nội dung **max-width 1200px cố định**, canh giữa bằng `margin-inline: auto`. *(Sửa 2026-07-10: thang mở rộng 1200 / 1360 / 1520 đã bỏ — xem `docs/DESIGN_SPEC.md` bảng token.)*
 - **Bề rộng dư đi ra lề ngoài** — không bao giờ đổ vào thẻ hay khe.
 - Khoảng cách **tương phản**: trong cùng một nhóm 4–8px; giữa các nhóm 32–48px. Khoảng cách đều tăm tắp là lỗi — chính nó gây cảm giác trống trải.
 
@@ -68,14 +68,14 @@ Bốn màn chính (Trang chủ, Giám sát, Học tập, Theo dõi) **không có
 - Số cột **tường minh** theo breakpoint: `<768 = 1 cột · 768–1023 = 2 · 1024–1439 = 3 · ≥1440 = 4`. **Không dùng lưới tự co giãn theo bề rộng.**
 - Thẻ **max-width 380px**; khe giữa thẻ **cố định 16px**, không đổi theo bề rộng; bề rộng dư ra lề ngoài (mục 0.2).
 - `grid-auto-rows: 1fr` → thẻ cùng hàng cùng chiều cao; tên thẻ line-clamp 1 dòng.
-- **Hàng cuối không được lẻ 1 thẻ** — cơ chế xử lý cụ thể `[CHƯA QUYẾT]`; tiêu chí nghiệm thu là không còn hàng chỉ có 1 thẻ đơn độc.
+- **Hàng cuối không được lẻ 1 thẻ** — tiêu chí nghiệm thu là không còn hàng chỉ có 1 thẻ đơn độc. Cơ chế xử lý cụ thể chốt **khi dựng bề mặt có lưới thẻ đầu tiên** (kho đề, tab "Luyện theo đề"); ghi ở `docs/IDEA_BACKLOG.md`.
 - Chỉ được làm thẻ khi đủ cả 3 điều kiện: (1) bấm được, (2) là vật rời sắp xếp lại được, (3) nổi lên trên nền. **KHÔNG là thẻ**: nhóm chỉ số, tiêu đề khu, danh sách hàng, biểu đồ.
 
 ### 0.5 Ràng buộc chữ – màu – mascot – FAB chi phối mọi wireframe bên dưới
 
-**Chữ** — một họ duy nhất **Be Vietnam Pro**; thang cỡ **14 / 16 / 20 / 40**, tối đa 4 mức mỗi màn; **đúng MỘT phần tử cỡ 40 trên mỗi màn** (hai cái là lỗi). Line-height: 40 → **1.2** (sàn cứng để không cụt dấu tiếng Việt ế ữ ộ ằ), 20 → 1.4, 16 → 1.6, 14 → 1.5. Số liệu dùng `tabular-nums`. Nhãn KPI được phép 2 dòng và có min-height cố định.
+**Chữ** — một họ duy nhất **Be Vietnam Pro**; thang cỡ **14 / 16 / 20 / 40**, tối đa 4 mức mỗi màn; **KHÔNG QUÁ MỘT phần tử cỡ 40 trên mỗi màn** (hai cái là lỗi; **không cái nào** là hợp lệ ở trạng thái chưa có chữ để nói — đang tải chỉ có khung xương giữ chỗ 48px). Line-height: 40 → **1.2** (sàn cứng để không cụt dấu tiếng Việt ế ữ ộ ằ), 20 → 1.4, 16 → 1.6, 14 → 1.5. Số liệu dùng `tabular-nums`. Nhãn KPI được phép 2 dòng và có min-height cố định.
 
-**Màu** — tím **#6D5FE8** là sắc bão hoà duy nhất của app; nhóm môn Toán–KHTN dùng **#0D9488**; 5 màu nhóm môn = nền pastel + màu glyph và **chỉ xuất hiện trong khu Học tập**; **đỏ chỉ dành cho nút DỪNG và cảnh báo an toàn**; Trang chủ tối đa **2 sắc bão hoà**. Màu 4 nhóm môn còn lại (ngoài Toán–KHTN): `[CHƯA QUYẾT]`.
+**Màu** — tím **#6D5FE8** là sắc bão hoà duy nhất của app; 5 màu nhóm môn = nền pastel + màu glyph và **chỉ xuất hiện trong khu Học tập**, không bao giờ làm màu chữ; **đỏ chỉ dành cho nút DỪNG và cảnh báo an toàn**; Trang chủ tối đa **2 sắc bão hoà**. Đủ 5 nhóm đã chốt 2026-07-10 (token `--subj-*`): Ngôn ngữ `#EC4899` · Toán–KHTN `#0D9488` · Xã hội `#D97706` · Năng khiếu `#8B5CF6` · Kỹ năng `#059669` (bảng đầy đủ kèm nền `-soft`: `docs/DESIGN_SPEC.md` mục "Màu nhóm môn").
 
 **Mascot Bi trong app** — avatar mặt Bi **32px**, ô vuông bo góc (là ảnh của màn hình vuông 1:1 thật của robot); được xuất hiện mọi nơi, kể cả cạnh cảnh báo. **Không** có Bi cỡ lớn ăn mừng. Animation chỉ dùng `transform` + `opacity`, bọc trong `prefers-reduced-motion`.
 
@@ -170,15 +170,24 @@ Câu trạng thái cạnh avatar Bi 32px: **"Bé ổn."** (biến thể theo tr�
 
 ### 1d. Các trạng thái
 
-Màn này có **bốn trạng thái nghiệp vụ đã chốt**: có-việc-cần-làm · bình-yên · rỗng · MẤT MẠNG; cộng trạng thái kỹ thuật đang-tải.
+Màn này có **năm trạng thái nghiệp vụ đã chốt**: cảnh-báo-an-toàn · có-việc-cần-làm · bình-yên · rỗng · MẤT MẠNG; cộng trạng thái kỹ thuật đang-tải.
 
 | Trạng thái | Hành vi |
 |---|---|
+| **Cảnh báo an toàn** | Dải cảnh báo trên cùng, **chỗ DUY NHẤT trên Trang chủ được dùng `--err`** (nền `--err-soft`, glyph + viền `--err`, chữ `--ink` — theo LUẬT AA ở DESIGN_SPEC mục 10; đỏ đặc trên chữ trắng không đạt AA ở dark mode). Một nút chính dẫn thẳng sang Giám sát. Câu cỡ 40 nói việc phải làm ("Bé cần bố mẹ xem ngay."), không nói số. |
 | Đầy — có việc cần làm | Dải tím #6D5FE8 hiện trên cùng; phần còn lại như wireframe. |
 | Đầy — bình yên | Dải "việc cần làm" **không render**; màn bắt đầu bằng câu "Bé ổn." |
-| Rỗng (chưa có hoạt động nào) | Câu cỡ 40 đổi thành lời mời bắt đầu (ví dụ "Chào bố mẹ, hãy cho Bi gặp bé nhé."); 3 chỉ số hiện `0`; khu hoạt động hiện một hàng hướng dẫn. Vẫn chỉ avatar Bi 32px — không Bi cỡ lớn. |
-| MẤT MẠNG | Số liệu cũ **MỜ ĐI** (giảm opacity) + ghi giờ chốt: "số liệu của 14:02". **TUYỆT ĐỐI không** đổi thành "chưa có dữ liệu". Dải cảnh báo mất kết nối dùng màu an toàn (đỏ) chỉ khi liên quan an toàn; mất mạng thường dùng chữ trung tính. |
-| Đang tải | Khung xương xám giữ đúng kích thước thật của từng khối (câu 40 = 48px, hàng = 56px); nhấp nháy chỉ bằng `opacity`, tắt khi `prefers-reduced-motion`. |
+| Rỗng (chưa có hoạt động nào) | Câu cỡ 40 đổi thành lời mời bắt đầu (ví dụ "Chào bố mẹ, hãy cho Bi gặp bé nhé."); **3 chỉ số biến mất hoàn toàn — KHÔNG hiện `0`**; đúng **một nút** hành động. Đây là chỗ **DUY NHẤT trên Trang chủ** được vẽ Bi minh hoạ cỡ lớn (ảnh robot đầy đủ — dùng cho empty state/onboarding theo DESIGN_SPEC mục 14). |
+| MẤT MẠNG | Số liệu cũ **Ở LẠI**, hạ xuống `var(--muted)` + ghi giờ chốt: "Không kết nối được với robot. Số liệu bên dưới là của 14:02." + nút **[Thử lại]**. **TUYỆT ĐỐI không** đổi thành "chưa có dữ liệu" — phụ huynh sẽ tưởng con đang ngủ trong khi robot mất điện. **Chỉ hạ DỮ LIỆU** — lối tắt/nút là hành động, giữ nguyên độ đậm và vẫn bấm được. Mất mạng dùng chữ trung tính, **không** dùng đỏ (đỏ chỉ cho cảnh báo an toàn). |
+| Đang tải | Khung xương xám giữ đúng kích thước thật của từng khối (câu 40 = 48px, hàng = 56px); nhấp nháy chỉ bằng `opacity`, tắt khi `prefers-reduced-motion`. Màn này có **0 phần tử cỡ 40** — hợp lệ theo luật "không quá một". |
+
+> **Lật quyết định 2026-07-10 — bỏ `opacity: .4` cho số liệu cũ.** Luật cũ ("số liệu cũ mờ đi
+> `opacity .4`") **không thể cùng đúng** với điều kiện dừng #6 (WCAG AA): `--ink` ở `.4` chỉ còn
+> ~2.4:1 và `--muted` còn ~1.8:1, trong khi ngưỡng là 4.5:1. Ngay cả `.6` cũng chưa cứu được nhãn.
+> Cách đúng: **không đụng vào opacity của chữ**, mà hạ *màu* số liệu từ `--ink` xuống `--muted`
+> (4.7:1 — đạt AA). Trạng thái "cũ" được nói bằng **chữ** ("Số liệu bên dưới là của 14:02.") chứ
+> không bằng việc làm chữ khó đọc. Một phụ huynh mắt kém vẫn phải đọc được con số cuối cùng robot
+> gửi về.
 
 ### 1e. Vị trí Bi FAB
 
@@ -192,7 +201,7 @@ Góc **phải dưới**. Desktop: cách mép phải/dưới 24px **(đề xuất
 
 ### 2a. Mẫu bố cục
 
-Câu cỡ 40 kiểu **"Minh đang học từ vựng."** → **HAI Ô SỐNG CÙNG CỠ cạnh nhau**: ô "mặt Bi đang chiếu" (gương flashcard — ruột giữ tỉ lệ 1:1 vì màn robot vuông thật) | ô "Bi đang thấy" (camera, **chạy sẵn không cần bấm**; tỉ lệ ruột camera `[CHƯA QUYẾT]`, phần thừa nền tối). Ô camera có thanh điều khiển icon+chữ: **Mic (công tắc gạt) · Gọi · Chụp**, vùng chạm ≥44px. Nhóm **"thân thể Bi"** tách riêng, cách phần trên **≥52px**: "Lái robot ▸" (gập lại được) · "Cho Bi ngủ" · **DỪNG** (hình bát giác, **64px**, tô đặc màu đỏ, **không icon** — chỉ chữ).
+Câu cỡ 40 kiểu **"Minh đang học từ vựng."** → **HAI Ô SỐNG CÙNG CỠ cạnh nhau**: ô "mặt Bi đang chiếu" (gương flashcard — ruột giữ tỉ lệ 1:1 vì màn robot vuông thật) | ô "Bi đang thấy" (camera, **chạy sẵn không cần bấm**; tỉ lệ ruột camera chốt khi dựng màn Giám sát — phụ thuộc cảm biến thật, ghi ở `docs/IDEA_BACKLOG.md`; phần thừa nền tối). Ô camera có thanh điều khiển icon+chữ: **Mic (công tắc gạt) · Gọi · Chụp**, vùng chạm ≥44px. Nhóm **"thân thể Bi"** tách riêng, cách phần trên **≥52px**: "Lái robot ▸" (gập lại được) · "Cho Bi ngủ" · **DỪNG** (hình bát giác, **64px**, tô đặc màu đỏ, **không icon** — chỉ chữ).
 
 **Mobile 375px (<768) — cuộn bình thường + thanh hành động dính đáy:**
 
@@ -278,7 +287,7 @@ Câu hoạt động: **"Minh đang học từ vựng."** (ở trạng thái ng�
 
 ### 3a. Mẫu bố cục
 
-**Master-detail trên CÙNG MỘT ROUTE.** ≥1024: cột trái **280px** là danh sách môn xếp theo **5 nhóm** (danh sách hàng, cuộn được) + trang môn bên phải. <1024: chỉ hiện danh sách; chạm một môn → trang môn **thay thế** danh sách + nút back. Trang môn: tên môn (cỡ 40) + **4 tab con: Lộ trình / Luyện theo bài / Luyện theo đề / Thi thử**. Bản thân màn **không có lưới thẻ**; nếu bề mặt con (ví dụ kho đề trong "Luyện theo đề") dùng lưới thẻ thì theo luật mục 0.4. Màu nhóm môn (nền pastel + màu glyph) **chỉ dùng trong khu này**; nhóm Toán–KHTN dùng **#0D9488**, 4 nhóm còn lại `[CHƯA QUYẾT]` (tên nhóm và màu). Mặt nạ quyền theo role làm **bằng cờ, không bằng route**.
+**Master-detail trên CÙNG MỘT ROUTE.** ≥1024: cột trái **280px** là danh sách môn xếp theo **5 nhóm** (danh sách hàng, cuộn được) + trang môn bên phải. <1024: chỉ hiện danh sách; chạm một môn → trang môn **thay thế** danh sách + nút back. Trang môn: tên môn (cỡ 40) + **4 tab con: Lộ trình / Luyện theo bài / Luyện theo đề / Thi thử**. Bản thân màn **không có lưới thẻ**; nếu bề mặt con (ví dụ kho đề trong "Luyện theo đề") dùng lưới thẻ thì theo luật mục 0.4. Màu nhóm môn (nền pastel + màu glyph) **chỉ dùng trong khu này**; đủ 5 nhóm đã chốt 2026-07-10: Ngôn ngữ `#EC4899` · Toán–KHTN `#0D9488` · Xã hội `#D97706` · Năng khiếu `#8B5CF6` · Kỹ năng `#059669`. Mặt nạ quyền theo role làm **bằng cờ, không bằng route**.
 
 **Mobile 375px (<768) — hai trạng thái của cùng một route:**
 
@@ -291,7 +300,7 @@ Trạng thái 1: DANH SÁCH                    Trạng thái 2: TRANG MÔN (thay
 │ (glyph) Toán            ▸ │ hàng 56px   ├─ cách 32px ───────────────┤
 │ (glyph) Khoa học        ▸ │ cách 4px    │ |Lộ trình|Luyện theo bài| │ 4 tab con,
 ├─ cách 32px (giữa nhóm) ───┤             │ |Luyện theo đề|Thi thử|   │ chạm ≥44px
-│ NHÓM [CHƯA QUYẾT]         │             ├─ cách 32px ───────────────┤
+│ NHÓM NGÔN NGỮ             │             ├─ cách 32px ───────────────┤
 │ (glyph) Tiếng Việt      ▸ │             │ Bài 12 · Phép nhân      ▸ │ danh sách
 │ (glyph) Tiếng Anh       ▸ │             │ Bài 13 · Phép chia      ▸ │ hàng 56px,
 ├─ cách 32px ───────────────┤             │ Bài 14 · Ôn tập         ▸ │ cuộn theo
@@ -316,7 +325,7 @@ Trạng thái 1: DANH SÁCH                    Trạng thái 2: TRANG MÔN (thay
 │    │ (glyph) Toán  ●  │  Bài 13 · Phép chia                           ▸ │ hàng 56px,
 │    │ (glyph) Khoa học │  Bài 14 · Ôn tập cuối chương                  ▸ │ cách 4px,
 │    │ ─ giữa nhóm 32px─│  (nội dung tab: danh sách hàng, cuộn theo trang;│ cuộn theo
-│    │ NHÓM [CHƯA QUYẾT]│   riêng kho đề ở tab "Luyện theo đề" được dùng  │ trang
+│    │ NHÓM NGÔN NGỮ    │   riêng kho đề ở tab "Luyện theo đề" được dùng  │ trang
 │    │ (glyph) T.Việt   │   lưới thẻ theo luật mục 0.4: 3 cột ở dải này,  │
 │    │ (glyph) T.Anh    │   thẻ ≤380px, khe 16px)                         │
 │    │ …                │                                                 │
@@ -454,7 +463,11 @@ Góc **phải dưới**, như mặc định (desktop cách mép 24px; mobile đ�
 
 ### 5a. Mẫu bố cục
 
-**Một cột hẹp max-width 560px canh giữa** — đây là **mẫu ĐÚNG của màn này, không phải lỗi** (dư bề rộng đổ ra lề ngoài theo mục 0.2). Gồm **9 mục chia 4 nhóm**, mục **"Nhật ký" nằm ĐẦU**. Mỗi mục là một hàng danh sách (không phải thẻ). Tổ hợp 8 mục còn lại và tên 4 nhóm dưới đây bám theo các cờ quyền `family_permissions` hiện có của backend; chốt cuối cùng: `[CHƯA QUYẾT]`.
+**Một cột hẹp max-width 560px canh giữa** — đây là **mẫu ĐÚNG của màn này, không phải lỗi** (dư bề rộng đổ ra lề ngoài theo mục 0.2). Gồm **9 mục chia 4 nhóm**, mục **"Nhật ký" nằm ĐẦU** — đây là màn duy nhất ở đây phụ huynh mở hằng ngày. Mỗi mục là một hàng danh sách (không phải thẻ).
+
+**Chốt 2026-07-10** — bốn nhóm, theo thứ tự: **Theo dõi hằng ngày** (Nhật ký · Nhiệm vụ & sao · Cách học) · **Robot Bi** (Nhịp sinh hoạt · Khám phá) · **Gia đình** (Gia đình · Bạn bè & tin nhắn) · **Tài khoản** (Tài khoản & gói · Cài đặt · Đăng xuất; thêm Quản trị nếu `is_admin`).
+
+**Nhóm phân tách bằng KHOẢNG CÁCH 48px, không bằng khung/viền.** Không thẻ, không đường kẻ ngăn nhóm — chỉ khoảng trống. Trong một nhóm, các hàng cách nhau 4px.
 
 **Mobile 375px (<768):**
 
@@ -518,7 +531,7 @@ Mọi breakpoint: **1 cột duy nhất, max-width 560px, canh giữa**. Không t
 
 ### 5c. Phần tử cỡ 40 — đúng MỘT
 
-`[CHƯA QUYẾT]` — khối quyết định 2026-07-09 chưa chỉ định phần tử cỡ 40 cho màn này; luật chữ yêu cầu mỗi màn đúng một phần tử cỡ 40. Đề xuất chưa chốt: tiêu đề màn **"Thêm"** nhận suất cỡ 40 (wireframe trên vẽ theo đề xuất này).
+**Chốt 2026-07-10 — "Thêm" KHÔNG có phần tử cỡ 40.** Trong bản dựng hiện tại, "Thêm" là một **bảng phủ** lên trang đang mở, và trang bên dưới vẫn còn trong DOM cùng phần tử cỡ 40 của nó. Luật mới là **KHÔNG QUÁ MỘT** phần tử cỡ 40 mỗi màn (mục 0.5), nên tiêu đề "Thêm" dùng **cỡ 20**: màn hình vẫn chỉ có đúng một phần tử cỡ 40, và nó thuộc về trang bên dưới. Nếu về sau "Thêm" thành một route riêng (trang bên dưới bị gỡ khỏi DOM), tiêu đề "Thêm" nhận suất cỡ 40.
 
 ### 5d. Các trạng thái
 
@@ -542,7 +555,9 @@ Bản dựng chỉ được coi là xong khi qua đủ 7 điều sau (đo thật
 - [ ] **1. Không thẻ nào rộng quá 380px ở mọi bề rộng.** Cách kiểm: mở bề mặt có lưới thẻ (kho đề), đo `offsetWidth` thẻ ở 375 / 768 / 1024 / 1366 / 1920.
 - [ ] **2. Khe giữa thẻ luôn đúng 16px.** Cách kiểm: đo `gap` computed style ở mọi breakpoint — không được co giãn theo bề rộng.
 - [ ] **3. Thẻ cùng hàng cùng chiều cao; hàng cuối không lẻ 1 thẻ.** Cách kiểm: đổ dữ liệu lệch độ dài tên + số lượng lẻ (7, 9, 13 thẻ) và soi hàng cuối.
-- [ ] **4. Mỗi màn đúng một phần tử cỡ chữ 40px.** Cách kiểm: quét computed `font-size` toàn màn ở từng trạng thái (đầy/rỗng/mất mạng/đang tải, và "Bi đang ngủ" với Giám sát) — đếm ra đúng 1.
+- [ ] **4. KHÔNG QUÁ MỘT phần tử cỡ chữ 40px trên mỗi màn.** Cách kiểm: quét computed `font-size` toàn màn ở từng trạng thái (đầy / cảnh báo an toàn / rỗng / mất mạng / đang tải, và "Bi đang ngủ" với Giám sát) — đếm ra **0 hoặc 1**, không bao giờ ≥2. Trạng thái đang tải cho ra 0 và đó là đúng.
 - [ ] **5. Trang chủ không quá 2 sắc màu bão hoà.** Cách kiểm: liệt kê mọi màu render trên Trang chủ ở trạng thái có-việc-cần-làm (trạng thái nhiều màu nhất), đối chiếu độ bão hoà.
 - [ ] **6. Qua WCAG AA đo bằng công cụ.** Cách kiểm: chạy công cụ kiểm tra độ tương phản + tab thứ tự tiêu điểm trên cả 5 màn, hai mood playful/gọn.
+  - Xung đột `opacity .4` ↔ AA **đã giải quyết 2026-07-10**: bỏ hẳn opacity trên chữ, hạ màu số
+    liệu cũ xuống `--muted` (mục 1d). Không còn ngoại lệ nào cho điều kiện này.
 - [ ] **7. Không vỡ ở 375 / 768 / 1024 / 1366×768 / 1920.** Cách kiểm: chụp cả 5 màn ở 5 mốc; riêng Giám sát kiểm thêm 1366×768 với thanh trình duyệt chiếm chỗ (van an toàn <600px phải kích hoạt cho cuộn lại) và trạng thái "Bi đang ngủ".
