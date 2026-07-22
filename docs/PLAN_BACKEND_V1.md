@@ -45,7 +45,7 @@
 | LLM chain | `ai_engine.py:23` — **6 provider**: Cerebras → Groq → Sambanova → Gemini → Cloudflare → **DeepSeek (last resort)**; model từ `config.json`; cooldown Cerebras/Groq |
 | Safety 4 module + thứ tự cố định | EmotionRiskDetector chạy **trước** PIIFilter (`main.py:610,816`), ManipulationGuard 2 chiều, SafetyFilter 3 lớp post-LLM/pre-TTS (`main.py:678,951`) — đúng Protected Fix |
 | API bề mặt rộng | 23 router (`server.py:103-125`): learning hub/exam (spec 007 Lớp 1), education, memories + special memories, events/notes, settings, family/permissions, admin (9 mảng), knowledge, game/music/story, motor (clamp 5s), wifi, parent-chat |
-| WS hiện có | `/ws?token=` (event, family-scoped), `/api/audio/stream`, `/api/mom/audio` — đều verify JWT (`streaming_router.py:50-72`) |
+| WS hiện có | `/ws` (event, family-scoped), `/api/audio/stream`, `/api/mom/audio` — cả 3 auth bằng **ticket một-lần TTL 45s** qua `?auth=`, xin trước bằng `POST /api/ws/ticket?channel=events\|audio\|mom`; JWT trên URL bị từ chối, close 1008 (`streaming_router.py:63-83`) |
 | Ops một phần | `/health` probe DB; HTTPS self-signed tự sinh; Cloudflare named tunnel + quick tunnel fallback (`ops_router.py:58-142`) |
 | Test | `tests/run_tests.py` ~106 group, chạy headless không cần hardware, gần nhất 740/740 PASS |
 
@@ -272,7 +272,7 @@ Bổ sung V1: `POST /api/family/export` (owner — gộp conversations/memories/
 ```
 
 **Hai kênh:**
-- `WS /ws?token=<JWT>` — Parent App (đã có). Nhận tất cả type. Fail-closed theo family_id (giữ nguyên `state.py`).
+- `WS /ws?auth=<ticket>` — Parent App (đã có; ticket một-lần TTL 45s, **không phải JWT**). Nhận tất cả type. Fail-closed theo family_id (giữ nguyên `state.py`).
 - `WS /ws/device?token=<device_token>` — **mới**, cho Robot Display (sau này ESP32-S3). Join theo family + tag robot_id. **Chỉ nhận** allowlist: `face_mode, face_emotion, routine_state, learning_flashcard, ambient_life_action` — **không bao giờ** nhận `notification`/`robot_status` (nội dung phụ huynh không xuống màn trẻ). Device socket là output-only ở V1 (không gửi lệnh).
 
 **Fix bắt buộc ở notifier:** `data` phải là **JSON object thật** (hiện `notifier.py` phát `str(dict)` trong field `message`). Transition: giữ field `message` cũ song song 1 phase cho Parent App hiện tại.
