@@ -99,7 +99,7 @@ Allowed new files:
 - `.specify/specs/<feature>/...` only when using Spec Kit
 - `docs/...` only for human-facing documentation requested by the user
 - `docs/CODE_REVIEW_STATE.md` — ngoại lệ được ghi rõ (user duyệt 2026-07-11): sổ phân vai review Claude ↔ Codex + trạng thái phát hiện/vá/xác minh. Không tạo file review nào khác ngoài file này.
-- `docs/archive/...` only when archiving old docs
+- `docs/_archive/...` only when archiving old docs (note the underscore — `scripts/check_docs.py` skips exactly this directory; do not create `docs/archive/`)
 - `tests/...` for verification tests
 - Source files under `src/`, `frontend/`, or `firmware/` only when the task requires them
 
@@ -202,6 +202,8 @@ Do not regress these behaviors without explicit user approval and full verificat
 - Parent App conversation UI functions `loadThreads()` and `showThreadDetail()`.
 - Runtime files must not be git-tracked.
 - Multi-family isolation: ChromaDB queries require `where={"family_id": family_id}`; conversations/events/tasks must be scoped by `family_id`; admin family endpoints require `is_admin`.
+- Vietnamese strings in code: distinguish **lookup keys** (`SO_KHOP` — kept unaccented, used for comparison/normalize/dict lookup) from **display strings** (`HIEN_THI` — reaching UI/TTS, must carry diacritics). Never change a lookup key just to "make it look right".
+- Unaccented lookup keys that must not be touched: `language_tutor._VI_EN` (test `tests/run_tests.py:2908` calls `translate("xin chao", ...)`), the `DIEN_` placeholder prefix for unfilled `.env` keys (9 call sites in `src/ai/ai_engine.py` and `src/web_search/search_engine.py`), and the `"Danh rang"` self-check pair (`task_manager.py:318-319` plus the independent pair at `tests/run_tests.py:332-333`).
 
 ## Architecture And Key Paths
 

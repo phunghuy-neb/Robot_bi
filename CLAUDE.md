@@ -101,6 +101,19 @@ nằm ở `docs/IDEA_BACKLOG.md` mục "Ý tưởng mới — User chốt 2026-0
   - Robot Bi design rules and existing frontend conventions override any generic skill rule.
 - Docs/audit-only: do not run tests unless code changed.
 - Do not read full changelog, `runtime/`, `logs/`, `.env`, model/cache/media files, or `__pycache__/` by default.
+- Bảng chi tiết "loại task → file CẦN đọc → file ĐỪNG đọc": xem `SYSTEM_MAP.md` mục 12 (Token Map).
+
+## Agent Working Rules
+
+Áp dụng cho Claude Code và Codex CLI. Bổ sung cho **Mandatory Rules**, không thay thế.
+
+1. **Explore trước khi code** (mở rộng Mandatory Rule 3): ngoài việc đọc file liên quan, phải `grep` pattern tương tự đang có trong repo và bám convention sẵn có. Không tự chế convention mới.
+2. **Trích nguồn convention.** Trước khi viết code, nêu convention đang bám + trích chỗ tìm thấy nó (ví dụ: "theo error-handling ở `src/api/routers/learning_hub_router.py:L120`"). Không trích được nguồn = đang tự chế → dừng và hỏi lại.
+3. **Ưu tiên sửa file có sẵn hơn tạo file mới.** Trước khi tạo file mới (kể cả file nguồn), phải xác nhận không extend được file hiện có. Xem thêm **File Creation Policy**.
+4. **Minimal diff.** Chỉ sửa dòng/file liên quan trực tiếp tới task. Bug phát hiện ngoài scope: ghi vào `.claude/handoff.md`, không tự sửa.
+5. **Không giả định dependency có sẵn.** Kiểm tra `requirements.txt` / `frontend/parent_app/package.json` trước khi `import`. Thêm dependency mới cần user duyệt (**Machine Setup Policy**).
+6. **Output test/build gọn.** Khi chạy `python tests/run_tests.py` (117 group, ~11.000 dòng) hoặc `npm run build`: chỉ đưa dòng FAIL + tổng kết `PASS N/N` vào ngữ cảnh. Không dán toàn bộ log.
+7. **Báo cáo thẳng.** Không mở đầu bằng lời khen. Đi thẳng: pass/fail → vấn đề còn lại → việc cần user quyết.
 
 ## File Creation Policy
 
@@ -111,7 +124,8 @@ Allowed new files:
 - `changelog/YYYY-MM-DD-*.md` at session end when a changelog is appropriate
 - `.specify/specs/<feature>/...` only when using Spec Kit
 - `docs/...` only for human-facing documentation requested by the user
-- `docs/archive/...` only when archiving old docs
+- `docs/CODE_REVIEW_STATE.md` — ngoại lệ được ghi rõ (user duyệt 2026-07-11): sổ phân vai review Claude ↔ Codex + trạng thái phát hiện/vá/xác minh. Không tạo file review nào khác ngoài file này.
+- `docs/_archive/...` only when archiving old docs (note the underscore — `scripts/check_docs.py` skips exactly this directory; do not create `docs/archive/`)
 - `tests/...` for verification tests
 - Source files under `src/`, `frontend/`, or `firmware/` only when the task requires them
 
@@ -214,6 +228,8 @@ Do not regress these behaviors without explicit user approval and full verificat
 - Parent App conversation UI functions `loadThreads()` and `showThreadDetail()`.
 - Runtime files must not be git-tracked.
 - Multi-family isolation: ChromaDB queries require `where={"family_id": family_id}`; conversations/events/tasks must be scoped by `family_id`; admin family endpoints require `is_admin`.
+- Vietnamese strings in code: distinguish **lookup keys** (`SO_KHOP` — kept unaccented, used for comparison/normalize/dict lookup) from **display strings** (`HIEN_THI` — reaching UI/TTS, must carry diacritics). Never change a lookup key just to "make it look right".
+- Unaccented lookup keys that must not be touched: `language_tutor._VI_EN` (test `tests/run_tests.py:2908` calls `translate("xin chao", ...)`), the `DIEN_` placeholder prefix for unfilled `.env` keys (9 call sites in `src/ai/ai_engine.py` and `src/web_search/search_engine.py`), and the `"Danh rang"` self-check pair (`task_manager.py:318-319` plus the independent pair at `tests/run_tests.py:332-333`).
 
 ## Architecture And Key Paths
 
