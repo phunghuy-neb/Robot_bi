@@ -111,8 +111,10 @@ class ChildProfilePatch(BaseModel):
 class AgeFilterIn(BaseModel):
     child_id: Optional[str] = Field(default=None, max_length=80)
     enabled: bool = False
-    min_age: Optional[int] = 5
-    max_age: Optional[int] = 12
+    # Fail-closed: client bỏ trống min/max → dải CHẶT NHẤT (3-5), không phải 5-12.
+    # Client thật luôn gửi giá trị lấy từ GET (đã suy theo tuổi bé — _default_age_band).
+    min_age: Optional[int] = 3
+    max_age: Optional[int] = 5
     blocked_topics: list[str] = Field(default_factory=list)
     allowed_topics: list[str] = Field(default_factory=list)
     strict_mode: bool = True
@@ -339,14 +341,46 @@ def _normalize_child_payload(data: dict, *, partial: bool = False) -> dict:
     return normalized
 
 
-def _default_age_filter(child_id: Optional[str] = None) -> dict:
-    # Mặc định global do admin đặt (Phase 5); fallback giá trị an toàn cũ.
+def _default_age_band(child_id: Optional[str]) -> tuple[int, int]:
+    """
+    Dải tuổi mặc định — FAIL-CLOSED (user chốt 2026-07-11).
+
+    Thứ tự ưu tiên:
+      1. BIẾT tuổi bé   → đúng dải của bé (dùng lại age_style.AGE_BANDS, không dựng bảng mới).
+      2. KHÔNG biết tuổi → chính sách global admin (`policy.age`) — admin đặt tay thì tôn trọng.
+         Giá trị xuất xưởng của policy đó nay là dải CHẶT NHẤT 3-5, KHÔNG phải 5-12 và
+         tuyệt đối KHÔNG phải 3-18.
+
+    Lý do: đây là giá trị ĐIỀN SẴN cho form age-filter. Nới mù thành 3-18 sẽ khiến cú bấm
+    Lưu của một nhà có bé 4 tuổi khoá vào dải nội dung tới 18.
+    """
+    from src.ai.age_style import AGE_BANDS, child_age
+
+    if child_id:
+        try:
+            with get_db_connection() as conn:
+                age = child_age(conn, child_id)
+        except Exception:
+            logger.debug("[AgeFilter] không đọc được tuổi bé — rơi về chính sách global")
+            age = None
+        if age is not None:
+            for lo, hi, _label, _directive in AGE_BANDS:
+                if lo <= age <= hi:
+                    return (lo, hi)
+
     pol = get_global_policy()["age"]
+    return (int(pol["min_age"]), int(pol["max_age"]))
+
+
+def _default_age_filter(child_id: Optional[str] = None) -> dict:
+    # strict_mode vẫn theo chính sách global admin; min/max thì fail-closed theo tuổi bé.
+    pol = get_global_policy()["age"]
+    min_age, max_age = _default_age_band(child_id)
     return {
         "child_id": child_id,
         "enabled": False,
-        "min_age": pol["min_age"],
-        "max_age": pol["max_age"],
+        "min_age": min_age,
+        "max_age": max_age,
         "blocked_topics": [],
         "allowed_topics": [],
         "strict_mode": bool(pol["strict_mode"]),
