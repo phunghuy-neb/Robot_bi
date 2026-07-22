@@ -18,7 +18,7 @@
 |---|---|---|---|
 | Main conversation loop | 🟢 | `src/main.py` | Hoạt động |
 | FastAPI + WebSocket server | 🟢 | `src/api/server.py` | Production-ready |
-| LLM 5-provider chain | 🟢 | `src/ai/ai_engine.py` | Fixed order: Cerebras `gpt-oss-120b` → Groq → Sambanova → Gemini → Cloudflare; Cerebras/Groq quota cooldowns |
+| LLM 6-provider chain | 🟢 | `src/ai/ai_engine.py` | Fixed order: Cerebras `gpt-oss-120b` → Groq → Sambanova → Gemini → Cloudflare → DeepSeek V3 (last resort); Cerebras/Groq quota cooldowns |
 | System prompt / persona | 🟢 | `src/ai/prompts.py` | Personality rules đầy đủ |
 | RAG memory (ChromaDB) | 🟢 | `src/memory/rag_manager.py` | threshold 0.62, 12 fact types, max 500/family |
 | Session naming tự động | 🟢 | `src/ai/session_namer.py` | Groq non-streaming, fallback text[:30] |
@@ -47,7 +47,7 @@
 |---|---|---|---|
 | Auth: login/logout/JWT/refresh | 🟢 | `src/components/` + `/api/auth/` | Hoạt động với backend |
 | Xem lịch sử hội thoại | 🟢 | `loadThreads()`, `showThreadDetail()` | **Protected Fix** |
-| Events real-time (WebSocket) | 🟢 | `/ws?token=` | |
+| Events real-time (WebSocket) | 🟢 | `/ws?auth=<ticket>` | Ticket một-lần TTL 45s qua `POST /api/ws/ticket?channel=events` |
 | Camera live stream | 🟢 | `/api/camera` | MJPEG |
 | Weekly analytics | 🟢 | `/api/analytics/weekly` | |
 | Emotion today/monthly | 🟢 | `/api/emotion/` | |

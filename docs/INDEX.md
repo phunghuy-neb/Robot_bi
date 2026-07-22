@@ -37,12 +37,12 @@ Cột `Xác minh` = lần cuối **con người** đọc lại và xác nhận c
 | `DESIGN_SPEC.md` | SPEC | **Token thiết kế**: màu, chữ, spacing, radius | 60 | 2026-07-22 |
 | `UI_LAYOUT.md` | SPEC | **Bố cục 5 màn parent app**: breakpoint, luật cuộn, luật lưới, wireframe | 30 | 2026-07-22 |
 | `CALL_SPEC.md` | SPEC | Nghiệp vụ gọi: 3 vòng liên hệ, ticket duyệt, hạ bậc | 60 | 2026-07-22 |
-| `SRS_Robot_Bi_v2.md` | SPEC | Yêu cầu hệ thống | 90 | 2026-07-10 |
+| `SRS_Robot_Bi_v2.md` | SPEC | Yêu cầu hệ thống | 90 | 2026-07-22 |
 | `HARDWARE_FULL_PLAN.md` | SPEC | Kế hoạch phần cứng | 60 | 2026-07-22 |
 | `WAKEWORD_DATASET_GUIDE.md` | SPEC | Hướng dẫn thu dataset wake word | 180 | 2026-05-20 |
 | `STATUS_MAP.md` | TRẠNG THÁI | **Trạng thái thật từng tính năng** — 🟢🟡🔴⚪ | 14 | 2026-06-28 |
 | `CODE_REVIEW_STATE.md` | TRẠNG THÁI | Sổ theo dõi phát hiện review, quyết định treo | 14 | 2026-07-22 |
-| `BACKLOG_Robot_Bi_v2.md` | KẾ HOẠCH | Backlog tính năng | 30 | 2026-06-27 |
+| `BACKLOG_Robot_Bi_v2.md` | KẾ HOẠCH | Backlog tính năng | 30 | 2026-07-22 |
 | `IDEA_BACKLOG.md` | KẾ HOẠCH | Ý tưởng + câu hỏi thi công còn mở | 30 | 2026-07-22 |
 | `PLAN_BACKEND_V1.md` | KẾ HOẠCH | Kế hoạch backend v1 | 60 | 2026-07-10 |
 | `PLAN_BACKEND_PHASE3.md` | KẾ HOẠCH | Kế hoạch backend phase 3 | 60 | 2026-07-10 |

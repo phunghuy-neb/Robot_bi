@@ -93,7 +93,7 @@ Wake word detected
        │
        ▼
   LLM Processing
-  5-provider chain: Cerebras → Groq → Sambanova → Gemini → Cloudflare AI
+  6-provider chain: Cerebras → Groq → Sambanova → Gemini → Cloudflare AI → DeepSeek V3
        │
        ▼
   Safety Filter (POST-LLM)
@@ -186,6 +186,9 @@ Gemini API — gemini-2.0-flash (Fallback LLM; configurable in config.json)
     │ (nếu fail)
     ▼
 Cloudflare Workers AI (Fallback LLM)
+    │ (nếu fail)
+    ▼
+DeepSeek V3 (Fallback LLM — last resort)
     │
     ▼
 Safety Filter — regex/pattern (post-LLM)
@@ -437,7 +440,7 @@ PC serves robot_display/index.html
 Client Request
       │
       ▼
-JWT Middleware (tất cả routes)
+JWT check theo từng route (FastAPI Depends)
       │
       ├── Valid token → proceed
       └── Invalid → 401 Unauthorized
@@ -455,11 +458,24 @@ JWT Middleware (tất cả routes)
 - Refresh token: 30 ngày (sha256, stored in SQLite)
 - Rotation: mỗi lần refresh → revoke cũ, issue mới
 
-**WebSocket auth**: Token qua `?token=` query param
-**Camera auth**: Token qua header hoặc `?auth=` query param
+**Ticket một-lần thay JWT-trên-URL** (V03/V05): trình duyệt không gắn được header cho `<img>` và
+WebSocket, nên các bề mặt đó dùng **ticket ngắn hạn, dùng-một-lần, TTL 45 giây**
+(`ops_router.py:162,173,190`), truyền qua query `?auth=<ticket>`. **JWT đầy đủ đặt trên URL bị TỪ
+CHỐI.** Chi tiết giao thức: `docs/API_CONTRACT.md` §1 và §3.
 
-**Whitelist (không cần token)**:
-`/health`, `/api/status`, `/api/mom/status`, `/api/auth/login`, `/api/auth/logout`, `/auth/register`, `/auth/login/v2`, `/auth/refresh`, `/`, `/static/*`
+- **Camera auth**: `POST /api/camera/ticket` (adult hoặc con có cờ `child_can_monitor`) → mở stream
+  bằng `?auth=<ticket>`. Thiếu ticket hoặc ticket hết hạn/đã dùng → **401** (`ops_router.py:210-230`).
+- **WebSocket auth**: `POST /api/ws/ticket?channel=events|audio|mom` (JWT ở header; kênh `mom` chỉ
+  `owner`/`parent`) → mở WS bằng `?auth=<ticket>`. Ticket sai/hết hạn/đã dùng → **close 1008**
+  (`streaming_router.py:63-83`). Tên param cũ `?token=` vẫn được chấp nhận, nhưng **giá trị phải là
+  ticket** — không phải JWT.
+
+**Xác thực theo từng route, không có middleware whitelist toàn cục**: mỗi endpoint tự khai
+`Depends(get_current_user)` / `require_role` / `require_adult_or_perm`. Công khai thật sự chỉ còn
+`/health`, `/api/auth/login`, `/api/auth/child-profiles` và các route auth tương đương.
+`/api/status` đòi JWT (`control_router.py:709`); `/api/mom/status` là **adult-only**
+(`streaming_router.py:253`) — bản v1.0 của contract từng ghi cả hai là public, đó là **SAI**.
+Danh sách công khai thật tra qua `/docs` (OpenAPI tự sinh).
 
 ---
 
@@ -494,7 +510,7 @@ Admin endpoints (`/api/admin/families`) chỉ accessible với `is_admin = True`
 | USB webcam chỉ cho prototype | Đơn giản, test nhanh, không cần phần cứng robot |
 | SQLite thay vì PostgreSQL | Đơn giản, không cần server riêng, đủ cho scale hiện tại |
 | ChromaDB cho RAG | Local, không cần cloud, privacy-first |
-| 5-provider LLM fallback chain (Cerebras `gpt-oss-120b` → Groq → Sambanova → Gemini → Cloudflare AI) | Không bao giờ mất AI kể cả khi 4/5 provider lỗi; Cerebras/Groq/Gemini models configurable in `config.json`; Groq có cooldown mechanism |
+| 6-provider LLM fallback chain (Cerebras `gpt-oss-120b` → Groq → Sambanova → Gemini → Cloudflare AI → DeepSeek V3) | Không bao giờ mất AI kể cả khi 5/6 provider lỗi; Cerebras/Groq/Gemini models configurable in `config.json`; Groq có cooldown mechanism. DeepSeek là last-resort, kèm accepted privacy risk (user duyệt 2026-07-03 — `docs/PLAN_BACKEND_V1.md` §0 quyết định #1) |
 | edge-tts + pygame chunked | Time-to-first-audio < 2s, không cần đợi full audio |
 | Robot Display là web app | Dễ update UI không cần reflash ESP32; Brain Server serve, ESP32-S3 render |
 | Cloudflare Tunnel | Remote access không cần port forwarding, secure |

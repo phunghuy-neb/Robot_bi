@@ -168,13 +168,13 @@ Priorities:
 - Parent-friendly operation and monitoring
 - Stable local runtime with cloud AI APIs only where explicitly part of the current stack
 
-AI backend: 5-provider fallback chain — Cerebras → Groq → Sambanova → Gemini → Cloudflare Workers AI. Primary is Cerebras (`gpt-oss-120b`); Groq has cooldown mechanism. Do not switch to Ollama unless the user explicitly requests a stack change.
+AI backend: 6-provider fallback chain — Cerebras → Groq → Sambanova → Gemini → Cloudflare Workers AI → DeepSeek V3. Primary is Cerebras (`gpt-oss-120b`); Groq has cooldown mechanism. **DeepSeek V3 is the last resort and sits at the end of the chain** — it is only reached when the five providers before it all fail. Sending a child's conversation to the DeepSeek API is an **accepted privacy risk**, approved by the user on 2026-07-03 (`docs/PLAN_BACKEND_V1.md` §0 decision #1); the PII gate on input still runs before any LLM call. Do not switch to Ollama unless the user explicitly requests a stack change.
 
 ## Current Stack
 
 | Layer | Current technology | Constraint |
 |---|---|---|
-| LLM | 5-provider fallback chain: Cerebras `gpt-oss-120b` → Groq `llama-3.3-70b-versatile` → Sambanova → Gemini `gemini-2.0-flash` → Cloudflare Workers AI | Fixed provider order in `src/ai/ai_engine.py`; models are configured via `config.json`; Cerebras and Groq have quota cooldowns |
+| LLM | 6-provider fallback chain: Cerebras `gpt-oss-120b` → Groq `llama-3.3-70b-versatile` → Sambanova → Gemini `gemini-2.0-flash` → Cloudflare Workers AI → DeepSeek V3 (last resort) | Fixed provider order in `src/ai/ai_engine.py` (`_PROVIDER_ORDER`); models are configured via `config.json`; Cerebras and Groq have quota cooldowns. DeepSeek V3 is last-resort only and carries an accepted privacy risk (user approved 2026-07-03) |
 | STT | `faster-whisper` | Callback microphone capture supports native device rates and resamples to 16 kHz; GPU keeps `large-v2`, CPU uses `WHISPER_CPU_MODEL` default `medium` |
 | TTS | `edge-tts` + `pygame` | Default edge-tts needs internet (cloud Microsoft TTS). Fallback to `pyttsx3` (local). Set `TTS_OFFLINE=true` (or `TTS_ENGINE=pyttsx3`) to force fully-offline pyttsx3. |
 | Wake word | `faster-whisper tiny` fuzzy match | **Disabled by default** (`WAKEWORD_ENABLED=false` in `.env`). Not a trained custom model. |
@@ -196,7 +196,7 @@ Do not regress these behaviors without explicit user approval and full verificat
 - Camera delay fix: separate camera thread, queue bridge, `CAP_PROP_BUFFERSIZE=1`.
 - SafetyFilter must run post-LLM and pre-TTS.
 - RAG threshold `0.62`, deduplication, and family-scoped ChromaDB filters.
-- 5-provider LLM chain order: Cerebras → Groq → Sambanova → Gemini → Cloudflare Workers AI. Do not reorder or remove providers without explicit approval.
+- 6-provider LLM chain order: Cerebras → Groq → Sambanova → Gemini → Cloudflare Workers AI → DeepSeek V3. Do not reorder or remove providers without explicit approval. DeepSeek V3 must stay **last** in the chain: it is the last resort and carries an accepted privacy risk (user approved 2026-07-03). Moving it earlier, or reaching it before the other five have failed, is a regression.
 - faster-whisper GPU/CPU auto-detect and `WHISPER_CPU_MODEL` CPU fallback.
 - HTTPS self-signed startup path and Cloudflare Tunnel support.
 - Audio queue and chunked TTS streaming for low time-to-first-audio.

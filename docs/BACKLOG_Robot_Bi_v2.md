@@ -27,7 +27,7 @@
 
 | Status | Feature | Ghi chú |
 |---|---|---|
-| ✅ | LLM: 5-provider fallback chain | Cerebras → Groq → Sambanova → Gemini → Cloudflare AI; config trong `config.json` |
+| ✅ | LLM: 6-provider fallback chain | Cerebras → Groq → Sambanova → Gemini → Cloudflare AI → DeepSeek V3 (last resort); config trong `config.json` |
 | ✅ | STT: faster-whisper GPU/CPU auto-detect | Callback/native-rate mic capture → resample 16 kHz; `large-v2` GPU, `medium` CPU |
 | ✅ | TTS: edge-tts + pyttsx3 fallback | Chunked streaming; **edge-tts yêu cầu internet** (Microsoft cloud TTS) |
 | ✅ | Safety filter post-LLM pre-TTS | Không bao giờ bỏ qua |
@@ -197,7 +197,7 @@
 | Status | Feature | Ghi chú |
 |---|---|---|
 | ✅ | Auth: login/logout/JWT/refresh | `/api/auth/` |
-| ✅ | WebSocket robot status real-time | `/ws?token=` |
+| ✅ | WebSocket robot status real-time | `/ws?auth=<ticket>` (ticket một-lần TTL 45s) |
 | ✅ | Camera live stream | `/api/camera` |
 | ✅ | Xem lịch sử trò chuyện | `/api/conversations` |
 | ✅ | Events với filters | `/api/events` |
