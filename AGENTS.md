@@ -46,7 +46,9 @@ Do not install packages, download tools, edit `.env`, or run global installers w
 - Source root hiện tại: `src/`
 - Main entry point: `src/main.py`
 - API server: `src/api/server.py`
-- Parent App: `frontend/parent_app/`
+- Parent App: `frontend/parent_v2/` (official since 2026-07-22; currently 100% mock).
+  `frontend/parent_app/` is **DEPRECATED** — kept as the API-contract reference, no new development,
+  delete only after `parent_v2` runs against the real API.
 - Robot Display: `frontend/robot_display/`
 - Motor firmware: `firmware/Robot_BI/Robot_BI.ino`
 - ESP32-S3 audio hardware test: `firmware/ESP32S3_Mic_Test/ESP32S3_Mic_Test.ino`
@@ -110,7 +112,7 @@ nằm ở `docs/IDEA_BACKLOG.md` mục "Ý tưởng mới — User chốt 2026-0
 2. **Trích nguồn convention.** Trước khi viết code, nêu convention đang bám + trích chỗ tìm thấy nó (ví dụ: "theo error-handling ở `src/api/routers/learning_hub_router.py:L120`"). Không trích được nguồn = đang tự chế → dừng và hỏi lại.
 3. **Ưu tiên sửa file có sẵn hơn tạo file mới.** Trước khi tạo file mới (kể cả file nguồn), phải xác nhận không extend được file hiện có. Xem thêm **File Creation Policy**.
 4. **Minimal diff.** Chỉ sửa dòng/file liên quan trực tiếp tới task. Bug phát hiện ngoài scope: ghi vào `.claude/handoff.md`, không tự sửa.
-5. **Không giả định dependency có sẵn.** Kiểm tra `requirements.txt` / `frontend/parent_app/package.json` trước khi `import`. Thêm dependency mới cần user duyệt (**Machine Setup Policy**).
+5. **Không giả định dependency có sẵn.** Kiểm tra `requirements.txt` / `frontend/parent_v2/package.json` trước khi `import`. Thêm dependency mới cần user duyệt (**Machine Setup Policy**).
 6. **Output test/build gọn.** Khi chạy `python tests/run_tests.py` (117 group, ~11.000 dòng) hoặc `npm run build`: chỉ đưa dòng FAIL + tổng kết `PASS N/N` vào ngữ cảnh. Không dán toàn bộ log.
 7. **Báo cáo thẳng.** Không mở đầu bằng lời khen. Đi thẳng: pass/fail → vấn đề còn lại → việc cần user quyết.
 
@@ -167,7 +169,7 @@ Priorities:
 - Parent-friendly operation and monitoring
 - Stable local runtime with cloud AI APIs only where explicitly part of the current stack
 
-AI backend: 6-provider fallback chain — Cerebras → Groq → Sambanova → Gemini → Cloudflare Workers AI → DeepSeek V3. Primary is Cerebras (`gpt-oss-120b`); Groq has cooldown mechanism. **DeepSeek V3 is the last resort and sits at the end of the chain** — it is only reached when the five providers before it all fail. Sending a child's conversation to the DeepSeek API is an **accepted privacy risk**, approved by the user on 2026-07-03 (`docs/PLAN_BACKEND_V1.md` §0 decision #1); the PII gate on input still runs before any LLM call. Do not switch to Ollama unless the user explicitly requests a stack change.
+AI backend: 6-provider fallback chain — Cerebras → Groq → Sambanova → Gemini → Cloudflare Workers AI → DeepSeek V3. Primary is Cerebras (`gpt-oss-120b`); Groq has cooldown mechanism. **DeepSeek V3 is the last resort and sits at the end of the chain** — it is only reached when the five providers before it all fail. Sending a child's conversation to the DeepSeek API is an **accepted privacy risk**, approved by the user on 2026-07-03 (`docs/PLAN_BACKEND_V1.md` §0 decision #1); the PII gate on input runs on the main conversation loop (`src/main.py`) only — the other LLM paths do not pass through it yet (tracked as F-02 in `docs/CODE_REVIEW_STATE.md`). Do not switch to Ollama unless the user explicitly requests a stack change.
 
 ## Current Stack
 
@@ -224,7 +226,7 @@ Do not regress these behaviors without explicit user approval and full verificat
 - `BEEP_WAV_BYTES` and `_play_beep()` in `ear_stt.py`: `pygame.Channel(6)`, non-blocking.
 - `WAKEWORD_THRESHOLD` env var and `listen_for_wakeword()` safe false path.
 - `/api/conversations`, `/api/conversations/{id}`, `/api/conversations/{id}/homework`, and `/api/conversations/homework`.
-- Parent App conversation UI functions `loadThreads()` and `showThreadDetail()`.
+- Parent App conversation UI functions `loadThreads()` and `showThreadDetail()`. These currently live in `frontend/parent_app/` (DEPRECATED since 2026-07-22); the behaviour is still protected and **must be ported to `frontend/parent_v2/`** — deprecating the old app does not retire this fix.
 - Runtime files must not be git-tracked.
 - Multi-family isolation: ChromaDB queries require `where={"family_id": family_id}`; conversations/events/tasks must be scoped by `family_id`; admin family endpoints require `is_admin`.
 - Vietnamese strings in code: distinguish **lookup keys** (`SO_KHOP` — kept unaccented, used for comparison/normalize/dict lookup) from **display strings** (`HIEN_THI` — reaching UI/TTS, must carry diacritics). Never change a lookup key just to "make it look right".
@@ -240,7 +242,9 @@ Do not regress these behaviors without explicit user approval and full verificat
 - API server: `src/api/server.py` and `src/api/routers/`
 - Database: `src/infrastructure/database/db.py`
 - Auth: `src/infrastructure/auth/auth.py`
-- Parent App: `frontend/parent_app/src/` (React+Vite SPA; `index.html` is Vite template)
+- Parent App (official): `frontend/parent_v2/` — see `docs/UI_LAYOUT.md` + `docs/DESIGN_SPEC.md`
+- Parent App (DEPRECATED, API reference only): `frontend/parent_app/src/` (React+Vite SPA; `index.html` is Vite template)
+- Learning Space (independent shell, no longer a tab): `docs/LEARNING_SPACE.md`
 - Robot Display: `frontend/robot_display/index.html`
 - Motor firmware: `firmware/Robot_BI/Robot_BI.ino`
 - ESP32-S3 audio hardware test: `firmware/ESP32S3_Mic_Test/ESP32S3_Mic_Test.ino`
@@ -314,7 +318,7 @@ start_robot.bat
 - Cloudflare quick tunnel URLs can change after restart unless a named tunnel is configured.
 - YAMNet TFLite cry detection depends on optional TensorFlow Lite support and falls back when unavailable.
 - No camera is connected; camera startup is disabled by default. Browser audio, microphone capture, mobile behavior, and motor hardware require real-device verification.
-- Parent App migrated to React+Vite; `frontend/parent_app/src/` is the real source. Radio/videos/games/emotions now return real backend data (empty state when none) — mock fallbacks removed; a few "save settings" buttons remain stubs.
+- Parent App: `frontend/parent_v2/` is the official source since 2026-07-22 (currently 100% mock, not yet wired to the real API). `frontend/parent_app/` is **DEPRECATED** — React+Vite, kept only as the API-contract reference. In `parent_app` (deprecated), radio/videos/games/emotions return real backend data (empty state when none, mock fallbacks removed) and a few "save settings" buttons remain stubs — that behaviour still has to be **ported to `parent_v2`**.
 - `frontend/robot_display/face.html`/`flashcard.html` still hardcode `?token=` JWT WebSocket connects — already non-functional (contract mismatch, `/ws/display` does not exist), untouched pending the Robot Display phase. The Parent App itself no longer puts JWT on any URL (fixed 2026-07-07 via `POST /api/ws/ticket`).
 - `family_permissions.child_can_*` flags are **global per family**, not per child profile — multiple children share one permission set.
 - Child profiles (`child_profiles`: name/age) and child login accounts (`users` with role=`child`, username `child__<family>__<id>`) are two separate entities; their mapping needs review.
