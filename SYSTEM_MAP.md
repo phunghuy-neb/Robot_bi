@@ -91,12 +91,30 @@ Robot Bi is a Python/FastAPI AI tutor robot project with a voice conversation lo
 
 | Folder | Files |
 |---|---|
-| `frontend/parent_app/` | React + Vite SPA. Source in `src/`; build output in `dist/`; `package.json`, `vite.config.js`, `index.html` (Vite mount shell), `manifest.json`, `sw.js`, `icon-192.png`, `icon-512.png`. |
+| `frontend/parent_v2/` | **Parent App chính thức (từ 2026-07-22).** Prototype UI, **mock 100%**, chưa nối API thật, chưa git-track. |
+| `frontend/parent_app/` | **DEPRECATED (2026-07-22).** React + Vite SPA. Source in `src/`; build output in `dist/`; `package.json`, `vite.config.js`, `index.html` (Vite mount shell), `manifest.json`, `sw.js`, `icon-192.png`, `icon-512.png`. |
 | `frontend/robot_display/` | `index.html`, `face.html`, `flashcard.html`, `.codex`. |
 
-### Parent App — React + Vite SPA (rebuilt 2026-07, initiative "FE Rebuild + BE Alignment", branch 009-parent-app-rebuild)
+### Quan hệ `parent_v2` ↔ `parent_app` (chốt 2026-07-22)
 
-`frontend/parent_app/` contains a React 18 + Vite 5 SPA on the token set defined by `docs/DESIGN_SPEC.md`: semantic tokens only in `src/styles.css` (Tailwind v4 `@theme`, `.dark` variant, brand "Tím Bi" #6D5FE8/#8B7CF2). The 2026-07-09/10 design decisions are applied to the shell and Trang chủ: **one** Google font family (Be Vietnam Pro; `--font-display` aliases `--font-body`), 4-step type scale `--text-s/m/l/hero` (14/16/20/40, line-heights 1.5/1.6/1.4/1.2), subject-group tokens `--subj-*` + `-soft`, mascot tokens `--bi-eye`/`--bi-face`. Two moods remain (parent flat / kid playful `kid-surface` + clay buttons); 44px tap targets; dark mode via `.dark` class. Remaining screens (Giám sát, Học tập, Theo dõi) still carry the pre-2026-07-09 layout.
+`frontend/parent_v2/` is the official Parent App; `frontend/parent_app/` is **DEPRECATED but must
+not be deleted yet**. Reason: `parent_app/src/services/api.js` holds ~150 functions already matched
+to the real contract (JWT/ticket auth, camera, WebSocket, `child_can_*` flags, family scoping),
+while `parent_v2` is currently **100% mock**. Deleting before the port finishes would destroy the
+API-binding layer — the most expensive part. `parent_app` receives **no new development**; it is
+read-only reference for porting. It may be deleted only after `parent_v2` runs against the real API.
+
+Two behaviours in `PROJECT.md` Protected Fixes (`loadThreads()`, `showThreadDetail()`) currently
+live in `parent_app` and must be ported to `parent_v2`.
+
+### Parent App (DEPRECATED bản `parent_app`) — React + Vite SPA
+
+> ⚠ Đoạn dưới mô tả `frontend/parent_app/`, nay **DEPRECATED**. Bản chính thức là
+> `frontend/parent_v2/`. Giữ đoạn này vì đây là bản kiểm kê những gì phải port sang `parent_v2`.
+> Luật thiết kế hiện hành (5 tab, 1 breakpoint 1024, container 1440px, `auto-fit`, FAB tròn,
+> font theo bề mặt) nằm ở `docs/DESIGN_SPEC.md` + `docs/UI_LAYOUT.md` — **không phải đoạn này**.
+
+`frontend/parent_app/` contains a React 18 + Vite 5 SPA on the pre-2026-07-22 token set: semantic tokens only in `src/styles.css` (Tailwind v4 `@theme`, `.dark` variant, brand "Tím Bi" #6D5FE8/#8B7CF2), one Google font family (Be Vietnam Pro; `--font-display` aliases `--font-body`), 4-step type scale `--text-s/m/l/hero` (14/16/20/40, line-heights 1.5/1.6/1.4/1.2), subject-group tokens `--subj-*` + `-soft` (these moved to `docs/LEARNING_SPACE.md` on 2026-07-22), mascot tokens `--bi-eye`/`--bi-face`. Two moods remain (parent flat / kid playful `kid-surface` + clay buttons); 44px tap targets; dark mode via `.dark` class.
 
 **Icons & mascot**: `src/components/Icon.jsx` is the only module allowed to import `lucide-react` (kebab-case name registry, strokeWidth 1.5 at ≥20px / 1.75 below, `currentColor`). `src/components/BiFace.jsx` renders the mascot as a square rounded SVG — the picture of the robot's real 1:1 screen: white eyes (`--bi-eye`) on an always-dark face (`--bi-face`), no mouth, 5 states (`ngu`/`thuc`/`nghe`/`vui`/`buon`) expressed as height/curve/tilt of one pair of eyes. Screens migrated so far (`AppShell`, `TrangChuPage`) no longer import `lucide-react` directly.
 

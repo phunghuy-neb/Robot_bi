@@ -41,7 +41,18 @@
 
 ---
 
-## 2. Parent App (`frontend/parent_app/`)
+## 2. Parent App
+
+> **Đổi chủ thể 2026-07-22**: `frontend/parent_v2/` là Parent App **chính thức**;
+> `frontend/parent_app/` chuyển **DEPRECATED**.
+
+| Bản | Status | Ghi chú |
+|---|---|---|
+| `frontend/parent_v2/` | 🔴 | Parent App **chính thức** từ 2026-07-22. Hiện **mock 100%**, chưa nối API thật, untracked. Đang dùng font Baloo 2 — SAI theo `DESIGN_SPEC` (parent shell phải là Be Vietnam Pro). |
+| `frontend/parent_app/` | ⚪ **DEPRECATED** | **KHÔNG xoá ngay** — giữ làm tham chiếu contract API (`src/services/api.js` ~150 hàm đã khớp JWT/ticket auth, camera, WebSocket, `child_can_*`, family scoping). **Không phát triển thêm**, chỉ đọc để port. Chỉ được xoá sau khi `parent_v2` chạy được trên API thật. |
+
+**Bảng dưới đây mô tả `parent_app` (DEPRECATED)** — giữ nguyên vì đây là bản kiểm kê tính năng cần
+port sang `parent_v2`, không phải trạng thái của bản chính thức.
 
 | Tính năng | Status | File chính | Ghi chú |
 |---|---|---|---|

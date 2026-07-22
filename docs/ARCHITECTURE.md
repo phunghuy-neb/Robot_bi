@@ -332,9 +332,15 @@ Brain Server — OpenCV processing
 
 ## 4. Khối Người Dùng — Interfaces
 
-### 4.1 Parent App (`frontend/parent_app/`)
+### 4.1 Parent App (`frontend/parent_v2/`)
 
 **Stack**: React 18 + Vite 5 SPA
+
+> **Đổi chủ thể 2026-07-22**: `frontend/parent_v2/` là Parent App chính thức.
+> `frontend/parent_app/` chuyển **DEPRECATED** — giữ làm tham chiếu contract API
+> (`src/services/api.js`, ~150 hàm đã khớp JWT/ticket auth, camera, WebSocket, `child_can_*`,
+> family scoping), **không phát triển thêm**, chỉ được xoá sau khi `parent_v2` chạy trên API thật.
+> `parent_v2` hiện **mock 100%**.
 
 **Kết nối**:
 ```
@@ -347,12 +353,15 @@ Parent App (Browser)
 
 **Remote access**: Cloudflare Tunnel cho phép phụ huynh truy cập từ ngoài mạng LAN.
 
-**5 tabs chính**:
-1. Trang chủ — Robot status, quick controls
-2. Giám sát — Camera live, events
-3. Học tập — Báo cáo, lịch học, flashcard
-4. Nhật ký — Lịch sử trò chuyện, cảm xúc
-5. Thêm — Cài đặt, tasks, music, stories
+**5 tab chính** (chốt 2026-07-22 — trần cứng, không có tab thứ 6):
+1. Trang chủ — thuần hiển thị thông tin, không nút hành động (ngoại lệ: khối cảnh báo)
+2. Giám sát — camera là nhân vật chính, một con tại một thời điểm
+3. Báo cáo — đổi tên từ "Theo dõi", route giữ `/theo-doi`
+4. Liên lạc — gọi thoại/video + nhắn tin qua robot
+5. Thêm — nhóm QUẢN LÝ
+
+**"Học tập" KHÔNG còn là tab** — là shell/mode độc lập, vào bằng nút "Chế độ học cho bé".
+Bố cục 5 tab: `docs/UI_LAYOUT.md`. Learning Space: `docs/LEARNING_SPACE.md`.
 
 ### 4.2 Robot Display (`frontend/robot_display/`)
 

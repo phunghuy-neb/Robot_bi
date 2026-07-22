@@ -197,13 +197,41 @@ Hai câu hỏi dưới đây **không chặn** việc dựng Trang chủ; chúng
 2. **Tỉ lệ ruột ô camera** trên màn Giám sát — phụ thuộc cảm biến thật (chưa mua camera). Chốt khi
    dựng màn Giám sát; phần thừa quanh khung hình dùng nền tối.
 
+### Việc còn mở từ phiên thiết kế 2026-07-22 — KHÔNG TỰ QUYẾT
+
+Chuyển nguyên văn từ `docs/_archive/DECISIONS_2026-07-22.md` §14:
+
+1. Màn "Xem tất cả ghi nhận" (Báo cáo)
+2. Nội dung Báo cáo khi phạm vi = Ngày hoặc Tháng (bản phác mới có Tuần)
+3. Luồng con gọi cho phụ huynh (chiều ngược lại)
+4. Lưu trữ / xoá lịch sử tin nhắn
+5. Tên chính thức tab "Liên lạc"
+
+### Chưa định vị sau khi đổi 5 tab (ghi nhận 2026-07-22)
+
+Bốn mục dưới đây **có trong "Thêm" cũ** nhưng quyết định 2026-07-22 không nhắc tới khi chốt danh
+sách "Thêm" mới (QUẢN LÝ: Gia đình & Quyền · Robot · Cài đặt · Gói & Tài khoản — KHÁC: Trợ giúp ·
+Về Robot Bi · Đăng xuất):
+
+1. **Nhật ký**
+2. **Nhiệm vụ & sao**
+3. **Cách học**
+4. **Nhịp sinh hoạt**
+
+**Xử lý tạm**: giữ nguyên trong "Thêm" cho tới khi có quyết định. Không tự xếp vào tab nào, không
+tự chuyển sang Learning Space.
+
+Để so sánh — hai mục đã có nơi đến rõ ràng: "Bạn bè & tin nhắn" → tab **Liên lạc**;
+"Khám phá" → **Learning Space**.
+
 ### `frontend/parent_v2/` — prototype chưa quyết (ghi nhận 2026-07-22)
 
 Thư mục `frontend/parent_v2/` là **prototype UI riêng, untracked, mock 100%** ("Đèn ngủ"), **ngoài
 phạm vi** `docs/DESIGN_SPEC.md` và ngoài mọi tài liệu khác — trước ngày ghi nhận này, **không file
 docs nào biết đến sự tồn tại của nó**; toàn bộ tài liệu UI đang mô tả `frontend/parent_app/`.
 
-Nó **dùng font Baloo 2**, trái luật "MỘT họ duy nhất Be Vietnam Pro" của `DESIGN_SPEC.md`.
+Nó **dùng font Baloo 2** — SAI theo `DESIGN_SPEC.md`: font chia theo BỀ MẶT, parent shell phải là
+Be Vietnam Pro (Baloo 2 chỉ dành cho Learning Space và robot display).
 
 **Chưa quyết**: nếu đây là hướng đi thật → cần một dòng trong `SYSTEM_MAP.md` §6 và
 `docs/STATUS_MAP.md` §2, và phải hoà giải với `DESIGN_SPEC.md`. Nếu là thử nghiệm bỏ đi → xoá thư
