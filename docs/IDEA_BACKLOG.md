@@ -117,10 +117,15 @@ teach-back với Bi.
   (parent-chat hỏi tiếp được).
 - **D. 3 tín hiệu đo mới (rẻ, giá trị)**: thời gian trả lời TỪNG câu (phân biệt vội/khó),
   mốc bắt đầu-kết thúc phiên, cảm nhận sau phiên (dễ/vừa/khó).
-- **E. Mở rộng độ tuổi 3–18 (user chốt 2026-07-06 "3-18 luôn")** — điểm đụng đã xác minh:
-  `control_router.py:254` chặn tuổi ngoài 5–12 (422), age-filter mặc định 5–12, persona/giọng
-  theo tuổi, nội dung theo khối (mầm non/tiểu học/THCS/THPT), test 61.2 giả định tuổi 4 bị 422.
-  Đổi cái này phải đồng bộ validation + settings + test + PROJECT.md (mission ghi 5–12).
+- **E. Mở rộng độ tuổi 3–18 (user chốt 2026-07-06 "3-18 luôn")** — ✅ **ĐÃ LÀM** (V2; xác minh lại
+  2026-07-11): `_validate_age()` (`control_router.py:250-256`) chấp nhận 3–18, ngoài dải → 422;
+  persona/giọng theo tuổi (`src/ai/age_style.py`); test khẳng định 3 và 17 hợp lệ, 2 và 19 → 422
+  (`run_tests.py` Group 114) + persona theo tuổi (Group 116); `PROJECT.md`/SRS đã ghi 3–18.
+  ⚠ **Còn treo**: *giá trị MẶC ĐỊNH* của bộ lọc nội dung vẫn `min_age 5 / max_age 12`
+  (`resources/safety_config.json` → `policy.age`; `AgeFilterIn` — `control_router.py:114-115`).
+  **Cố ý chưa nới**: đây là default khi CHƯA biết tuổi bé → phải fail-closed về tầng lọc NGHIÊM
+  NHẤT (bé nhất), không phải nới rộng ra teen. Nguyên tắc + hướng xử lý: `docs/CODE_REVIEW_STATE.md`
+  §3.1 (giải quyết ở PHASE 5).
 - **Phân đợt**: ✅ **V1 ĐÃ LÀM (2026-07-06, commit 9c64f14)** — trang /cach-hoc (thư viện
   14 thẻ + setup per-child + Bi gợi ý 6 rule) + mastery gate + review_ratio/session_size
   áp vào phiên + growth-mindset trong prompt & màn kết quả; ✅ **V2 ĐÃ LÀM (2026-07-06, commit 6c3e838)** — question_attempts (giây/câu) +
@@ -157,6 +162,40 @@ teach-back với Bi.
 6. **Album của Bi** — ảnh chụp từ nút `Chụp` màn Giám sát lưu trên PC tại nhà (không cloud,
    không tự đồng bộ), gom thành album trong Nhật ký; **bé cũng xem được** (`docs/CALL_SPEC.md`
    mục 10).
+
+### Nợ kỹ thuật ghi nhận cùng phiên (bổ sung 2026-07-10 — chỉ GHI, chưa sửa code)
+
+1. **Tách "khoá so khớp" khỏi "dạng hiển thị" trong `_VI_EN`** (`language_tutor.py`): chiều
+   Anh→Việt đang trả thẳng giá trị không dấu ra UI (`"cat"` → `"con meo"`). Bảng từ khoá không
+   dấu là thiết kế đúng cho SO KHỚP — cần thêm cột dạng-hiển-thị có dấu, không đụng khoá.
+2. **Chuẩn hoá line-ending 12 file JSON trong `resources/`** (music, games, flashcards đang
+   CRLF, phần còn lại repo là LF): thêm `.gitattributes` + chuẩn hoá, làm **PR riêng** để diff
+   không lẫn với thay đổi nội dung.
+3. **Sửa `manifest.json` (lỗi syntax) + `favicon.ico` 404**: PWA hỏng ⇒ Web Push không chạy ⇒
+   theo ràng buộc cứng `docs/CALL_SPEC.md` mục 5.1, **chưa được mở quyền camera cho vòng ngoài**
+   chừng nào chưa sửa xong món này.
+4. **Watchdog `_mom_talking`**: `/api/mom/start` đặt `_mom_talking=True`, chỉ `/api/mom/stop`
+   gỡ xuống — máy phụ huynh sập thì Bi câm vĩnh viễn. Thiết kế trả nợ = **đồng hồ nhịp tim 10s**
+   (`docs/CALL_SPEC.md` mục 6.2).
+5. **`child_id` cho bảng streak**: bảng streak còn khoá theo `family_id` — nhà nhiều bé dùng
+   chung streak (anh nghỉ một hôm, streak của em cũng đứt). Lưu ý đã xác minh code: riêng
+   `learning_progress` **ĐÃ per-child** từ slice A (`0d647de`) — chỉ còn streak. Quyết định:
+   chưa gộp bây giờ, UI thiết kế như thể đã gộp (mọi hàm/component nhận `child_id` + `source`,
+   ghi nợ `// TODO(child_id)`).
+6. **Xoá emoji khỏi TẦNG DỮ LIỆU**: cột `emoji` trong `MODULE_META` / `learning_items` /
+   `LESSONS` → đổi thành `icon` chứa tên Lucide. **GIỮ emoji trong NỘI DUNG bài học**
+   (🐘 trên flashcard là nội dung, không phải giao diện).
+
+### Câu hỏi thi công còn mở (chuyển từ `docs/UI_LAYOUT.md` 2026-07-10)
+
+Hai câu hỏi dưới đây **không chặn** việc dựng Trang chủ; chúng chỉ có câu trả lời đúng khi dựng
+đến đúng bề mặt của mình. Để chúng ở đây thay vì để lửng `[CHƯA QUYẾT]` giữa bản vẽ.
+
+1. **Cơ chế chống "hàng cuối lẻ 1 thẻ"** — chốt khi dựng bề mặt có lưới thẻ đầu tiên (kho đề, tab
+   "Luyện theo đề"). Tiêu chí nghiệm thu đã có: không còn hàng nào chỉ chứa 1 thẻ đơn độc.
+   Bốn màn chính không có lưới thẻ nào nên chưa chạm tới.
+2. **Tỉ lệ ruột ô camera** trên màn Giám sát — phụ thuộc cảm biến thật (chưa mua camera). Chốt khi
+   dựng màn Giám sát; phần thừa quanh khung hình dùng nền tối.
 
 ---
 

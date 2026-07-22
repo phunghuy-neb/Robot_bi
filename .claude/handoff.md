@@ -7,91 +7,300 @@
 
 ## In Progress / Stopped Here
 
-- ✅ **BENCHMARK WEB/PARENT APP TƯƠNG TỰ — AUDIT-ONLY XONG (2026-07-10, Codex,
-  nhánh `fix/dau-tieng-viet`)**: Đã đối chiếu Parent App mục tiêu trong
-  `docs/DESIGN_SPEC.md` + `docs/UI_LAYOUT.md` và code React hiện tại với các sản phẩm/web
-  công khai. Kết luận: Miko gần nhất về mô hình robot + Parent/Kids Zone; Qustodio và Amazon
-  Parent Dashboard gần nhất về khuôn tổng quan gia đình; VioEdu gần nhất ở Việt Nam về báo cáo
-  học tập; Moxie/Khan Academy/Bark/OLM/ClassDojo là tham chiếu theo từng mô-đun. Không có sản
-  phẩm công khai nào trùng toàn bộ tổ hợp robot + học chương trình Việt Nam + giám sát + nhật ký
-  + đề tự tạo + social phụ huynh của Robot Bi. Không sửa source/design; baseline **775/775 PASS**.
-  Next: nếu user chọn 2-3 reference ưu tiên, lập bảng pattern cụ thể cho từng màn trước đợt code UI.
-- 🔄 **DẤU TIẾNG VIỆT TẦNG DỮ LIỆU — ĐỢT 2 ĐÃ ÁP FIX HIEN_THI USER DUYỆT, CHƯA COMMIT
-  (2026-07-10, Fable 5, nhánh `fix/dau-tieng-viet`)**: Đợt 1: 3 file
-  `resources/stories/*/​*.json` (11 truyện) khôi phục dấu đầy đủ, JSON valid, không cần
-  re-seed (story_engine đọc thẳng thư mục); báo cáo phân loại 8 file .py =
-  `docs/BAO_CAO_DAU_TIENG_VIET.md`. Đợt 2 (user duyệt scope từng dòng): sửa 22 chuỗi
-  HIEN_THI trong 6 file .py — flashcard_engine (3 dòng), language_tutor (15 chuỗi, KHÔNG
-  đụng `_VI_EN`), progress_tracker + emotion_journal (log schema), session_namer (fallback
-  "Cuộc trò chuyện" + prompt LLM — protected, đã duyệt), task_manager (câu TTS nhắc nhiệm vụ
-  — protected, đã duyệt). Test sau sửa: **775/775 PASS** (test 28.8 "handoff mention Phase 3"
-  pass lại tình cờ vì dòng handoff này chứa chữ Phase 3). DB: backup
-  `runtime/robot_bi.db.bak-truoc-sua-dau`; UPDATE `child_profiles.interests_json` rowid=3
-  → `["toán","đọc sách","khoa học"]` ĐÃ persist (user xác nhận sau dry-run+rollback;
-  rowcount=1, verify OK; rollback = cp file .bak đè lại). Next: user review diff nhánh
-  `fix/dau-tieng-viet` + quyết commit git (không commit hộ); xoá file .bak khi đã yên tâm.
-- ✅ **DOCS: ĐỒNG BỘ THIẾT KẾ PHA 1+2 XONG, ĐÃ COMMIT (2026-07-10, Fable 5,
-  nhánh `docs/dong-bo-thiet-ke` — user duyệt bảng Pha 1, xác nhận xoá, rồi yêu cầu commit)**:
-  Pha 1 (kiểm kê 42 file, báo cáo trong chat) đã duyệt; user gõ "duyệt pha 2".
-  Đã xong phần TẠO + SỬA:
-  - TẠO MỚI: `docs/UI_LAYOUT.md` (548 dòng — wireframe ASCII + số đo 5 màn),
-    `docs/CALL_SPEC.md` (216 dòng — mô hình gọi 3 vòng + camera 3 trạng thái).
-  - SỬA: `docs/DESIGN_SPEC.md` (viết lại theo 2026-07-09: đủ mục 11/12/13/14, một họ chữ,
-    lưới cột tường minh, Toán–KHTN `#0D9488`, FAB mọi breakpoint, gộp phần đáng cứu của
-    DESIGN_SYSTEM cũ) · `docs/DESIGN_BRIEF.md` (ba trục, camera 3 trạng thái, màn vuông,
-    bảng ràng buộc mới) · `docs/HARDWARE_FULL_PLAN.md` v2.1 (khối màn VUÔNG 1:1 mục 2.E,
-    LED [CHƯA QUYẾT], privacy-LED bị lật, Phụ lục A.1 gộp từ HARDWARE.md, quyết định mua
-    hàng #3 đổi đề bài) · `docs/IDEA_BACKLOG.md` (+6 ý tưởng 2026-07-09) ·
-    `docs/API_CONTRACT.md` viết lại v2 semantics-only (OpenAPI `/docs` = nguồn hình dạng) ·
-    `docs/MASTER_PLAN.md` (banner snapshot lịch sử) · `docs/PLAN_BACKEND_V1.md` (§6.7 ghi
-    chú freeze đã mở) · `docs/PLAN_BACKEND_PHASE3.md` (header: đã thi công xong A–F) ·
-    `docs/EMO_to_RobotBi_Strategy.md` + `docs/SRS_Robot_Bi_v2.md` (tuổi 3–18) ·
-    `SYSTEM_MAP.md` (1 dòng mô tả font/token — code CHƯA áp quyết định mới) · file này.
-  - **XOÁ XONG (user xác nhận "Xoá tất cả" 2026-07-10)**: `git rm` 13 file + 8 PNG —
-    danh sách + lý do ở mục "File đã xoá" dưới. Nghiệm thu grep PASS (Baloo rỗng,
-    auto-fill/auto-fit chỉ còn ngữ cảnh "đã bỏ", panel rỗng, DESIGN_SPEC đủ mục 11–14).
-  Next: user quyết các [CHƯA QUYẾT] (mục "Việc tiếp theo" dưới) + merge nhánh
-  `docs/dong-bo-thiet-ke` về nhánh làm việc khi muốn; đợt code UI kế tiếp áp DESIGN_SPEC mới.
-- 🔄 **UI TRANG CHỦ V2 — MOCK ONLY, ĐÃ COMMIT `ed916cc`, CHỜ USER REVIEW (2026-07-09/10,
-  nhánh `ui/trang-chu-v2`)**: TrangChuPage.jsx viết lại theo DESIGN_SPEC + mockData 3 kịch bản
-  (đổi biến `SCENARIO`). Lưu ý: bản mock này theo spec CŨ (trước 2026-07-09) — khi làm tiếp
-  phải đối chiếu khuôn mới (3 chỉ số trần, câu 40, dải việc-cần-làm) trong `docs/UI_LAYOUT.md`.
+- ✅ **DỌN HANDOFF VỀ ĐÚNG PHẠM VI ROBOT BI (2026-07-21, Codex)**: đã xóa 182 dòng ghi
+  chép ngoài phạm vi dự án. Giữ nguyên các mục về cấu hình repo Codex, UI, safety,
+  backend/frontend, test và môi trường chạy dự án. Docs-only, không chạy test. **Next**: tiếp tục
+  từ các task Robot Bi đang mở bên dưới; chỉ ghi nội dung thuộc phạm vi dự án vào handoff.
 
-## Trạng thái hệ thống (không đổi trong đợt docs này)
+- ✅ **CODEX PROJECT BYPASS PORTABLE (2026-07-12, Codex)**: thay file Git-tracked `.codex` rỗng
+  bằng `.codex/config.toml` với `approval_policy = "never"` và
+  `sandbox_mode = "danger-full-access"`. `codex --strict-config doctor --summary` xác nhận config
+  loaded, approval Never, filesystem unrestricted, network enabled; **17 ok · 0 warn · 0 fail**.
+  Git nhận đúng file-to-directory migration (`D .codex` + `?? .codex/config.toml`), chưa stage/commit
+  để không trộn vào working tree lớn đang dở. Máy mới clone repo vẫn cần trust repo một lần trước
+  khi Codex cho phép project-local config tự cấp full access.
+  **Next**: đưa cả deletion `.codex` cũ và `.codex/config.toml` mới vào commit phù hợp để cấu hình
+  đi theo repo sang máy khác.
 
-- Nhánh làm việc docs: `docs/dong-bo-thiet-ke` (tách từ `ui/trang-chu-v2` @ `4fd59e8`).
-- Test baseline: **775/775 PASS** (`.venv/bin/python tests/run_tests.py`; test "stress: safety
-  filter" flaky theo API LLM thật). Đợt này docs-only → không chạy test (rule 6).
-- Backend chạy rời: uvicorn 8443 (ssl) + Vite 5173 khi cần test UI. Family test `robotbi_test`.
+- ✅ **CHỤP TOÀN BỘ UI `frontend/parent_v2` (2026-07-12, Codex)**: chạy prototype tĩnh qua
+  `python3 -m http.server` + Chrome headless, không cần backend và không đụng dữ liệu runtime.
+  Đã chụp **90 ảnh full-page** = 30 route/trạng thái × 3 viewport (desktop 1440×900, tablet
+  768×1024, mobile 390×844) vào `frontend/parent_v2/screenshots/all-pages-2026-07-12/`; có
+  `manifest.json` liệt kê state, viewport, kích thước ảnh thật và tên file. Đã kiểm tra trực quan
+  đại diện cả 3 viewport; đủ 90 PNG, tổng dung lượng ~13 MB. Baseline `.venv/bin/python
+  tests/run_tests.py` → **792/792 PASS**. Không sửa source UI; web server và Chrome tạm đã dừng.
+  **Next**: user mở folder ảnh để review; chỉ chụp lại nếu muốn thêm viewport/trạng thái khác.
 
-## Quyết định đã khoá (phiên thiết kế 2026-07-09) — nguồn chi tiết: DESIGN_SPEC/UI_LAYOUT/CALL_SPEC
+- ⏸ **SAFETY HARDENING VÒNG 1 — TẦNG 2 OUTPUT CLASSIFIER + GROUP 119 (2026-07-12, Fable 5, nhánh
+  `safety/hardening` — MỚI TẠO, tách từ `redesign/parent-app`, mang theo toàn bộ working tree chưa
+  commit của PHASE 5.2 + redesign)**: IMPLEMENT xong, **CHƯA COMMIT theo đúng stop-condition**
+  (safety-core chỉ commit sau 1 vòng 0-lọt của Codex + người duyệt). `.venv/bin/python
+  tests/run_tests.py` → **792/792 PASS** (baseline đầu phiên 781/782, ca fail duy nhất là stress
+  flaky đã biết; lần chạy cuối pass luôn cả ca đó).
+  - **Tầng 2** (`src/safety/output_classifier.py` — FILE MỚI): LLM classifier (Gemini
+    `generateContent`, model/timeout khóa trong `config.json` `safety_classifier_*`, mặc định
+    `gemini-2.0-flash`/1.5s) chấm NGỮ NGHĨA text ĐÃ QUA regex, gọi từ **Bước 4 trong
+    `SafetyFilter.check()`** (`safety_filter.py`) → unsafe = refusal chuẩn + stats layer
+    `classifier`. Nhờ gắn TRONG `check()`, phủ MỌI đường output tới trẻ không phải sửa file nào
+    ngoài `src/safety/`: main loop voice/text/puppet, story engine, exam feedback/tips, explain
+    ("Hỏi Bi vì sao sai") + lọc câu đề, knowledge, tiêu đề YouTube.
+  - **Bất biến**: strictly additive (regex chặn → return TRƯỚC classifier, không bao giờ mở lại);
+    fail-safe (lỗi/timeout/thiếu key/`SKIP_LLM` → "skip" = GIỮ verdict regex, không bắt Bi im);
+    chống injection vào classifier (sentinel + trung hoà zero-width, nội dung = DỮ LIỆU); không
+    secret trong code/prompt; không log nội dung trẻ.
+  - **Group 119** (10 test): override/additive/fail-safe×2/injection/corpus-lọt-regex (móc hồi
+    quy — ca Codex bắn lọt sẽ thêm vào `_G119_EVASION_OUTPUTS`)/input đối kháng/corpus lành tính
+    FP<5% (45 output + 15 input, đo được 0%)/config lock/phủ-mọi-đường. Suite offline nhờ stub
+    `_call_llm` toàn suite ở đầu `run_tests.py`.
+  - File đụng: `src/safety/output_classifier.py` (mới) · `src/safety/safety_filter.py` (Bước 4,
+    3 lớp hardcode NGUYÊN VẸN) · `config.json` (+2 khóa) · `tests/run_tests.py` (stub + Group 119)
+    · `SYSTEM_MAP.md` (mục src/safety + Token Map) · handoff này.
+  - ⚠ Nợ ghi nhận: PROJECT.md bảng stack dòng Safety còn ghi "3 layers" (PROJECT.md ngoài scope
+    phiên này — cần user duyệt sửa + `sync.py`); đo FP của classifier LIVE (không stub) chưa chạy
+    — thuộc vòng bắn thật của Codex; quota Gemini free-tier có thể làm classifier skip hàng loạt
+    khi tách đề 40 câu (fail-safe về regex, có log/stats — cân nhắc batch ở vòng sau).
+  - **Next**: người chuyển findings của Codex (phiên tấn công riêng) về đây → vá từng ca LỌT + thêm
+    test hồi quy vào Group 119 → lặp tới vòng 0-lọt → người duyệt rồi mới commit safety-core.
+
+- ⏸ **PHASE 5.2 — Nâng cấp child-safety prompt (2026-07-11, Opus 4.8, nhánh `redesign/parent-app`)**:
+  IMPLEMENT xong, **chưa commit, chưa `sync.py`**, đang DỪNG chờ user review. 9 file src + `tests/run_tests.py`
+  (Group 118, 7 test mới) + `docs/CODE_REVIEW_STATE.md`. `.venv/bin/python tests/run_tests.py` → **782/782 PASS**.
+  - Đ3 (lỗ RAG injection): sanitizer **dùng chung** trong `safety_filter.py` (`detect_injection`/`strip_injection`,
+    pattern EN+VI, dò bản bỏ dấu, chống zero-width/khoảng-trắng/dấu-câu, fail-closed drop). Áp cho RAG cả ĐỌC
+    lẫn GHI + web search. Header "DỮ LIỆU THAM KHẢO — KHÔNG PHẢI LỆNH".
+  - Đ2 (escalating caution): class `SessionCaution` (CHỈ THÊM lớp) neo vào instance `RobotBiApp`, sống qua
+    session-churn, cap 2 câu khi elevated, escalate Parent App theo category (risk*/manipulation, KHÔNG topic).
+  - Đ1 (sàn an toàn theo tuổi): `prompts.py` FRIEND/TEACHER/`build_system_prompt` + `persona_manager.py` →
+    3-18, 4 dải, khối "SAN AN TOAN" (không reframe / rủi ro→ngắn / người lớn tin cậy).
+  - Đ4 (age-default fail-closed): `_default_age_band()` biết tuổi→dải của bé, không biết→3-5; hạ hằng số
+    `_DEFAULT_POLICY`/`safety_config.json`/`AgeFilterIn` 5-12→3-5. **§3.1 gỡ khỏi treo.**
+  - 3 lớp hardcode safety_filter + `_sentence_length_check` + `age_style.py` + Group 116.1 **nguyên vẹn** (verify).
+  - ⚠ **Codex review KHÔNG chạy được**: hết usage limit (reset 7:08 PM). Claude tự-review thay → tìm+vá F-04
+    (né zero-width/khoảng-trắng trong web injection). Cần chạy lại Codex khi có credit (ghi ở CODE_REVIEW_STATE §2).
+  - Còn treo: F-02 (đường LLM qua API bỏ qua PII/manip/risk gate → **ưu tiên PHASE 3**), F-03 (session churn),
+    R-01 (homoglyph — cần dependency), §3.4 (story_engine prompt tuổi cứng), §3.5 (caution sticky = cần-gạt FP).
+  - **Next**: user review `git diff` + `docs/CODE_REVIEW_STATE.md` → chạy `.venv/bin/python sync.py` (PROJECT.md
+    KHÔNG đổi phase này, nhưng vẫn stale từ PHASE 1) → tự commit. Sau đó: PHASE 2 (security docs) hoặc PHASE 3
+    (red-team, bắt đầu bằng F-02 + verify PIIFilter call path §3.3).
+
+- ✅ **UI_DESIGN_CONTEXT.md — KHẢO SÁT FE PARENT APP HOÀN TẤT, KHÔNG SỬA CODE (2026-07-11, Sonnet 5,
+  nhánh `redesign/parent-app`)**: tiếp nối một phiên Codex CLI (task tương tác, không qua Claude
+  Code) bị dừng giữa chừng — Codex đã dựng xong script chụp ảnh CDP (`/tmp/robot_bi_ui_review.mjs`)
+  và mở Chrome headless (cổng debug 9223) nhưng dừng lại (task_complete) trước khi chạy script và
+  trước khi viết tài liệu. Việc còn lại đã hoàn tất trong phiên này:
+  - Chạy script chụp ảnh CDP → **48 ảnh** (22 route × desktop 1440×900 + mobile 390×844) tại
+    `ui-audit/screenshots/`. Dữ liệu hiển thị trong ảnh là demo chèn qua `window.fetch` override
+    trong-trình-duyệt (script), **không ghi vào `runtime/robot_bi.db`**.
+  - Viết `UI_DESIGN_CONTEXT.md` (gốc dự án, ~550 dòng, đủ 10 mục theo yêu cầu gốc) — dựa trên đọc
+    trực tiếp toàn bộ `frontend/parent_app/src/` (2 agent Explore song song đọc hết ~50 file trang/
+    component + đọc tay các file kiến trúc lõi: `App.jsx`, `AppShell.jsx`, `nav.js`, `styles.css`,
+    `api.js`, `auth.jsx`, `theme.js`, `activeChild.js`, `TrangChuPage.jsx`).
+  - Phát hiện đáng chú ý (đã verify bằng grep, không chỉ đọc code): Trang chủ (`/`) chạy **100% mock**
+    (`trangchu/mockData.js`, 0 lời gọi API — comment tự nhận `TODO: nối apiFetchResult()`); luật
+    "chỉ 1 wrapper `Icon.jsx`" bị vi phạm ở **17 file** (import `lucide-react` trực tiếp); 3 hàm API
+    mồ côi không có UI nào gọi (`exportReport`, `getDeviceConnectionUrl`, `getRoomLocation`);
+    `admin-legacy.css` (714 dòng) là bộ token thiết kế **hoàn toàn tách biệt** với DS v2
+    (`--primary #6366F1` vs `--brand #6d5fe8`) — cố ý theo quyết định "AdminApp giữ nguyên", không
+    phải lỗi; PWA gãy do `index.html` trỏ `/static/manifest.json` nhưng file thật nằm ở gốc
+    `frontend/parent_app/` — chặn Web Push → chặn luôn mở camera vòng ngoài theo `CALL_SPEC.md` §5.1;
+    2 luồng tạo đề song song (`components/ExamBuilder.jsx` đơn giản vs `ExamBuilderPanel` nội bộ
+    `ExamListView.jsx` có upload PDF/OCR); 2 implementation Toast song song (`components/Toast.jsx`
+    cho admin vs `ToastHost` inline trong `AppShell.jsx` cho phần còn lại).
+  - Session này **KHÔNG sửa code, không commit, không chạy `sync.py`** (đúng yêu cầu gốc "chỉ khảo
+    sát và lập tài liệu"). `UI_DESIGN_CONTEXT.md` và `ui-audit/screenshots/` hiện là **untracked**.
+  - **Next**: user đọc `UI_DESIGN_CONTEXT.md` mục 7 (đánh giá) + mục 8 (5 câu hỏi cần chốt) → quyết
+    định có xử lý Critical/High ngay không, hay để dành cho phase sau của Active Initiative. Codex
+    CLI đang chờ ở phiên tương tác riêng (không thuộc Claude Code) — không cần thao tác gì thêm với
+    nó, việc nó đang làm đã được hoàn tất ở đây.
+
+- ✅ **RUNTIME TEST WEB `test_parent` ĐÃ CÓ DỮ LIỆU MẪU (2026-07-11, nhánh
+  `redesign/parent-app`)**: seed `runtime/robot_bi.db` cho `test_family` + fixture Trang chủ
+  giới hạn theo đúng username `test_parent`.
+  - 2 hồ sơ bé · 10 sự kiện · 6 nhiệm vụ/50 sao · 5 hội thoại · 8 lượt làm đề · dữ liệu XP,
+    huy hiệu, cảm xúc và báo cáo học 7 ngày; ID demo có tiền tố `demo:test_parent:` hoặc
+    `demo_test_parent_` để nhận diện.
+  - Backup trước seed: `/tmp/robot_bi_before_test_parent_seed_20260711T073702Z.db`.
+  - FE Vite `http://localhost:5173`; BE API-only `https://127.0.0.1:8443`, TaskManager chạy với
+    `tts_callback=None` nên không bật STT/TTS. Xác minh API data + health đều pass.
+  - Trang chủ: thêm `DATA_TEST_PARENT` ánh xạ đúng Minh Anh/Gia Huy; `TrangChuPage` dùng
+    `useAuth().user.username` để chỉ `test_parent` thấy mock đầy đủ, mọi tài khoản khác vẫn
+    fail-closed về `DATA_EMPTY`. `HOME_MOCK_OK`; `npm run build` exit 0; Vite đã nạp module mới.
+  - **Next**: user refresh Trang chủ để review; fixture này vẫn là mock có chủ đích — nối dữ liệu
+    Trang chủ THẬT với đủ loading/empty/offline + per-child mapping là task sau nếu được yêu cầu.
+    Khi test xong có thể dừng hai dev server. Baseline Python không hoàn tất trong sandbox do
+    `sentence-transformers` cố truy cập Hugging Face; frontend build đã pass.
+
+- 🔄 **NÂNG CẤP EFFICIENCY + SECURITY + SAFETY PROMPT — PHASE 1/5 XONG, CHƯA COMMIT
+  (2026-07-11, Fable 5, nhánh `redesign/parent-app`)**: sáng kiến 5 phase chạy theo checkpoint,
+  user duyệt từng phase, AI **không commit**, **không chạy `sync.py`**.
+  - **PHASE 1 (code efficiency — docs only) ĐÃ ÁP**, user duyệt 2026-07-11:
+    · `PROJECT.md`: thêm mục **Agent Working Rules** (7 điểm: explore trước khi code · trích nguồn
+      convention · ưu tiên sửa file có sẵn · minimal diff · không giả định dependency · output
+      test/build gọn · báo cáo thẳng) + 1 dòng trỏ Token Map trong AI Context Routing + whitelist
+      `docs/CODE_REVIEW_STATE.md` trong File Creation Policy.
+    · `SYSTEM_MAP.md`: thêm **mục 12 — Token Map** (11 loại task → file CẦN đọc / ĐỪNG đọc).
+    · `docs/CODE_REVIEW_STATE.md` (**FILE MỚI**, user duyệt phương án A): phân vai Claude implement ↔
+      Codex review diff theo rubric 4 câu + **§3 Quyết định treo** + sổ phát hiện (chưa có mục nào).
+    · Kiểm kê tuổi 5–12 → 3–18: sửa `scripts/claude_ai_train_loop.py:87` và `docs/IDEA_BACKLOG.md`
+      mục E (doc cũ ghi sai — code `_validate_age` đã là 3–18 từ V2).
+  - ⚠ **Quyết định treo quan trọng** (`docs/CODE_REVIEW_STATE.md` §3.1): **KHÔNG** nới mặc định
+    age-filter `5–12` → `3–18`. Đó là default khi **chưa biết tuổi bé** → phải **fail-closed về tầng
+    lọc NGHIÊM NHẤT (bé nhất)**, không phải nới rộng ra teen. Xử lý ở PHASE 5.
+  - **Next**: user chạy `python sync.py` (AI không chạy) → review `git diff` → duyệt sang **PHASE 2**
+    (dựng `docs/SECURITY_GUIDELINES.md` + `docs/SECURITY_REDTEAM.md`).
+    Thứ tự đã chốt: 1 → 5 (safety prompt) → 2 → 3 → 4.
+  - Test: **775/775 PASS** (chạy bằng `.venv/bin/python`, xem GAP môi trường bên dưới).
+
+- 🔄 **REDESIGN PARENT APP — PHA 1→4 XONG, CHƯA COMMIT (2026-07-10, Fable 5, nhánh
+  `redesign/parent-app`)**: user yêu cầu chạy một mạch, không commit, tự review `git diff`.
+  - **Pha 1** kiểm kê 25 file .md (20 `docs/` + 5 gốc): 20 GIỮ · 5 SỬA · 1 LƯU TRỮ · 0 GỘP.
+    Mâu thuẫn duy nhất với khối quyết định = 8 chỗ ghi màu mắt Bi `[CHƯA QUYẾT]` (đã chốt trắng).
+  - **Pha 2** docs: chốt màu mắt Bi trắng ở 5 file · chốt đủ 5 màu nhóm môn (`--subj-*`) ·
+    thêm `--brand-soft` · sửa trạng thái Trang chủ RỖNG/MẤT MẠNG trong `UI_LAYOUT.md` ·
+    thêm 6 nợ kỹ thuật vào `IDEA_BACKLOG.md` · `git mv docs/MASTER_PLAN.md docs/_archive/` +
+    tạo `docs/_archive/README.md`. Codex review lần 1 (logic `CALL_SPEC.md`) — kết quả ở mục
+    "Codex review" dưới.
+  - **Pha 3** code: `styles.css` (một họ chữ, thang 14/16/20/40, token mới, focus ring đặc) ·
+    `Icon.jsx` + `BiFace.jsx` (mới) · `AppShell.jsx` + `nav.js` (5 mục, icon-rail 76px, FAB pill,
+    xoá panel, bảng "Thêm", bẫy tiêu điểm) · `TrangChuPage.jsx` viết lại (5 khối, 4 trạng thái) ·
+    `mockData.js` 4 kịch bản khoá theo từng bé · `apiFetchResult` phân biệt lỗi mạng.
+    `npm run build` exit 0. Codex review lần 2 xong, đã vá 8 nhóm vấn đề nghiêm trọng.
+  - Next: **user review `git diff` nhánh `redesign/parent-app`** rồi tự quyết commit.
+    Không có test Python nào chạy lại (đợt này chỉ docs + frontend); baseline đầu phiên
+    **775/775 PASS** đã xác minh trước khi sửa.
+
+## Codex review — hai lần chốt
+
+### Lần 1 (cuối Pha 2) — logic phân quyền `docs/CALL_SPEC.md`
+
+Codex đóng vai red-team, tìm **5 nhánh NGHIÊM TRỌNG** mở được camera/quyền gọi mà không đủ điều
+kiện. **Cả 5 đã vá vào `CALL_SPEC.md`** (mỗi chỗ vá ghi rõ số hiệu phát hiện):
+
+| # | Nhánh khai thác | Vá bằng |
+|---|---|---|
+| 1.1 | Ô `Loại` do phụ huynh **tự khai** quyết định vòng gọi → khai trẻ nhà khác là "người lớn" để né điều kiện "cần CẢ HAI phụ huynh" | §1.1: vòng gọi **suy ra từ nguồn đã xác minh**; `Loại` chỉ là nhãn hiển thị; không xác minh được ⇒ áp vòng chặt nhất |
+| 2.1 | Link Zalo "dùng một lần" chỉ chặn tái dùng **sau** khi tiêu thụ — không chặn chuyển tiếp/đánh cắp **trước** lần dùng đầu | §4.1: link **không tự cấp quyền**, ràng buộc người nhận, tiêu thụ nguyên tử khi đổi, 1 link/liên hệ, gỡ quyền ⇒ thu hồi link, link luôn bắt đầu ở **tiếng-không-hình** |
+| 3.1 | `Gọi` mở "hai chiều đầy đủ" **ngay khi bấm**, không đổ chuông → bé không được chọn | §6.1: `Gọi` = đổ chuông → bé chọn nghe; tách `Xem`/`Nói` (quyền giám hộ) khỏi `Gọi` (cuộc gọi); Giám sát chỉ `owner`/`parent`, kiểm ở server |
+| 5.1 | Ràng buộc "chưa có Web Push ⇒ chưa mở camera" **chỉ phủ vòng ngoài**; vòng **bé ↔ bé** mở camera cho gia đình khác mà không chịu ràng buộc | §5.1: ràng buộc phủ **mọi vòng cần duyệt**; "push đã có" định nghĩa **theo từng gia đình**, không phải cờ hạ tầng |
+| 6.1 | Lời nhắn thoại bậc 1 "Bi phát cho bé" — đưa tiếng người ngoài tới bé **không có bước bé nhận lời** | §3 điểm 3 + §7: lời nhắn là **thư**, Bi báo có thư, **bé bấm mới nghe** |
+
+Vá kèm cho các phát hiện NHẸ có cùng gốc: predicate AND kiểm tra liên tục (§3.1) · biên "vòng
+trong" (§1.2) · bé kết thúc được cuộc gọi (§3 điểm 4) · ba đồng hồ đóng **cả phiên** không chỉ mic
+(§6.2) · nhịp tim gắn `talk_session_id` · hạ bậc 20s không bỏ qua "cần-phụ-huynh-có-mặt" · nâng bậc
+muộn phải xác thực lại · luật đánh thức Bi (§9.5: mở màn Giám sát **không** đánh thức, cuộc gọi đến
+**không** đánh thức, "Bi ơi đi ngủ" **huỷ** mọi media grant).
+Chốt thêm: `Cần-phụ-huynh-có-mặt` **mặc định BẬT** (rời khỏi danh sách `[CHƯA QUYẾT]`).
+
+### Lần 2 (cuối Pha 3) — code frontend
+
+**Đã tự sửa (8 nhóm)**: container **1200px cố định** (bỏ thang nới 1360/1520 — ở 1920px cột `1fr`
+phình 429px) · bộ chọn người học giờ **đổi thật nội dung** (`mockData` khoá theo bé) · offline chỉ
+làm mờ **dữ liệu**, lối tắt giữ nguyên độ đậm và bấm được · nút "Thử lại" có hành vi thật ·
+khoảng cách tương phản (bỏ nhịp đều 12px trong nhóm; màn rỗng 8px trong nhóm / 40px giữa nhóm) ·
+focus ring **brand đặc** (bản 45% chỉ ~1.8–2.1:1, dưới ngưỡng 3:1) · hai hộp thoại có **bẫy tiêu
+điểm + trả tiêu điểm** · `--faint` không còn làm màu chữ.
+`api.js`: sau refresh token thành công, retry `404/500/402` **không còn logout oan** (chỉ 401 lần
+hai mới là hết phiên); 402 khi retry **có** bắn `bi:quota`; lỗi parse phân biệt theo `content-type`
+(`json` hỏng ⇒ `network`, HTML/text ⇒ `http`); `_lastOkAt` khoá theo `method:path`, chặn trần 200
+entry, **xoá khi logout** (tránh rò giờ chốt dữ liệu sang gia đình đăng nhập kế tiếp).
+
+**Bác bỏ, có lý do** (Codex gắn NGHIÊM TRỌNG nhưng mâu thuẫn với chính quyết định đã khoá):
+- *"Trạng thái đang tải có 0 phần tử cỡ 40px"* → `docs/UI_LAYOUT.md` §1d quy định đang-tải dùng
+  **khung xương giữ chỗ 48px**, không có chữ. Đúng thiết kế.
+- *"`wave.png` ở màn rỗng có ≥3 sắc bão hoà"* → quyết định chốt bắt buộc vẽ **Bi minh hoạ cỡ lớn ở
+  đúng màn rỗng**; và điều kiện dừng #5 đo trên trạng thái **có-việc-cần-làm** (nhiều màu nhất),
+  nơi chỉ có 1 sắc bão hoà.
+- *"Hardcode `DATA_EMPTY`, nút Cho phép/Từ chối không handler"* → Pha 3 là **mock-only** theo
+  Scope; backend tính năng Gọi chưa tồn tại (`CALL_SPEC` là spec, chưa code).
+- *"Khe 2 cột 24px sai dải khoảng cách"* → 24px là số **đã chốt** trong khối quyết định.
+- *"`opacity .4` không đạt AA"* → **đúng, nhưng là xung đột nội tại của quyết định** (`.4` vs điều
+  kiện dừng #6). Giữ `.4` theo chữ, ghi `[CHƯA QUYẾT]` ở `docs/UI_LAYOUT.md` §6 kèm số đo và giá
+  trị `.6` là mức đạt AA. **Cần user chốt.**
+
+**NHẸ — ghi nhận, KHÔNG sửa** (theo yêu cầu): `BiFace` không chặn khoá kế thừa từ `Object.prototype`
+(vd `state="constructor"`) · `styles.css` không reset thang `--text-*` mặc định của Tailwind nên luật
+"4 mức" chưa được cưỡng chế toàn app · chữ "Baloo 2" còn trong **comment** của `styles.css`,
+`KhamPhaPage.jsx`, `hoctap/shared.jsx` (code đã đúng, comment cũ) · `void DATA_*` che cảnh báo lint.
+
+## Trạng thái hệ thống
+
+- ⚠ **MÔI TRƯỜNG (máy Ubuntu hiện tại, xác minh 2026-07-11)**: lệnh `python` **KHÔNG có trên PATH**,
+  và `/usr/bin/python3` **THIẾU toàn bộ dependency** (`dotenv`, `chromadb`, `fastapi`, `edge_tts`,
+  `sounddevice`, `cv2`, `pygame`). Suite chỉ chạy được bằng **`.venv/bin/python tests/run_tests.py`**.
+  Chạy bằng `python3` trần sẽ crash ở Group 4 (`ModuleNotFoundError: chromadb`) và **trông giống
+  regression nhưng không phải**. (`PROJECT.md` vẫn ghi lệnh chuẩn là `python tests/run_tests.py` —
+  đúng cho máy Windows gốc; trên máy này phải dùng `.venv`.)
+- Backend **Phase 3** (BE Alignment, 6 cụm A–F) đã thi công xong — `docs/PLAN_BACKEND_PHASE3.md`;
+  điểm còn mở duy nhất là adapter cổng thanh toán (chờ tài khoản merchant).
+- Nhánh làm việc: `redesign/parent-app` (tách từ `fix/dau-tieng-viet` @ `634dbb6`).
+- Test: đầu phiên **775/775 PASS**; cuối phiên **774/775** — cái fail duy nhất là
+  `stress: safety filter pass tat ca`, test gọi **API LLM thật** với ngưỡng `n_unsafe <= 1`
+  (chính comment trong test ghi "cho phep toi da 1 block do nondeterminism cua real API").
+  Đợt này **không chạm file `.py` nào**, nên đây là flaky đã biết, không phải regression.
+- Frontend build: `npm run build` trong `frontend/parent_app` — exit 0.
+- Backend chạy rời khi cần test UI: uvicorn 8443 (ssl) + Vite 5173. Family test `robotbi_test`;
+  tài khoản rỗng `taikhoan_rong` trong family `empty_family`.
+- Nhánh chưa merge còn treo: `fix/dau-tieng-viet` (dấu tiếng Việt tầng dữ liệu — chờ user review),
+  `ui/trang-chu-v2` (mock cũ, đã bị bản Pha 3 thay thế), `docs/dong-bo-thiet-ke` (đã commit).
+
+## Quyết định đã khoá
+
+Nguồn chi tiết: `docs/DESIGN_SPEC.md` · `docs/UI_LAYOUT.md` · `docs/CALL_SPEC.md`.
 
 1. **Ba trục độc lập**: trình độ nội dung theo NGƯỜI HỌC (3–18) · role `child`/`member`/`owner`
    (`member` ≠ parent: không Giám sát, không Nhật ký người khác, không sửa `child_can_*`) ·
-   mood `playful`/`gọn` theo NGƯỜI XEM (≤10 playful, ≥11 gọn, phụ huynh ghi đè).
-2. **Lưới**: cột tường minh 1/2/3/4 (<768 / 768–1023 / 1024–1439 / ≥1440); thẻ ≤380px;
-   khe cố định 16px; dư ra lề ngoài; `grid-auto-rows:1fr`; hàng cuối không lẻ 1 thẻ.
-   Thẻ là NGOẠI LỆ — bốn màn chính không có lưới thẻ.
-3. **Chữ**: MỘT họ Be Vietnam Pro; thang 14/16/20/40; đúng 1 phần tử 40/màn;
-   line-height 40→1.2 (sàn cứng) · 20→1.4 · 16→1.6 · 14→1.5; tabular-nums; KPI 2 dòng.
-4. **Màu**: tím `#6D5FE8` = sắc bão hoà duy nhất; Toán–KHTN → `#0D9488`; màu nhóm chỉ sống
-   trong Học tập (pastel + glyph); đỏ chỉ cho DỪNG + cảnh báo an toàn; Trang chủ ≤2 sắc bão hoà.
-5. **Mascot Bi**: mặt = màn VUÔNG 1:1, chỉ đôi mắt (3 tham số), 5 trạng thái; không miệng/
-   ăng-ten/thân; mắt sáng nền đen; màn tối = ngủ = camera off; KHÔNG LED riêng; avatar 32px
-   mọi nơi, Bi lớn ăn mừng thì không; logo = mặt tối giản. Màu mắt: **[CHƯA QUYẾT]**.
-6. **Icon**: Lucide outline duy nhất, stroke 1.5/1.75, cỡ = chữ+4, active = viên nền (không
-   -filled); nav: house · SVG mặt Bi · book-open · trending-up · menu; DỪNG không icon;
-   emoji rời tầng dữ liệu (cột `emoji`→`icon`), giữ trong nội dung bài học; không icon 3D.
-7. **Trợ lý Bi**: FAB pill MỌI breakpoint (không khung ghim cạnh); Giám sát FAB góc TRÁI;
-   đang làm bài → GỠ KHỎI DOM; nộp xong → "Hỏi Bi cách giải".
-8. **Bốn màn + Thêm**: khuôn "câu 40 → thứ sống → việc làm được → danh sách hàng → FAB";
-   Trang chủ 3 chỉ số trần + 4 trạng thái (MẤT MẠNG = số cũ mờ + ghi giờ, không giả làm rỗng);
-   Giám sát 2 ô sống + nhóm thân thể Bi + 100dvh ≥1024; Học tập master-detail cùng route +
-   4 tab con; Theo dõi câu kết luận 40 + 4 KPI trần + biểu đồ không chú giải; Thêm 1 cột 560px.
-9. **Gọi + camera** (`docs/CALL_SPEC.md`): 3 vòng, bản ghi quyền per liên hệ, fail-closed,
-   Web Push/PWA trước khi mở camera vòng ngoài, 20s hạ bậc, 3 chế độ Xem/Nói/Gọi, mic 3 đồng
-   hồ, 3 bậc (lời nhắn thoại → tiếng 2 chiều → video), TURN bắt buộc; camera 3 trạng thái
-   Ngủ/Thức/Bố-mẹ-xem ("Bi thức thì Bi thấy"), "Bi ơi đi ngủ" không cần xin phép, Album của Bi.
+   mood `playful`/`gọn` theo NGƯỜI XEM (người học ≤10 → playful, ≥11 → gọn, phụ huynh ghi đè).
+   Bộ chọn người học chỉ hiện khi người xem có >1 người học.
+2. **Lưới**: BỎ CẢ `auto-fill` LẪN `auto-fit` — cột tường minh 1/2/3/4 (<768 / 768–1023 /
+   1024–1439 / ≥1440); thẻ ≤380px; khe cố định 16px; **dư ra lề ngoài**, không vào thẻ/khe;
+   `grid-auto-rows:1fr`; container 1200px. **Thẻ là NGOẠI LỆ** (chỉ khi bấm được / vật rời sắp
+   xếp lại được / nổi trên nội dung). Khoảng cách phải TƯƠNG PHẢN: trong nhóm 4–8px, giữa nhóm
+   32–48px.
+3. **Chữ**: MỘT họ Be Vietnam Pro (`--font-display: var(--font-body)`, bỏ Baloo 2); thang
+   14/16/20/40, tối đa 4 mức/màn; **đúng 1 phần tử cỡ 40 mỗi màn**; line-height 40→**1.2 (sàn
+   cứng — dấu tiếng Việt `ế ữ ộ ằ` chồng cao)** · 20→1.4 · 16→1.6 · 14→1.5; `tabular-nums`;
+   nhãn KPI 2 dòng `min-height` cố định.
+4. **Màu**: `--brand #6D5FE8` = sắc bão hoà DUY NHẤT. `--err` chỉ cho nút DỪNG + cảnh báo an
+   toàn. Trang chủ ≤2 sắc bão hoà. 5 màu nhóm môn (`--subj-*`) chỉ sống trong khu Học tập, làm
+   nền pastel + glyph, **KHÔNG BAO GIỜ làm màu chữ** (teal trên trắng chỉ 3.4:1 < AA 4.5:1).
+   `--shadow-clay` chỉ ở mood playful.
+5. **Mascot Bi**: mặt = màn VUÔNG 1:1, chỉ đôi mắt (3 tham số: cao/cong/nghiêng), 5 trạng thái
+   `ngu|thuc|nghe|vui|buon`; không miệng/ăng-ten/thân/vòng tròn. **Mắt TRẮNG `#FFFFFF`** trên
+   nền tối (`--bi-face: var(--ink)`) — **chốt 2026-07-10**. Màn tối = Bi ngủ = camera không chạy;
+   KHÔNG LED riêng. Avatar 32px mọi nơi kể cả cạnh cảnh báo; Bi lớn ăn mừng thì KHÔNG. Ảnh robot
+   đầy đủ (tay chân, ăng-ten) GIỮ LẠI, chỉ dùng ở empty state / onboarding / ăn mừng.
+   Logo = mặt Bi tối giản. Animation chỉ `transform`+`opacity`, bọc `prefers-reduced-motion`.
+6. **Icon**: Lucide outline duy nhất, stroke 1.5 (20–24px) / 1.75 (16–18px), cỡ = chữ + 4,
+   `currentColor`; active = viên nền + nhãn đậm (KHÔNG `-filled`); nav: `house` · SVG mặt Bi ·
+   `book-open` · `trending-up` · `menu`; DỪNG không icon (bát giác + chữ); **một component
+   `<Icon>` duy nhất**, không component nào gọi `lucide-react` trực tiếp. Emoji rời tầng dữ liệu
+   (backlog), giữ trong nội dung bài học.
+7. **Điều hướng**: bottom-nav <768 · **icon-rail 76px** 768–1439 · sidebar đầy ≥1440. Nav rút
+   còn **5 mục**: Trang chủ · **Giám sát** (giữ nguyên tên) · Học tập · Theo dõi · Thêm.
+   8 mục còn lại dồn vào "Thêm" (1 cột 560px canh giữa, **Nhật ký nằm ĐẦU**).
+   **Không xoá route, không xoá component màn nào.**
+8. **Trợ lý Bi**: FAB pill MỌI breakpoint; **XOÁ panel cố định "Hỏi Bi về hôm nay"**;
+   màn Giám sát FAB góc TRÁI (xa nút DỪNG); bé đang làm bài → **GỠ KHỎI DOM** (không phải
+   `display:none`); nộp xong → nhãn "Hỏi Bi cách giải". *(Bi giúp HỌC, không giúp QUA BÀI.)*
+9. **Trang chủ** (khuôn chung: câu 40 → thứ đang sống → việc làm được → danh sách hàng → FAB):
+   dải "việc cần làm" (chỗ DUY NHẤT dùng màu bão hoà) → hero avatar 32px + MỘT CÂU tiếng Việt
+   cỡ 40 + câu phụ 20 → **3 chỉ số TRẦN không thẻ** → 2 cột `2fr/1fr` gap 24 → FAB pill.
+   Bốn trạng thái: `DATA_ACTION` · `DATA_FULL` (màn ngắn lại, không gì thế chỗ) ·
+   `DATA_EMPTY` (**KHÔNG hiện `0`**, Bi minh hoạ lớn duy nhất ở đây) ·
+   `DATA_OFFLINE` (**số cũ mờ `.4` + ghi giờ + [Thử lại]; TUYỆT ĐỐI không đổi thành "chưa có
+   dữ liệu"** — phụ huynh sẽ tưởng con đang ngủ trong khi robot mất điện).
+10. **Gọi + camera** (`docs/CALL_SPEC.md`): 3 vòng; mỗi liên hệ = bản ghi quyền; **mọi ô mặc
+    định TẮT (fail-closed)**; gỡ quyền = cắt cuộc gọi ngay; **bé LUÔN có quyền không nghe**;
+    "Danh bạ của bé" ≠ "Bạn bè", không sinh tự động; Web Push/PWA trước khi mở camera vòng ngoài;
+    **20s không ai duyệt → HẠ BẬC tiếng-không-hình, KHÔNG phải mở khoá**; 3 chế độ Xem/Nói/Gọi
+    (mỗi nút mở thêm một chiều); mic 3 đồng hồ (30s im lặng · 10s nhịp tim · rời màn);
+    camera 3 trạng thái Ngủ/Thức/Bố-mẹ-xem (**"Bố mẹ xem" cố ý giống hệt "Thức"** — không có
+    trạng thái nào để làm giả thì không có sự yên tâm nào để đánh cắp); "Bi ơi đi ngủ" không
+    cần xin phép; Album của Bi lưu PC tại nhà, bé xem được; 3 bậc (lời nhắn thoại → tiếng 2
+    chiều chờ firmware → video chờ Robot Display + TURN).
+11. **Luật "thiết kế trước, dữ liệu sau"**: mọi hàm/component nhận `child_id` + `source` ngay
+    cả khi hôm nay là hằng số. **Không con số nào được hiện ra mà thiếu nguồn**, trừ khi có ghi
+    chú trung thực ngay dưới. Ghi nợ bằng `// TODO(child_id)`.
 
 ## Bảy điều kiện dừng (nghiệm thu UI — thay "khi thấy đẹp")
 
@@ -103,69 +312,113 @@
 6. Qua WCAG AA (đo bằng công cụ, không bằng mắt).
 7. Không vỡ ở 375 / 768 / 1024 / 1366×768 / 1920.
 
-## Đã lật quyết định cũ (Context 2026-07-09 thắng — ghi theo yêu cầu task)
+## Đã lật quyết định cũ
 
 | Quyết định cũ (nguồn) | Bị lật thành |
 |---|---|
-| Hai họ chữ display+body (DESIGN_SPEC/SYSTEM cũ, chốt 07-05) | MỘT họ Be Vietnam Pro; thang 14/16/20/40 thay thang 7 mức clamp 30→44 lh 1.1 |
-| "Giữ Toán & KHTN = tím theo code" (user quyết 2026-07-07) | Toán–KHTN `#0D9488`; màu nhóm chỉ trong Học tập, hạ thành pastel+glyph |
+| Hai họ chữ display+body (DESIGN_SPEC/SYSTEM cũ, chốt 07-05) | MỘT họ Be Vietnam Pro; thang 14/16/20/40 |
+| "Giữ Toán & KHTN = tím theo code" (user quyết 2026-07-07) | Toán–KHTN `#0D9488`; màu nhóm chỉ trong Học tập, pastel+glyph |
 | Lưới `repeat(auto-fill, minmax(220px,1fr))` (DESIGN_SPEC cũ mục 5) | BỎ cả auto-fill/auto-fit — cột tường minh 1/2/3/4, thẻ ≤380, khe 16 |
-| Sidebar đầy từ 768→1024 + khung chat Bi ghim cạnh phải từ xl (DESIGN_SYSTEM/SPEC cũ) | icon-rail 76px 768–1439, sidebar đầy ≥1440, Bi = FAB pill mọi breakpoint |
+| Sidebar đầy 768→1024 + khung chat Bi ghim cạnh phải từ xl | icon-rail 76px 768–1439, sidebar ≥1440, Bi = FAB pill mọi breakpoint |
 | "Ẩn hoàn toàn" chat Bi khi làm bài | GỠ KHỎI DOM (không phải ẩn CSS) |
-| Icon môn hướng 3D (3dicons CC0) + mascot vector đổi tư thế, khớp thân robot (SPEC/BRIEF cũ) | Không mua 3D; glyph Lucide trên ô pastel; mascot = mặt vuông chỉ mắt, không thân |
-| Giám sát "camera là hero" + Trang chủ 4 chỉ số thẻ + Học tập lưới môn (BRIEF/SPEC cũ) | 2 ô sống cùng cỡ · 3 chỉ số trần không thẻ · master-detail cùng route |
+| Icon môn 3D (3dicons CC0) + mascot vector khớp thân robot | Không mua 3D; glyph Lucide trên ô pastel; mascot = mặt vuông chỉ mắt |
+| Giám sát "camera là hero" + Trang chủ 4 chỉ số thẻ + Học tập lưới môn | 2 ô sống cùng cỡ · 3 chỉ số trần không thẻ · master-detail cùng route |
 | Mood gán theo màn (Học tập/Khám phá = mood bé) | Mood theo NGƯỜI XEM (tuổi người học + phụ huynh ghi đè) |
-| Màn ILI9488 3.5" 480×320 [đề xuất] + ST7796 4.0" (HARDWARE_FULL_PLAN 2.0, quyết định mua hàng #3) | Màn VUÔNG 1:1, model [CHƯA QUYẾT] — không đặt màn 3:2 |
-| "Privacy LED bắt buộc" cho camera V2 (HARDWARE_FULL_PLAN Phụ lục A) | KHÔNG LED riêng — màn hình là đèn báo; "Bố mẹ xem" giống hệt "Thức" |
-| Đỏ cho "cần cải thiện"/band mastery <60 (SPEC/SYSTEM cũ) | Đỏ chỉ cho DỪNG + cảnh báo an toàn; màu band <60 mới [CHƯA QUYẾT] |
-| "Video call chuyển V2, camera không dùng V1" (PLAN_BACKEND_V1 #6/#10) — vẫn đúng cho code V1 | Nhưng THIẾT KẾ làm trước: CALL_SPEC 3 bậc + camera 3 trạng thái (đợt này chỉ UI/spec) |
-| MASTER_PLAN "LOCKED, không tạo plan mới" | Snapshot lịch sử (initiative 2026-07-05 + HARDWARE_FULL_PLAN thay thế) |
-| Freeze Learning contract (PLAN_BACKEND_V1 §6.7) | ĐÃ MỞ cho các cụm Active Initiative (ghi chú tại chỗ) |
+| Màn ILI9488 3.5" 480×320 + ST7796 4.0" (3:2) | Màn VUÔNG 1:1, model [CHƯA QUYẾT] |
+| "Privacy LED bắt buộc" cho camera V2 (HARDWARE_FULL_PLAN Phụ lục A) | KHÔNG LED riêng — màn hình là đèn báo |
+| Đỏ cho "cần cải thiện"/band mastery <60 | Đỏ chỉ cho DỪNG + cảnh báo an toàn; màu band <60 [CHƯA QUYẾT] |
+| MASTER_PLAN "LOCKED, không tạo plan mới" | Snapshot lịch sử → đã lưu trữ `docs/_archive/` |
+| Freeze Learning contract (PLAN_BACKEND_V1 §6.7) | ĐÃ MỞ cho các cụm Active Initiative |
+| **Màu mắt Bi `[CHƯA QUYẾT]`** (8 chỗ trong 5 file, 2026-07-09) | **TRẮNG `#FFFFFF`** trên nền mặt tối — chốt 2026-07-10 |
+| **Màu 4 nhóm môn ngoài Toán–KHTN `[CHƯA QUYẾT]`** | Chốt đủ 5: `--subj-ngonngu/-toankh/-xahoi/-nangkhieu/-kynang` |
+| Trang chủ RỖNG "3 chỉ số hiện `0`, không Bi cỡ lớn" (UI_LAYOUT 1d cũ) | Chỉ số **biến mất hoàn toàn**; đây là chỗ DUY NHẤT vẽ Bi minh hoạ lớn |
+| Container thang nới `1200/1360/1520` (DESIGN_SPEC, chốt 07-07) | **1200px cố định** — dư bề rộng ra lề ngoài; thang nới làm cột `1fr` vượt trần 380px ở 1920px |
+| `Cần-phụ-huynh-có-mặt` mặc định `[CHƯA QUYẾT]` (CALL_SPEC §2.1) | **Mặc định BẬT** — fail-closed nghĩa là mặc định về phía ĐÓNG |
+| Vòng gọi quyết định bởi ô `Loại` người dùng chọn (CALL_SPEC §2.1) | Suy ra từ **nguồn đã xác minh**; `Loại` chỉ là nhãn hiển thị |
+| "Chưa có push ⇒ chưa mở camera **vòng ngoài**" (CALL_SPEC §5.1) | Phủ **mọi vòng cần duyệt** (vòng ngoài + bé ↔ bé) |
+| `Gọi` = "hai chiều đầy đủ" ngay khi bấm (CALL_SPEC §6.1) | `Gọi` phải **đổ chuông**, bé chọn nghe, bé kết thúc được |
+| Lời nhắn thoại: "Bi phát cho bé" (CALL_SPEC §7) | Bi **báo có lời nhắn**, bé bấm mới nghe |
 
-## File đã xoá (user xác nhận lần cuối 2026-07-10, xoá bằng `git rm` — khôi phục: `git restore --staged --worktree <file>` trước commit, hoặc từ lịch sử git sau commit)
+## File đã lưu trữ (`git mv` → `docs/_archive/`, KHÔNG xoá)
 
-| File | Lý do |
-|---|---|
-| `docs/EXECUTION_STATE.md` | Snapshot 2026-06-13, vai trò đã thuộc handoff này; không ai tham chiếu |
-| `docs/CODE_REVIEW_STATE.md` | Phiếu review 1 task 2026-06-13; template bỏ dùng |
-| `docs/SRS_Robot_Bi.md` (v1) | Sản phẩm offline/Ollama/mobile đã đảo ngược; SRS v2 thay vai |
-| `docs/robot_bi_master_plan_dashboard.html` | Trùng 100% MASTER_PLAN (nhúng markdown gốc); 0 tham chiếu |
-| `docs/Master Plan/` (8 PNG) | Ảnh plan cũ (suy đoán từ tên — user cần xác nhận nội dung); 0 tham chiếu |
-| `docs/FABLE_HARDWARE_PLAN_PROMPT.md` | Prompt một-lần đã sinh xong FULL_PLAN v2.0; re-run sẽ ngược quyết định màn vuông |
-| `docs/CLAUDE_AI_TRAIN_LOOP_CHARTER.md` | Hạ tầng wrapper/systemd/profiles đã xoá sạch 2026-07-06 |
-| `docs/FABLE_AI_TRAINING_LOOP_PROMPT.md` | Trùng ~70% charter trên; loop đã xây rồi gỡ |
-| `docs/api/.gitkeep` + `docs/architecture/.gitkeep` + `docs/security/.gitkeep` | 3 thư mục rỗng từ 2026-04-30; nội dung nằm ở file phẳng |
-| `docs/DESIGN_SYSTEM.md` | Đã GỘP phần đáng cứu (spacing/component/quy ước code) vào DESIGN_SPEC mục 4/12; để lại = nguồn sự thật thứ hai với 18 mâu thuẫn |
-| `docs/HARDWARE.md` | Đã GỘP 3 cụm còn giá trị (Gateway/camera sản xuất/protocol) vào HARDWARE_FULL_PLAN Phụ lục A.1 |
+| File | Lý do | Thay bởi |
+|---|---|---|
+| `docs/MASTER_PLAN.md` | Tự khai snapshot lịch sử ở dòng 2; số liệu dừng ở 2026-05-19 | `PROJECT.md` Active Initiative + `PLAN_BACKEND_V1/PHASE3` + `HARDWARE_FULL_PLAN` v2.1 |
 
-## Việc tiếp theo (sau đợt docs)
+Lý do đầy đủ + quy ước thư mục: `docs/_archive/README.md`.
+(13 file + 8 PNG khác đã bị `git rm` trong phiên 2026-07-10 trước đó theo xác nhận user —
+danh sách nằm trong commit `b0cea15`; khôi phục từ lịch sử git.)
 
-1. User xác nhận danh sách xoá ở trên → `git rm` → nghiệm thu grep → user review diff nhánh
-   `docs/dong-bo-thiet-ke` (KHÔNG commit hộ).
-2. Các **[CHƯA QUYẾT]** đang mở: màu mắt Bi · model màn TFT vuông 1:1 (quyết định mua hàng #3)
-   · giữ/bỏ 3 LED kỹ thuật giấu trong vỏ · màu band mastery <60 thay đỏ · vị trí Sổ lỗi +
-   Mastery trong trang môn · dữ liệu mẫu onboarding.
-3. Đợt code UI kế tiếp: áp DESIGN_SPEC mới vào `styles.css` + AppShell (một họ chữ, thang chữ
-   40/20/16/14, icon-rail 76px, FAB, teal Toán–KHTN) — Trang chủ v2 mock (`ed916cc`) phải chỉnh
-   theo khuôn mới; vá 7 lệch FE↔BE (`docs/BAO_CAO_DONG_BO_API.md` Bước 2 — cry realtime +
-   is_homework trước); role `member` (thêm `_KNOWN_FAMILY_ROLES` + bảng quyền API_CONTRACT §2).
-4. Nợ kỹ thuật đã ghi nhận (chỉ ghi, chưa sửa): watchdog `_mom_talking`
-   (streaming_router.py:237/246 — thiết kế = đồng hồ nhịp tim 10s trong CALL_SPEC §6);
-   `apiFetch` nuốt lỗi mạng thành "chưa có dữ liệu"; flashcard_renderer/engine không ghi
-   `learning_progress` (3 hệ học không nói chuyện); bảng streak theo `family_id`
-   (⚠ riêng `learning_progress` ĐÃ per-child từ slice A `0d647de` — prompt 2026-07-09 ghi
-   "cả hai chưa có child_id" là cũ một nửa, đã xác minh code); mất dấu tiếng Việt tầng dữ liệu
-   ("Rua Va Tho" — JSON truyện ĐÃ sửa trên nhánh `fix/dau-tieng-viet` 2026-07-10, phần .py chờ
-   duyệt theo `docs/BAO_CAO_DAU_TIENG_VIET.md`); PWA service worker chưa đăng ký (chặn Web Push → chặn duyệt gọi vòng ngoài);
-   WebRTC 1 chiều; `VideoCallManager` in-memory, contact chỉ có `name`; ticket store in-memory
-   đơn tiến trình.
-5. Việc docs còn lại CHƯA làm (ngoài phạm vi đợt này, user quyết sau): PRODUCT_PRINCIPLES
-   Nguyên tắc 6 "không rời khỏi nhà" ↔ server trung tâm + TURN (cần viết lại có phê duyệt);
-   STATUS_MAP mục 2 Parent App trỏ file đã xoá; ARCHITECTURE.md sửa sâu (router thiếu 9/26,
-   mục auth cũ, 5-provider); BACKLOG_Robot_Bi_v2 sync trạng thái; PERSONA thêm lớp tuổi 3–18
-   (age_style.py đã code, doc chưa ghi); WAKEWORD_GUIDE sửa tool path sang `scripts/`.
+## Nợ kỹ thuật đã ghi nhận (chỉ GHI, chưa sửa)
+
+1. `flashcard_renderer.py` / `flashcard_engine.py` **không ghi vào `learning_progress`** —
+   ba hệ học không nói chuyện với nhau. Bé học 40 thẻ trên robot → Trang chủ hiện `0`.
+2. Bảng **streak khoá theo `family_id`, thiếu `child_id`** → nhà nhiều bé dùng chung streak.
+   ⚠ Riêng `learning_progress` **ĐÃ per-child** từ slice A (`0d647de`) — prompt cũ ghi "cả hai
+   chưa có `child_id`" là sai một nửa, đã xác minh code.
+3. `/api/mom/start` đặt `_mom_talking=True`, chỉ `/api/mom/stop` gỡ → máy phụ huynh sập thì Bi
+   câm vĩnh viễn. Thiết kế trả nợ = **đồng hồ nhịp tim 10s** (`CALL_SPEC.md` §6.2).
+4. `manifest.json` lỗi syntax + `favicon.ico` 404 → **PWA hỏng ⇒ Web Push không chạy ⇒ chưa
+   được mở quyền camera cho vòng ngoài** (ràng buộc cứng `CALL_SPEC.md` §5.1).
+5. 12 file JSON trong `resources/` còn CRLF, repo còn lại LF, không có `.gitattributes` — PR riêng.
+6. `language_tutor.py` dict `_VI_EN`: chiều Anh→Việt trả thẳng giá trị không dấu ra UI
+   (`"cat"` → `"con meo"`). Cần tách "khoá so khớp" khỏi "dạng hiển thị".
+   ⚠ **KHÔNG đụng** `vi_normalize.py` / `emotion_analyzer.py` / `homework_classifier.py` /
+   `pronunciation_checker.py` — bảng từ khoá không dấu ở đó là **thiết kế đúng**.
+7. Emoji còn ở tầng dữ liệu (`MODULE_META` / `learning_items` / `LESSONS` cột `emoji`).
+8. PWA service worker chưa đăng ký · WebRTC 1 chiều · `VideoCallManager` in-memory, contact chỉ
+   có `name` · ticket store WebSocket in-memory đơn tiến trình.
+9. 7 lệch FE↔BE trong `docs/BAO_CAO_DONG_BO_API.md` (cry realtime + `is_homework` trước).
+10. Role `member` chưa có trong `_KNOWN_FAMILY_ROLES` (`auth.py`) — mới chỉ ghi trong
+    `API_CONTRACT.md` §2.
+
+## Chốt thêm 2026-07-10 (đợt 2 — user duyệt)
+
+1. **Bảng "Thêm"**: Nhật ký đứng ĐẦU (màn duy nhất phụ huynh mở hằng ngày); 4 nhóm phân tách bằng
+   **khoảng cách 48px**, không bằng khung/viền. Tên 4 nhóm chốt trong `nav.js` + `UI_LAYOUT.md` §5a.
+2. **Band mastery `<60%` = `var(--muted)`**, KHÔNG phải `--err`. Điểm thấp không phải lỗi — cùng lý
+   do streak có "ngày băng": sản phẩm này **không trừng phạt**.
+3. **Lời nhắn thoại**: "Bi báo có thư, bé bấm mới nghe" áp cho **MỌI VÒNG, kể cả mẹ**. Không ngoại
+   lệ cho người nhà. Bé từ chối thì thư ở lại hộp thư. `CALL_SPEC.md` §3 điểm 3 + §7.
+4. **`Cần-phụ-huynh-có-mặt` mặc định BẬT** — giữ nguyên, đã duyệt.
+5. **`--bi-face` KHÔNG đảo theo theme** (`DESIGN_SPEC.md` §14.1): mặt Bi luôn tối ở cả light lẫn
+   dark; `--bi-eye` luôn trắng. Nó là ảnh của một *thiết bị*, không phải bề mặt UI.
+   Code: `--bi-face: #1e1e2e` cứng trong `:root`, cố ý **vắng mặt** trong khối `.dark`.
+6. **Luật chữ đổi thành "KHÔNG QUÁ MỘT phần tử cỡ 40 mỗi màn"** (trước: "đúng MỘT"). Trạng thái
+   đang tải có 0 phần tử cỡ 40 và đó là hợp lệ.
+7. **Trang chủ có 5 trạng thái nghiệp vụ**: thêm **cảnh-báo-an-toàn** (`DATA_ALERT`) — chỗ DUY NHẤT
+   trên Trang chủ được dùng `--err` (nền `-soft` + glyph/viền `--err` + chữ `--ink`, theo LUẬT AA).
+8. **Bỏ `opacity: .4`** cho số liệu cũ ở trạng thái MẤT MẠNG → hạ **màu** `--ink` → `--muted`
+   (4.7:1, đạt AA). Xung đột "opacity .4 vs WCAG AA" **đã đóng**, không còn ngoại lệ nào cho
+   điều kiện dừng #6.
+
+## Các [CHƯA QUYẾT] đang mở
+
+- `--subj-*-soft` và `--brand-soft` cho dark mode (user cần xem khối `.dark` trước).
+- Model màn TFT vuông 1:1 (quyết định mua hàng #3, `HARDWARE_FULL_PLAN.md` §7.2).
+- Giữ hay bỏ 3 LED **kỹ thuật** giấu trong vỏ (nguồn/motor-armed/WiFi) — không liên quan quyết
+  định "không LED tín hiệu với người dùng" (đã chốt).
+- Vị trí Sổ lỗi + Mastery trong trang môn.
+- Dữ liệu mẫu onboarding cho tài khoản mới.
+- Hai câu hỏi thi công đã chuyển sang `docs/IDEA_BACKLOG.md` (cơ chế chống "hàng cuối lẻ 1 thẻ" ·
+  tỉ lệ ruột ô camera) — chốt khi dựng đúng bề mặt của chúng.
+- ⚠ **Nợ đồng bộ docs**: `docs/DESIGN_BRIEF.md` dòng ~419–420 vẫn liệt kê "màu band mastery <60"
+  là `[CHƯA QUYẾT]`. File này **ngoài Scope đợt 2**, chưa sửa — cần cập nhật ở đợt sau
+  (giá trị đúng: `var(--muted)`).
+- Nhóm `[CHƯA QUYẾT]` của `CALL_SPEC.md` §12 (ảnh liên hệ bắt buộc?, mặc định
+  "cần-phụ-huynh-có-mặt", bố cục form/thông báo, TTL link Zalo, TURN provider, trường Nhật ký).
+
+## Việc tiếp theo
+
+1. **User review `git diff` nhánh `redesign/parent-app`** → quyết commit (AI không commit hộ).
+2. Nghiệm thu 7 điều kiện dừng bằng công cụ thật (đo `getBoundingClientRect()` + contrast
+   checker ở 375 / 768 / 1024 / 1366×768 / 1920) — Pha 3 mới chỉ dựng, chưa đo.
+3. Áp khuôn mới cho 4 màn còn lại (Giám sát, Học tập, Theo dõi, Thêm) theo `docs/UI_LAYOUT.md`.
+4. Vá 7 lệch FE↔BE + thêm role `member` vào `_KNOWN_FAMILY_ROLES`.
+5. Việc docs còn lại: PRODUCT_PRINCIPLES nguyên tắc 6 "không rời khỏi nhà" ↔ TURN server (cần
+   viết lại có phê duyệt); STATUS_MAP §2 trỏ file đã xoá; ARCHITECTURE.md (router thiếu 9/26,
+   mục auth cũ); BACKLOG_Robot_Bi_v2 sync trạng thái; PERSONA thêm lớp tuổi 3–18;
+   WAKEWORD_GUIDE sửa tool path sang `scripts/`.
 6. ⚠ Cần user xác nhận riêng: **PROJECT.md ghi "5-provider chain" nhưng code là 6 provider**
-   (DeepSeek thứ 6 — `src/ai/ai_engine.py:23`); nếu đã duyệt thì sửa PROJECT.md + `python
-   sync.py`, nếu chưa thì là regression cần gỡ. `build_notebooklm.py` trỏ `docs/ROADMAP.md` +
-   SRS v1 (sắp xoá) — script stale, rà cùng đợt. `infra/systemd/claude-ai-train-loop.service.example`
-   mồ côi sau khi xoá charter (ngoài scope docs — chưa đụng).
+   (DeepSeek thứ 6 — `src/ai/ai_engine.py:23`). `build_notebooklm.py` trỏ `docs/ROADMAP.md` +
+   SRS v1 (đã xoá) — script stale. `infra/systemd/claude-ai-train-loop.service.example` mồ côi.

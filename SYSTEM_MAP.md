@@ -54,7 +54,7 @@ Robot Bi is a Python/FastAPI AI tutor robot project with a voice conversation lo
 | `src/living/` | Runtime-only Stage 1 living layer: state machine, micro moments, and audio-first proactive prompts. A recognized interaction creates a short recent-presence window; optional camera events may extend it. |
 | `src/memory/` | ChromaDB RAG manager plus smaller memory/progress placeholder or support files. Every op is family-scoped with an IDOR ownership check on mutate; the `_MAX_MEMORIES` cap is enforced on ALL add paths (auto + manual) via `_prune_to_capacity`, which evicts the OLDEST entries by timestamp; manual facts are whitespace-collapsed before storage to defuse multi-line prompt injection. |
 | `src/motion/` | Motor controller with simulation/serial/WebSocket paths plus navigation, follow-me, and dock helper modules. `MotorController._send` fast-fails (no inline reconnect holding the lock — a `stop` is never starved); `forward/backward/spin` clamp duration centrally to `_MAX_DURATION_MS` (5 s) so all callers share the physical safety cap. |
-| `src/safety/` | Safety filter for LLM/puppet text before TTS. `safety_filter.py` keeps its 3 hardcoded layers (topic classifier + blacklist + sentence cap) and ADDS an admin-configurable GLOBAL layer (`resources/safety_config.json`): extra blocklist words, extra blocked topics (refusal), default age/time/sleep policy, plus an in-memory block-monitoring buffer (counts + recent triggers, no child text stored). Module-level config is shared across all SafetyFilter instances and reloads on admin save without restart. |
+| `src/safety/` | Safety filter for LLM/puppet text before TTS. `safety_filter.py` keeps its 3 hardcoded layers (topic classifier + blacklist + sentence cap) and ADDS an admin-configurable GLOBAL layer (`resources/safety_config.json`): extra blocklist words, extra blocked topics (refusal), default age/time/sleep policy, plus an in-memory block-monitoring buffer (counts + recent triggers, no child text stored). Module-level config is shared across all SafetyFilter instances and reloads on admin save without restart. `check()` step 4 = LAYER-2 semantic gate (`output_classifier.py`): an LLM classifier (provider locked to Gemini `generateContent`, model/timeout in `config.json` `safety_classifier_*`, default `gemini-2.0-flash`/1.5s) judges the exact post-regex text before TTS/display to catch roleplay/paraphrase evasion; runs ONLY on regex-passed text (strictly additive — a regex block is never reopened), any error/timeout/missing-key/`SKIP_LLM` keeps the regex verdict (fail-safe, Bi is never silenced by classifier failure), unsafe → standard refusal + `classifier` layer in block stats; content is wrapped in sentinels and treated as DATA (anti-injection, zero-width neutralized); covers every child-facing output path because they all call `check()` (main loop voice/text/puppet, story engine, exam feedback/tips, learning-hub explain/question filtering, knowledge, YouTube titles). Red-team regression: `tests/run_tests.py` Group 119. |
 | `src/vision/` | Optional camera stream module, disabled by default with `CAMERA_ENABLED=false`; current machine has no camera. |
 
 ## 5. API Router Map
@@ -96,9 +96,13 @@ Robot Bi is a Python/FastAPI AI tutor robot project with a voice conversation lo
 
 ### Parent App — React + Vite SPA (rebuilt 2026-07, initiative "FE Rebuild + BE Alignment", branch 009-parent-app-rebuild)
 
-`frontend/parent_app/` contains a React 18 + Vite 5 SPA, rebuilt 100% on the v2 token set (now folded into `docs/DESIGN_SPEC.md`): semantic tokens only in `src/styles.css` (Tailwind v4 `@theme`, `.dark` variant, brand "Tím Bi" #6D5FE8/#8B7CF2, two Google font families in code — the 2026-07-09 design decisions (single Be Vietnam Pro family, explicit grid columns, icon-rail nav) are NOT applied to code yet — two moods (parent flat / kid playful `kid-surface` + clay buttons), lucide-react icons, 44px tap targets, dark mode via `.dark` class.
+`frontend/parent_app/` contains a React 18 + Vite 5 SPA on the token set defined by `docs/DESIGN_SPEC.md`: semantic tokens only in `src/styles.css` (Tailwind v4 `@theme`, `.dark` variant, brand "Tím Bi" #6D5FE8/#8B7CF2). The 2026-07-09/10 design decisions are applied to the shell and Trang chủ: **one** Google font family (Be Vietnam Pro; `--font-display` aliases `--font-body`), 4-step type scale `--text-s/m/l/hero` (14/16/20/40, line-heights 1.5/1.6/1.4/1.2), subject-group tokens `--subj-*` + `-soft`, mascot tokens `--bi-eye`/`--bi-face`. Two moods remain (parent flat / kid playful `kid-surface` + clay buttons); 44px tap targets; dark mode via `.dark` class. Remaining screens (Giám sát, Học tập, Theo dõi) still carry the pre-2026-07-09 layout.
 
-**Navigation**: react-router-dom SPA with Vietnamese non-accented routes registered in `src/app/App.jsx`; `AppShell` renders sidebar (≥768px) / bottom-nav + drawer (mobile), topbar h1 from nav label, dark-mode toggle. Menu is role-filtered by `navItemsFor()` in `src/app/nav.js`: owner/parent see all; child accounts see only whitelisted screens (Học tập, Khám phá, Cài đặt) plus permission-gated ones (`child_can_*`); a "Quản trị" item appears only for `is_admin`.
+**Icons & mascot**: `src/components/Icon.jsx` is the only module allowed to import `lucide-react` (kebab-case name registry, strokeWidth 1.5 at ≥20px / 1.75 below, `currentColor`). `src/components/BiFace.jsx` renders the mascot as a square rounded SVG — the picture of the robot's real 1:1 screen: white eyes (`--bi-eye`) on an always-dark face (`--bi-face`), no mouth, 5 states (`ngu`/`thuc`/`nghe`/`vui`/`buon`) expressed as height/curve/tilt of one pair of eyes. Screens migrated so far (`AppShell`, `TrangChuPage`) no longer import `lucide-react` directly.
+
+**Navigation**: react-router-dom SPA with Vietnamese non-accented routes registered in `src/app/App.jsx` (no route removed). `AppShell` renders three nav shapes — bottom-nav (<768px), 76px icon-rail (768–1439), full 240px sidebar (≥1440) — plus a "Thêm" overlay holding the remaining 9 items in 4 groups within a 560px centred column (Nhật ký first). Main nav is reduced to 4 primary items (Trang chủ · Giám sát · Học tập · Theo dõi) + Thêm; the Giám sát tab uses the `BiFace` SVG as its icon; active state is a pill background + bolder label. The Bi assistant is a pill FAB at every breakpoint (bottom-right; bottom-left on Giám sát, away from the DỪNG button) — the old pinned right-rail chat panel is gone. Menu is role-filtered by `navItemsFor()` / `primaryNavFor()` / `moreGroupsFor()` in `src/app/nav.js`, which now stores icon **names** rather than components: owner/parent see all; child accounts see only whitelisted screens (Học tập, Khám phá, Cài đặt) plus permission-gated ones (`child_can_*`); a "Quản trị" item appears only for `is_admin`.
+
+**Network errors vs empty data**: `apiFetchResult()` in `src/services/api.js` returns `{ data, error: null | 'network' | 'http' | 'empty', stale_at }` and remembers the last successful timestamp per path, so a screen can say "số liệu của 14:02" instead of pretending there is no data. `apiFetch()` is a thin unwrapper kept for the ~157 existing call sites.
 
 **Routes**: `/` Trang chủ (parent dashboard; child redirects to `/hoc-tap`), `/hoc-tap/*` (kid mood, spec 007 subject-first: subject grid → subject page → Lộ trình / Luyện theo bài / Luyện theo đề `?che-do=hsg|chuyen-cap|thi-thu` / Sổ lỗi + Mastery; ExamRunner with MCQ + TOEIC S&W recording, absolute-deadline timer, sessionStorage resume; create-exam by pasted text — file upload is a Phase 3 placeholder), `/theo-doi` (family-level stats + child selector stub for Phase 3 per-child), `/giam-sat` (spec 008 port: camera, mom-talk, joystick), `/nhat-ky` (conversations + emotions + special memories), `/nhip-sinh-hoat` (Routine UI mock-up per PLAN_BACKEND_V1 §5.6-5.8 — backend does not exist yet, all actions honest placeholders), `/nhiem-vu` (tasks + stars), `/kham-pha` (kid mood: videos + family YouTube allowlist, robot music + radio, word/voice quiz modal, stories, knowledge explorer), `/ban-be` and `/tai-khoan` (honest stubs pending Phase 3 social/quota backends), `/gia-dinh` (family members, child accounts + PIN, `child_can_*` permission toggles — owner manages), `/cai-dat` (child profiles, sleep hours, content & safety, robot WiFi; child role sees only WiFi + avatar placeholder), `/dang-nhap` (parent username/pw + child family-code → profile → PIN), `/quan-tri` (AdminApp).
 
@@ -112,11 +116,13 @@ Robot Bi is a Python/FastAPI AI tutor robot project with a voice conversation lo
 ```
 src/
   main.jsx             — React entry point (initTheme + App)
-  styles.css           — Design System v2 tokens (Tailwind v4 @theme, .dark variant,
-                         kid-surface/tabular utilities) — the only style source for the new app
-  app/                 — App.jsx (routes + HomeGate + QuanTriGate), AppShell.jsx (sidebar/
-                         bottom-nav/drawer/topbar/ToastHost), auth.jsx (AuthProvider/RequireAuth),
-                         robot.jsx (WS status + realtime events), nav.js (NAV_ITEMS + role filter),
+  styles.css           — Design tokens (Tailwind v4 @theme, .dark variant, 4-step type scale,
+                         --subj-*/--bi-* tokens, kid-surface/tabular/bi-blink utilities)
+                         — the only style source for the app
+  app/                 — App.jsx (routes + HomeGate + QuanTriGate), AppShell.jsx (bottom-nav/
+                         icon-rail/sidebar + "Thêm" panel + Bi FAB + ToastHost),
+                         auth.jsx (AuthProvider/RequireAuth), robot.jsx (WS status + realtime
+                         events), nav.js (NAV_ITEMS + MORE_GROUPS + role filters),
                          theme.js (dark-mode persistence)
   ui/                  — StateBox (loading/error/empty), Joystick (pointer-events, 150ms interval)
   services/api.js      — All API/WebSocket/auth helpers (kept from the old app, only extended:
@@ -128,7 +134,8 @@ src/
                          SubjectHomeView, RoadmapView, PracticeView (+AskBi), ErrorBookView,
                          ExamListView (+ExamBuilderPanel), ExamRunner, constants.js, shared.jsx
   pages/admin/         — AdminApp legacy (unchanged) + 9 section pages + admin-legacy.css
-  components/          — only AdminApp dependencies remain: ExamBuilder, Toast,
+  components/          — Icon.jsx (the ONLY lucide-react importer), BiFace.jsx (mascot SVG);
+                         plus AdminApp dependencies: ExamBuilder, Toast,
                          YouTubeChannelManager, admin/Toggle
   assets/robot/        — 9 mascot PNGs (DS v2 asset set)
 ```
@@ -197,3 +204,22 @@ Do not infer a current pass count from this file.
 - `src_brain/` is deprecated.
 - Current source root is `src/`.
 - Do not create or import from `src_brain/`.
+
+## 12. Token Map — Đọc gì cho loại task nào
+
+Suy từ cấu trúc thật của repo. Cột "ĐỪNG đọc" quan trọng ngang cột "CẦN đọc": nó chặn việc nuốt file thừa vào ngữ cảnh.
+Danh sách cấm đọc mặc định (`.env`, `runtime/`, `logs/`, `__pycache__/`) nằm ở `PROJECT.md` mục AI Context Routing — không lặp lại ở đây.
+
+| Loại task | File CẦN đọc | ĐỪNG đọc (nhiễu) |
+|---|---|---|
+| An toàn trẻ em / safety filter | `src/safety/safety_filter.py` · `output_classifier.py` (tầng 2) · `vi_normalize.py` · `manipulation_guard.py` · `emotion_risk_detector.py` · `resources/safety_config.json` · `config.json` (`safety_classifier_*`) · `tests/run_tests.py` Group 2 + 119 | `frontend/` · `src/api/routers/` · `firmware/` |
+| Prompt / persona / phân tầng tuổi | `src/ai/prompts.py` · `persona_manager.py` · `role_manager.py` · `age_style.py` · `ai_engine.py` · `tests/test_prompt_invariants.py` · `run_tests.py` Group 3 + 116 | `src/api/routers/` · `frontend/` · `resources/stories/` |
+| PII / rò rỉ ra cloud LLM | `src/safety/pii_filter.py` · `src/ai/ai_engine.py` · `src/main.py` | `frontend/` · `firmware/` |
+| Prompt injection (RAG / web search) | `src/web_search/search_engine.py` (`_PROMPT_INJECTION_PATTERNS`) · `src/memory/rag_manager.py` · `src/ai/ai_engine.py` | `src/api/routers/` · `frontend/` |
+| Thêm/sửa API endpoint | router đích trong `src/api/routers/` · `src/api/server.py` (mount) · `docs/API_CONTRACT.md` · `frontend/parent_app/src/services/api.js` | `src/ai/prompts.py` · `resources/` · `firmware/` |
+| Auth / JWT / phân quyền / ticket | `src/infrastructure/auth/auth.py` · `auth_router.py` · `family_router.py` · `ops_router.py` (ticket store) · `run_tests.py` Group 10b/10c/12/117 | `src/ai/` · `src/entertainment/` · `resources/` |
+| DB / schema | `src/infrastructure/database/db.py` · `PROJECT.md` §Current Database Schema Targets | `runtime/` (cấm) · `frontend/` |
+| Audio STT / TTS / mic | `src/audio/input/ear_stt.py` · `microphone_utils.py` · `src/audio/output/mouth_tts.py` · `PROJECT.md` §Protected Fixes | `src/api/routers/` · `frontend/` · `src/education/` |
+| UI Parent App | `docs/DESIGN_SPEC.md` · `docs/UI_LAYOUT.md` · `frontend/parent_app/src/styles.css` · component đích · `services/api.js` | `src/ai/` · `src/safety/` · `firmware/` · `tests/run_tests.py` |
+| Learning Hub / đề / quota | `learning_hub_router.py` · `exam_router.py` · `exam_upload_router.py` · `billing_router.py` · `docs/PLAN_BACKEND_PHASE3.md` | `src/audio/` · `src/motion/` · `firmware/` |
+| Firmware ESP32 | `firmware/*/*.ino` · `docs/HARDWARE_FULL_PLAN.md` | toàn bộ `src/` · `frontend/` |

@@ -10,7 +10,7 @@
 > Phạm vi: phần cứng thân robot (motor + audio + display + nguồn + vỏ). KHÔNG gồm firmware code.
 > Nguồn đối chiếu: `firmware/Robot_BI/Robot_BI.ino`, `firmware/ESP32S3_Mic_Test/`, `firmware/ESP32S3_Speaker_Test/`,
 > `docs/HARDWARE.md` v1.1 (đã gộp vào Phụ lục A.1), `docs/ARCHITECTURE.md`, `docs/SRS_Robot_Bi_v2.md`,
-> `docs/MASTER_PLAN.md`, `docs/PLAN_BACKEND_V1.md`, `PROJECT.md`.
+> `docs/_archive/MASTER_PLAN.md` (snapshot lịch sử, đã lưu trữ 2026-07-10), `docs/PLAN_BACKEND_V1.md`, `PROJECT.md`.
 > Quy ước nhãn: **[đề xuất]** = docs không chỉ định, đây là lựa chọn của người lập kèm phương án thay thế ·
 > **[CẦN ĐO/VERIFY]** = không được đoán, phải đo/kiểm trước khi chốt · **[chưa chắc]** = thông tin chưa xác nhận được.
 
@@ -162,7 +162,8 @@ Chức năng thuần phần mềm (LLM chain, Learning Hub, Parent App, quota/th
 > màn tròn; nguồn: phiên thiết kế 2026-07-09, spec mặt ở `docs/DESIGN_SPEC.md` mục 14):
 > - Màn **vuông 1:1**; **firmware vẽ đầy khung**; **góc bo do vỏ máy** (không trông chờ màn bo góc).
 > - Nội dung mặt: **chỉ đôi mắt sáng trên nền đen** (5 trạng thái: ngủ · thức · nghe · vui · buồn —
->   3 tham số chiều cao/độ cong/độ nghiêng của cùng đôi mắt). Màu mắt: **[CHƯA QUYẾT]**.
+>   3 tham số chiều cao/độ cong/độ nghiêng của cùng đôi mắt). Màu mắt: **TRẮNG `#FFFFFF` trên nền
+>   đen — đã chốt 2026-07-10**.
 > - **Màn tối = Bi ngủ = camera không chạy.** **KHÔNG có LED riêng** — màn hình chính là đèn báo.
 > - Hệ quả BOM: đề xuất ILI9488 3.5" 480×320 và ST7796 4.0" 480×320 (đều tỉ lệ 3:2) **không còn
 >   khớp đề bài** — cần chọn model TFT SPI vuông (ví dụ lớp màn 480×480 hoặc 720×720 IPS SPI/RGB,
