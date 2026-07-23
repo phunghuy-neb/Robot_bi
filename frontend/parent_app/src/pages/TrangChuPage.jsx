@@ -1,4 +1,3 @@
-import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../app/auth.jsx';
 import Icon from '../components/Icon.jsx';
@@ -7,6 +6,7 @@ import {
   DATA_ALERT,
   DATA_ACTION,
   DATA_FULL,
+  DATA_ONE,
   DATA_EMPTY,
   DATA_OFFLINE,
   DATA_LOADING,
@@ -15,163 +15,148 @@ import {
 import robotUrl from '../assets/robot/wave.png';
 
 // ── ĐỔI KỊCH BẢN XEM Ở ĐÂY ──
-// DATA_ALERT | DATA_ACTION | DATA_FULL | DATA_EMPTY | DATA_OFFLINE | DATA_LOADING
+// DATA_FULL (3 con) | DATA_ONE (1 con) | DATA_ALERT | DATA_ACTION | DATA_OFFLINE
+// | DATA_EMPTY | DATA_LOADING
 //
-// Tài khoản thật vẫn fail-closed về DATA_EMPTY khi màn chưa nối API. Chỉ test_parent
-// được dùng fixture có dữ liệu để review giao diện end-to-end.
-const DEFAULT_SCENARIO = DATA_EMPTY;
+// Tài khoản thật vẫn fail-closed về DATA_EMPTY khi màn chưa nối API. Chỉ test_parent được
+// dùng fixture có dữ liệu để review giao diện end-to-end.
+const DEFAULT_SCENARIO = DATA_FULL;
 void DATA_ALERT;
 void DATA_ACTION;
-void DATA_FULL;
+void DATA_ONE;
 void DATA_OFFLINE;
 void DATA_LOADING;
 
-// Khuôn chung của mọi màn (docs/UI_LAYOUT.md mục 0.5):
-//   một câu cỡ 40 → thứ đang sống → việc làm được → danh sách hàng cuộn được → Bi FAB.
-// Bi FAB do AppShell render (pill ở mọi breakpoint) — màn này KHÔNG tự vẽ FAB,
-// và KHÔNG còn panel "Hỏi Bi về hôm nay" ghim cạnh phải (quyết định 2026-07-09).
-
-// Dải CẢNH BÁO AN TOÀN — chỗ DUY NHẤT trên Trang chủ được dùng `--err`.
+// docs/UI_LAYOUT.md §1 — Trang chủ THUẦN THÔNG TIN. Ba nút hành động nhanh cũ (Tạm dừng /
+// Giao bài / Hỏi Bi) đã GỠ (§1a): Tạm dừng → Giám sát, Giao bài → Chi tiết từng con,
+// Hỏi Bi → lối tắt sidebar. Ngoại lệ DUY nhất có nút là khối cảnh báo.
 //
-// LUẬT AA (DESIGN_SPEC mục 10): nền `--err-soft` + chữ `--ink`; `--err` chỉ sống ở glyph và viền.
-// Đỏ đặc với chữ trắng KHÔNG đạt AA ở dark mode (--err dark = #f87171, chữ trắng ≈ 2.5:1),
-// nên cảnh báo nặng nhất của app vẫn phải đi qua đúng cái luật ấy.
-function AlertStrip({ alert }) {
+// Bi FAB do AppShell render (tròn, mọi breakpoint) — màn này KHÔNG tự vẽ FAB.
+//
+// Nhịp dọc dùng clamp(12px,2vw,24px) theo §0.2 (cấm đóng cứng px cho gap). Cỡ chữ giữ nguyên
+// thang 14/16/20/40 — cấm clamp/vw cho font-size (§0.6). MỘT breakpoint 1024 (Tailwind `lg`).
+const STACK_GAP = 'gap-[clamp(12px,2vw,24px)]';
+
+function initialOf(name) {
+  const last = name.trim().split(/\s+/).pop() || name;
+  return last.charAt(0).toUpperCase();
+}
+
+// Lời chào — đổi nội dung theo trạng thái (§1b). Phần tử cỡ 40 (text-hero) của màn; §0.6 cho phép
+// đúng một tiêu đề/lời chào cỡ 40 nhưng không bắt buộc.
+function Greeting({ greeting, staleAt, onRetry }) {
+  return (
+    <section className="flex items-start gap-3">
+      <BiFace state={greeting.biState} size={32} className="mt-1 shrink-0 rounded-lg" />
+      <div className="min-w-0">
+        <h1 className="text-hero font-bold">{greeting.title}</h1>
+        <p className="text-l text-muted">{greeting.subtitle}</p>
+        {staleAt && (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="mt-4 flex min-h-11 w-fit items-center gap-2 rounded-xl border border-line bg-surface px-4 text-m font-semibold text-ink hover:bg-surface-2"
+          >
+            <Icon name="rotate-cw" size={18} />
+            Thử lại
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// Khối cảnh báo — xếp chồng kiểu iPhone (§1c): 1 cảnh báo bung đầy đủ + phần còn lại thu thành
+// một dòng "Còn N khác". 3 hay 10 cảnh báo chiếm CÙNG chiều cao. 0 cảnh báo → không chiếm chỗ.
+// Đỏ đặc + chữ trắng KHÔNG đạt AA (DESIGN_SPEC §10), nên nút chính dùng brand (đạt AA);
+// đỏ chỉ sống ở nền err-soft, viền và glyph.
+function AlertBlock({ alerts }) {
+  if (!alerts.length) return null;
+  const [first, ...rest] = alerts;
   return (
     <section
       role="alert"
       aria-label="Cảnh báo an toàn"
-      className="flex flex-col gap-2 rounded-2xl border border-err bg-err-soft p-4 sm:flex-row sm:items-center"
+      className="rounded-2xl border border-err bg-err-soft p-4"
     >
-      <Icon name="alert-triangle" size={24} className="shrink-0 text-err" />
-      <div className="min-w-0 flex-1">
-        <p className="text-m font-semibold text-ink">{alert.text}</p>
-        <p className="text-s text-ink-2">{alert.detail}</p>
-      </div>
-      <Link
-        to={alert.to}
-        className="flex min-h-11 shrink-0 items-center rounded-xl border border-err bg-surface px-4 text-m font-semibold text-ink hover:bg-surface-2"
-      >
-        {alert.cta}
-      </Link>
-    </section>
-  );
-}
-
-// Dải "việc cần làm" — chỉ hiện khi có việc, và là chỗ DUY NHẤT trên Trang chủ
-// được dùng màu bão hoà. Một nút chính.
-function ActionStrip({ action }) {
-  return (
-    <section
-      aria-label="Việc cần làm"
-      className="flex flex-col gap-2 rounded-2xl bg-brand p-4 sm:flex-row sm:items-center"
-    >
-      <p className="min-w-0 flex-1 text-m font-semibold text-on-brand">
-        {action.text} · <span className="tabular">{action.time}</span>
-      </p>
-      <div className="flex shrink-0 gap-2">
-        <button
-          type="button"
-          className="min-h-11 rounded-xl bg-on-brand px-4 text-m font-semibold text-brand"
-        >
-          {action.primary}
-        </button>
-        <button
-          type="button"
-          className="min-h-11 rounded-xl px-4 text-m font-medium text-on-brand hover:bg-brand-strong"
-        >
-          {action.secondary}
-        </button>
-      </div>
-    </section>
-  );
-}
-
-// Bộ chọn người học — CHỈ hiện khi người xem có >1 người học.
-function ChildPicker({ learners, childId, onChange }) {
-  if (learners.length <= 1) return null;
-  return (
-    <label className="relative block shrink-0">
-      <span className="sr-only">Chọn người học</span>
-      <select
-        value={childId || ''}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-11 appearance-none rounded-xl border border-line bg-surface ps-3 pe-9 text-s font-medium text-ink"
-      >
-        {learners.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </select>
-      <Icon
-        name="chevron-down"
-        size={16}
-        className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-muted"
-      />
-    </label>
-  );
-}
-
-// Hero: avatar Bi 32px + MỘT CÂU tiếng Việt cỡ 40 + câu phụ cỡ 20.
-// Thứ to nhất trên màn là một câu, không phải một con số.
-// Đây là phần tử cỡ 40 DUY NHẤT của Trang chủ.
-function Hero({ hero, staleAt, onRetry }) {
-  return (
-    <section className="flex flex-col gap-2">
       <div className="flex items-start gap-2">
-        <BiFace state={hero.biState} size={32} className="mt-1.5 rounded-lg" />
-        <h2 className="min-w-0 text-hero font-bold">{hero.title}</h2>
+        <Icon name="alert-triangle" size={24} className="mt-0.5 shrink-0 text-err" />
+        <div className="min-w-0 flex-1">
+          <p className="text-m font-semibold text-ink">{first.text}</p>
+          <p className="text-s text-ink-2">{first.detail}</p>
+        </div>
       </div>
-      <p className="text-l text-muted">{hero.subtitle}</p>
-      {staleAt && (
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Link
+          to={first.to}
+          className="flex min-h-11 items-center rounded-xl bg-brand px-4 text-m font-semibold text-on-brand hover:bg-brand-strong"
+        >
+          Mở camera ngay
+        </Link>
         <button
           type="button"
-          onClick={onRetry}
-          className="mt-8 flex min-h-11 w-fit items-center gap-2 rounded-xl border border-line bg-surface px-4 text-m font-semibold text-ink"
+          className="flex min-h-11 items-center rounded-xl border border-line bg-surface px-4 text-m font-semibold text-ink hover:bg-surface-2"
         >
-          <Icon name="rotate-cw" size={18} />
-          Thử lại
+          Đã xử lý
         </button>
+      </div>
+      {rest.length > 0 && (
+        <p className="mt-3 text-s text-ink-2">
+          Còn {rest.length} cảnh báo khác ·{' '}
+          <Link to="/giam-sat" className="font-semibold text-ink underline">
+            Xem tất cả
+          </Link>
+        </p>
       )}
     </section>
   );
 }
 
-// Ba chỉ số TRẦN trên nền — KHÔNG thẻ, không viền, không bóng.
-// Phép thử: bỏ viền và bóng đi, người dùng có mất thông tin nào không? Không → bỏ.
-// Không con số nào hiện ra mà thiếu nguồn: thiếu nguồn thì ghi chú trung thực ngay dưới.
-function StatRow({ stats, stale = false }) {
-  // Ba chỉ số là ba nhóm rời nhau: cách 32px (48px từ md). Trong mỗi chỉ số: 4px.
-  //
-  // Số liệu CŨ hạ MÀU (--ink → --muted, 4.7:1 — đạt AA), KHÔNG hạ opacity.
-  // Làm mờ chữ để nói "cái này cũ" là bắt phụ huynh trả giá bằng khả năng đọc con số cuối cùng
-  // robot gửi về. Trạng thái "cũ" đã được nói bằng chữ ở câu phụ ("Số liệu bên dưới là của 14:02.").
+// Thẻ trạng thái con — MỘT DÒNG NGANG (§1e). Bấm vào → Chi tiết từng con (§6). Con có cảnh báo →
+// viền err + badge "Cần chú ý". Số con tuỳ gia đình → auto-fit (cấm auto-fill, §0.4).
+function ChildRow({ child, stale }) {
+  const att = child.row.needsAttention;
+  const info = [child.row.activity, child.row.location, child.row.duration, child.row.battery];
   return (
-    <section aria-label="Tóm tắt hôm nay" className="flex flex-wrap gap-x-8 gap-y-8 md:gap-x-12">
-      {stats.map((s) => (
-        <div key={s.key} className="flex flex-col gap-1">
-          <span className={`tabular text-l font-bold ${stale ? 'text-muted' : 'text-ink'}`}>{s.value}</span>
-          <span className="min-h-[42px] max-w-[16ch] text-s text-muted">{s.label}</span>
-          {/* --faint (#8a8aa3) chỉ đạt 3.4:1 trên --surface → KHÔNG dùng cho chữ. Chỉ icon/viền. */}
-          {s.note && <span className="max-w-[24ch] text-s text-muted italic">{s.note}</span>}
-        </div>
-      ))}
-    </section>
+    <Link
+      to={`/con/${child.id}`}
+      className={`flex min-h-16 items-center gap-3 rounded-2xl border bg-surface p-3 hover:bg-surface-2 ${
+        att ? 'border-err' : 'border-line'
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-m font-bold text-brand"
+      >
+        {initialOf(child.name)}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2">
+          <span className={`truncate text-m font-semibold ${stale ? 'text-muted' : 'text-ink'}`}>
+            {child.name}
+          </span>
+          <span
+            className={`shrink-0 rounded-full px-2 py-0.5 text-s font-medium ${
+              att ? 'bg-err-soft text-ink' : 'bg-surface-2 text-muted'
+            }`}
+          >
+            {child.row.badge}
+          </span>
+        </span>
+        <span className="mt-0.5 block truncate text-s text-muted">{info.join(' · ')}</span>
+      </span>
+      <Icon name="chevron-right" size={18} className="shrink-0 text-faint" />
+    </Link>
   );
 }
 
-// Danh sách hàng — không phải thẻ. Cuộn theo trang.
-function ActivityList({ activities, stale = false }) {
+function ChildList({ learners, stale }) {
   return (
-    <section aria-label="Hoạt động gần nhất">
-      <h3 className="text-m font-bold">Hoạt động gần nhất</h3>
-      <ul className="mt-2 flex flex-col">
-        {activities.map((a) => (
-          <li key={a.id} className="flex min-h-14 items-center gap-2 border-b border-line py-2 last:border-0">
-            <Icon name={a.icon} size={20} className="text-muted" />
-            <span className={`min-w-0 flex-1 text-m ${stale ? 'text-muted' : ''}`}>{a.text}</span>
-            <span className="tabular shrink-0 text-s text-muted">{a.time}</span>
+    <section aria-label="Trạng thái các con">
+      <ul className={`grid ${STACK_GAP} grid-cols-[repeat(auto-fit,minmax(300px,1fr))]`}>
+        {learners.map((c) => (
+          <li key={c.id}>
+            <ChildRow child={c} stale={stale} />
           </li>
         ))}
       </ul>
@@ -179,47 +164,61 @@ function ActivityList({ activities, stale = false }) {
   );
 }
 
-function RobotColumn({ robot, shortcuts, stale = false }) {
+// Ô "Vị trí robot" — placeholder viền đứt, badge "Sắp có" (§1b). Không giả vờ có dữ liệu.
+function RobotLocationBox() {
   return (
-    <section aria-label="Robot và lối tắt">
-      <h3 className="text-m font-bold">Robot & lối tắt</h3>
-      {/* Trạng thái robot là DỮ LIỆU → hạ màu khi mất mạng.
-          Lối tắt bên dưới là HÀNH ĐỘNG → giữ nguyên độ đậm, vẫn bấm được. */}
-      <div className="mt-2 flex items-center gap-2">
-        <BiFace state={robot.state} size={32} className="rounded-lg" />
-        <div className="min-w-0">
-          <div className={`truncate text-m ${stale ? 'text-muted' : ''}`}>{robot.text}</div>
-          <div className="truncate text-s text-muted">{robot.detail}</div>
-        </div>
+    <section
+      aria-label="Vị trí robot"
+      className="flex flex-col rounded-2xl border border-dashed border-line p-4"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-m font-bold text-ink">Vị trí robot</h2>
+        <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-s font-medium text-muted">
+          Sắp có
+        </span>
       </div>
-      <div className="mt-8 flex flex-col gap-2">
-        {shortcuts.map((s) => (
-          <Link
-            key={s.to}
-            to={s.to}
-            className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface px-4 text-m font-semibold text-ink hover:bg-surface-2"
-          >
-            <span className="flex-1">{s.label}</span>
-            <Icon name="chevron-right" size={18} className="text-faint" />
-          </Link>
-        ))}
-      </div>
+      <p className="mt-2 text-s text-muted">
+        Bản đồ vị trí robot trong nhà sẽ hiện ở đây khi tính năng sẵn sàng.
+      </p>
     </section>
   );
 }
 
-// Nhà mới: câu hero đổi thành lời mời, chỉ số BIẾN MẤT HOÀN TOÀN (không hiện `0`), một nút.
-// Đây là chỗ DUY NHẤT trên Trang chủ được vẽ Bi minh hoạ cỡ lớn (ảnh robot đầy đủ).
-function EmptyHome({ hero }) {
-  // Khoảng cách TƯƠNG PHẢN, không đều tăm tắp: câu + câu phụ là MỘT nhóm (8px);
-  // ảnh, nhóm chữ, và nút là ba nhóm rời (40px). Khoảng cách đều chính là thứ tạo
-  // cảm giác trống trải — không phải vì có quá nhiều khoảng trắng.
+// Ô "Nhắc nhở hôm nay" — CỐ ĐỊNH 3–4 dòng + "Xem tất cả" (§1f). Không nở theo số lượng.
+function RemindersBox({ reminders }) {
+  return (
+    <section
+      aria-label="Nhắc nhở hôm nay"
+      className="flex flex-col rounded-2xl border border-line bg-surface p-4"
+    >
+      <h2 className="text-m font-bold text-ink">Nhắc nhở hôm nay</h2>
+      <ul className="mt-2 flex flex-col gap-1">
+        {reminders.slice(0, 4).map((r) => (
+          <li key={r.id} className="flex items-baseline gap-2 text-s">
+            <span className="tabular shrink-0 text-muted">{r.time}</span>
+            <span className="min-w-0 flex-1 truncate text-ink">{r.text}</span>
+          </li>
+        ))}
+      </ul>
+      <Link
+        to="/nhac-nho"
+        className="mt-2 inline-flex w-fit items-center gap-1 text-s font-semibold text-brand"
+      >
+        Xem tất cả
+        <Icon name="chevron-right" size={16} />
+      </Link>
+    </section>
+  );
+}
+
+// Nhà mới (§1b rỗng): lời mời + Bi minh hoạ lớn — chỗ DUY nhất Trang chủ vẽ Bi cỡ lớn.
+function EmptyHome({ greeting }) {
   return (
     <div className="flex flex-col items-center py-6 text-center">
       <img src={robotUrl} alt="" className="h-40 w-40" />
       <div className="mt-10 flex flex-col items-center gap-2">
-        <h2 className="max-w-[20ch] text-hero font-bold">{hero.title}</h2>
-        <p className="max-w-[44ch] text-l text-muted">{hero.subtitle}</p>
+        <h1 className="max-w-[20ch] text-hero font-bold">{greeting.title}</h1>
+        <p className="max-w-[44ch] text-l text-muted">{greeting.subtitle}</p>
       </div>
       <Link
         to="/gia-dinh"
@@ -234,15 +233,21 @@ function EmptyHome({ hero }) {
 // Khung xương giữ đúng kích thước thật của từng khối; nhấp nháy chỉ bằng opacity.
 function HomeSkeleton() {
   return (
-    <div className="flex flex-col motion-safe:animate-pulse" aria-busy="true" aria-label="Đang tải Trang chủ">
+    <div
+      className={`flex flex-col ${STACK_GAP} motion-safe:animate-pulse`}
+      aria-busy="true"
+      aria-label="Đang tải Trang chủ"
+    >
       <div className="h-12 w-3/4 rounded-xl bg-surface-2" />
-      <div className="mt-2 h-7 w-1/2 rounded-lg bg-surface-2" />
-      <div className="mt-10 flex gap-8 md:gap-12">
+      <div className={`grid ${STACK_GAP} grid-cols-[repeat(auto-fit,minmax(300px,1fr))]`}>
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-16 w-24 rounded-lg bg-surface-2" />
+          <div key={i} className="h-16 rounded-2xl bg-surface-2" />
         ))}
       </div>
-      <div className="mt-10 h-56 rounded-2xl bg-surface-2" />
+      <div className={`grid ${STACK_GAP} lg:grid-cols-2`}>
+        <div className="h-28 rounded-2xl bg-surface-2" />
+        <div className="h-28 rounded-2xl bg-surface-2" />
+      </div>
     </div>
   );
 }
@@ -250,60 +255,24 @@ function HomeSkeleton() {
 export default function TrangChuPage() {
   const { user } = useAuth();
   const data = user?.username === 'test_parent' ? DATA_TEST_PARENT : DEFAULT_SCENARIO;
-  const [childId, setChildId] = useState(data.childId);
-
-  // Bộ chọn người học phải đổi được NỘI DUNG, không chỉ đổi chữ trong <select>.
-  // Câu hero của cảnh-báo / có-việc-cần-làm / mất-mạng nói về TÌNH HUỐNG, không về bé,
-  // nên chỉ trạng thái bình yên mới lấy câu hero theo bé.
-  const view = useMemo(() => {
-    const per = data.byChild?.[childId];
-    if (!per) return data;
-    return {
-      ...data,
-      hero: data.status === 'full' ? per.hero : data.hero,
-      stats: per.stats,
-      activities: per.activities,
-      action: data.status === 'action' ? per.action : null,
-    };
-  }, [data, childId]);
 
   if (data.status === 'loading') return <HomeSkeleton />;
-  if (data.status === 'empty') return <EmptyHome hero={data.hero} />;
+  if (data.status === 'empty') return <EmptyHome greeting={data.greeting} />;
 
-  // Số liệu cũ Ở LẠI và hạ MÀU xuống --muted — mất mạng không được giả làm "chưa có dữ liệu",
-  // và cũng không được làm chữ khó đọc. Lối tắt là HÀNH ĐỘNG: giữ nguyên độ đậm.
-  const stale = view.status === 'offline';
-
-  // TODO: nối apiFetchResult() — khi `error === 'network'` thì giữ số liệu cũ + stale_at,
-  // khi `error === 'empty'` mới được render trạng thái rỗng (services/api.js).
-  // Màn này còn chạy bằng dữ liệu giả, nên "Thử lại" = tải lại trang.
+  // Mất mạng: thông tin cũ Ở LẠI và hạ MÀU xuống --muted, KHÔNG giả làm "chưa có dữ liệu".
+  const stale = data.status === 'offline';
+  // Màn còn chạy bằng dữ liệu giả → "Thử lại" = tải lại trang. TODO: nối services/api.js.
   const onRetry = () => window.location.reload();
 
-  // Cảnh báo an toàn và "việc cần làm" không bao giờ cùng chiếm dải trên: an toàn thắng.
-  const strip = view.alert ? <AlertStrip alert={view.alert} /> : view.action ? <ActionStrip action={view.action} /> : null;
-
   return (
-    <div className="flex flex-col">
-      {strip}
-
-      <div className={strip ? 'mt-8' : ''}>
-        <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
-          <Hero hero={view.hero} staleAt={view.staleAt} onRetry={onRetry} />
-          <ChildPicker learners={view.children} childId={childId} onChange={setChildId} />
-        </div>
-      </div>
-
-      <div className="mt-10">
-        <StatRow stats={view.stats} stale={stale} />
-      </div>
-
-      {/* Khe 2 cột 24px là số ĐÃ CHỐT trong khối quyết định — không phải nhịp trong/giữa nhóm. */}
-      <div className="mt-10 lg:grid lg:grid-cols-[2fr_1fr] lg:items-start lg:gap-6">
-        <ActivityList activities={view.activities} stale={stale} />
-        <div className="mt-10 lg:mt-0">
-          {view.robot && <RobotColumn robot={view.robot} shortcuts={view.shortcuts} stale={stale} />}
-        </div>
-      </div>
+    <div className={`flex flex-col ${STACK_GAP}`}>
+      <Greeting greeting={data.greeting} staleAt={data.staleAt} onRetry={onRetry} />
+      <AlertBlock alerts={data.alerts} />
+      <ChildList learners={data.children} stale={stale} />
+      <section aria-label="Vị trí robot và nhắc nhở" className={`grid ${STACK_GAP} lg:grid-cols-2`}>
+        <RobotLocationBox />
+        <RemindersBox reminders={data.reminders} />
+      </section>
     </div>
   );
 }

@@ -1,257 +1,177 @@
 // Dữ liệu GIẢ cho màn Trang chủ (chưa nối API — không import services/api.js).
-// Đổi kịch bản xem ở biến SCENARIO đầu file TrangChuPage.jsx.
+// Đổi kịch bản xem ở biến DEFAULT_SCENARIO đầu file TrangChuPage.jsx.
 //
-// LUẬT "thiết kế trước, dữ liệu sau" (quyết định 2026-07-09):
-//   - Mọi khối nhận `child_id` + `source` ngay cả khi hôm nay là hằng số.
-//   - KHÔNG con số nào được hiện ra mà thiếu nguồn; nếu nguồn chưa đủ thì phải có
-//     ghi chú trung thực ngay dưới (field `note`).
-//   - Vì thế dữ liệu ở đây được khoá THEO TỪNG BÉ: bộ chọn người học phải đổi được nội dung,
-//     nếu không nó là một cái nút nói dối.
+// Bố cục theo docs/UI_LAYOUT.md §1 (viết lại 2026-07-23): Trang chủ THUẦN THÔNG TIN.
+//   §1e — mỗi con MỘT DÒNG NGANG: avatar chữ cái · tên + badge trạng thái · một dòng thông tin
+//         gộp (hoạt động · vị trí · thời lượng · pin) · mũi tên phải.
+//   §1e — KHÔNG ô số liệu lớn, KHÔNG dòng nhận xét cảm xúc: những thứ đó thuộc Chi tiết từng con.
+//   §1b/§1f — ô "Vị trí robot" (placeholder "Sắp có") + "Nhắc nhở hôm nay" (3–4 dòng cố định).
 //
-// Dữ liệu cố ý là TRƯỜNG HỢP XẤU NHẤT: nhãn tiếng Việt dài nhất có dấu, tên môn dài nhất.
-// Mockup nào đẹp nhờ dữ liệu đẹp là mockup nói dối.
+// Dữ liệu cố ý là TRƯỜNG HỢP XẤU NHẤT: tên có dấu dài nhất, nhãn dài nhất. Mockup nào đẹp nhờ
+// dữ liệu đẹp là mockup nói dối.
+//
+// LUẬT "thiết kế trước, dữ liệu sau" (quyết định 2026-07-09): mọi khối nhận child_id + source
+// ngay cả khi hôm nay là hằng số. `source` dưới đây là hằng số cho tới khi API thật nối vào.
 
 const CHILDREN = [
-  { id: 'c1', name: 'Nguyễn Minh Khuê' },
-  { id: 'c2', name: 'Nguyễn Hoàng Phương Uyên' },
-];
-
-// TODO(child_id): `source` hiện là hằng số. Khi flashcard_renderer/flashcard_engine ghi được
-// vào learning_progress và bảng streak có child_id, ba nguồn dưới đây mới nói chuyện với nhau.
-const BY_CHILD = {
-  c1: {
-    hero: {
-      biState: 'thuc',
-      title: 'Bé ổn.',
-      subtitle: 'Chủ yếu vui, có một lúc buồn hồi 15:40.',
-    },
-    stats: [
-      {
-        key: 'minutes',
-        label: 'Phút học cùng Bi',
-        value: '42',
-        source: 'learning_progress',
-        note: 'chưa tính giờ học trực tiếp với robot',
-      },
-      { key: 'exercises', label: 'Bài đã làm xong', value: '3', source: 'learning_progress', note: null },
-      { key: 'stars', label: 'Sao được thưởng', value: '12', source: 'tasks.stars', note: null },
-    ],
-    activities: [
-      {
-        id: 1,
-        time: '14:02',
-        icon: 'graduation-cap',
-        text: 'Luyện từ vựng Tiếng Anh — chủ đề “Đồ dùng học tập”',
-        source: 'learning_progress',
-      },
-      {
-        id: 2,
-        time: '13:40',
-        icon: 'check-circle-2',
-        text: 'Làm 5 câu Toán: phép nhân có nhớ trong phạm vi 1000',
-        source: 'learning_progress',
-      },
-      {
-        id: 3,
-        time: '11:05',
-        icon: 'book-open',
-        text: 'Nghe Bi kể chuyện “Rùa và Thỏ” rồi kể lại bằng lời của mình',
-        source: 'conversations',
-      },
-      {
-        id: 4,
-        time: '09:30',
-        icon: 'star',
-        text: 'Hoàn thành nhiệm vụ buổi sáng: gấp chăn và chuẩn bị cặp sách',
-        source: 'tasks',
-      },
-    ],
-    action: {
-      text: 'Dì Lan muốn gọi cho Minh Khuê',
-      time: '16:20',
-      primary: 'Cho phép',
-      secondary: 'Từ chối',
+  {
+    id: 'c1',
+    name: 'Nguyễn Minh Khuê',
+    source: 'learning_progress',
+    row: {
+      badge: 'Đang học',
+      activity: 'Luyện từ vựng Tiếng Anh',
+      location: 'Phòng học',
+      duration: '42 phút hôm nay',
+      battery: 'Pin robot 82%',
+      needsAttention: false,
     },
   },
-  c2: {
-    hero: {
-      biState: 'vui',
-      title: 'Bé học rất chăm hôm nay.',
-      subtitle: 'Vui gần như cả ngày, không có lúc nào buồn.',
-    },
-    stats: [
-      {
-        key: 'minutes',
-        label: 'Phút học cùng Bi',
-        value: '108',
-        source: 'learning_progress',
-        note: 'chưa tính giờ học trực tiếp với robot',
-      },
-      { key: 'exercises', label: 'Bài đã làm xong', value: '11', source: 'learning_progress', note: null },
-      { key: 'stars', label: 'Sao được thưởng', value: '7', source: 'tasks.stars', note: null },
-    ],
-    activities: [
-      {
-        id: 1,
-        time: '15:12',
-        icon: 'graduation-cap',
-        text: 'Luyện Tiếng Việt — Chính tả: phân biệt “ch/tr” và “s/x”',
-        source: 'learning_progress',
-      },
-      {
-        id: 2,
-        time: '14:30',
-        icon: 'check-circle-2',
-        text: 'Thi thử Khoa học tự nhiên: 18/20 câu đúng',
-        source: 'learning_progress',
-      },
-      {
-        id: 3,
-        time: '10:15',
-        icon: 'book-open',
-        text: 'Đọc hiểu đoạn văn “Cây tre Việt Nam” và trả lời câu hỏi',
-        source: 'conversations',
-      },
-    ],
-    action: {
-      text: 'Bà ngoại muốn gọi cho Phương Uyên',
-      time: '17:05',
-      primary: 'Cho phép',
-      secondary: 'Từ chối',
+  {
+    id: 'c2',
+    name: 'Nguyễn Hoàng Phương Uyên',
+    source: 'learning_progress',
+    row: {
+      badge: 'Đang nghỉ',
+      activity: 'Vừa nghe Bi kể chuyện',
+      location: 'Phòng khách',
+      duration: '108 phút hôm nay',
+      battery: 'Pin robot 82%',
+      needsAttention: false,
     },
   },
-};
-
-const SHORTCUTS = [
-  { label: 'Giao bài cho bé', to: '/hoc-tap' },
-  { label: 'Xem nhật ký', to: '/nhat-ky' },
+  {
+    id: 'c3',
+    name: 'Trần Nguyễn Bảo Long',
+    source: 'learning_progress',
+    row: {
+      badge: 'Rảnh',
+      activity: 'Chưa học hôm nay',
+      location: 'Chưa rõ vị trí',
+      duration: '0 phút hôm nay',
+      battery: 'Pin robot 82%',
+      needsAttention: false,
+    },
+  },
 ];
 
-const ROBOT = {
-  state: 'thuc',
-  text: 'Bi đang thức ở phòng học',
-  detail: 'Pin 82% · cập nhật 5 phút trước',
-  source: 'robot/status',
-};
+// Nhắc nhở CỐ ĐỊNH 3–4 dòng (§1f) — không nở theo số lượng; phần dư đi vào "Xem tất cả".
+const REMINDERS = [
+  { id: 1, time: '16:00', text: 'Nhắc Minh Khuê uống nước' },
+  { id: 2, time: '17:30', text: 'Giờ làm bài tập về nhà' },
+  { id: 3, time: '19:00', text: 'Đọc sách cùng bé 15 phút' },
+  { id: 4, time: '20:30', text: 'Chuẩn bị cặp sách cho ngày mai' },
+];
 
-function base(childId) {
-  const c = BY_CHILD[childId] || BY_CHILD.c1;
+// Gắn cờ "cần chú ý" cho đúng đứa trẻ có cảnh báo (§1e: nối cảnh báo với đúng con).
+function withAttention(children, id) {
+  return children.map((c) =>
+    c.id === id ? { ...c, row: { ...c.row, needsAttention: true, badge: 'Cần chú ý' } } : c,
+  );
+}
+
+function base(children) {
   return {
-    children: CHILDREN,
-    childId,
-    byChild: BY_CHILD,
-    hero: c.hero,
-    stats: c.stats,
-    activities: c.activities,
-    robot: ROBOT,
-    shortcuts: SHORTCUTS,
-    action: null,
-    alert: null,
+    children,
+    reminders: REMINDERS,
+    alerts: [],
     staleAt: null,
+    greeting: {
+      biState: 'thuc',
+      title: 'Mọi thứ đều ổn.',
+      subtitle:
+        children.length > 1
+          ? `${children.length} bé đang có một ngày bình yên cùng Bi.`
+          : 'Bé đang có một ngày bình yên cùng Bi.',
+    },
   };
 }
 
-// ── 0. Cảnh báo an toàn — chỗ DUY NHẤT trên Trang chủ được dùng `--err` ──
-//     Câu cỡ 40 nói VIỆC PHẢI LÀM, không nói số.
+// ── Bình yên — thường ngày, KHÔNG cảnh báo (đây là màn mục tiêu của phiên dựng lại) ──
+// Nhiều con (3) và một con: hai trạng thái nghiệm thu 1–3 con.
+export const DATA_FULL = { ...base(CHILDREN), status: 'full' };
+export const DATA_ONE = { ...base([CHILDREN[0]]), status: 'full' };
+
+// ── Có cảnh báo an toàn — lời chào đổi, khối cảnh báo chèn ngay sau (§1b/§1c/§1d) ──
 export const DATA_ALERT = {
-  ...base('c1'),
+  ...base(withAttention(CHILDREN, 'c1')),
   status: 'alert',
-  alert: {
-    text: 'Bi nghe thấy tiếng khóc lúc 15:20',
-    detail: 'Phòng học · đoạn ghi đã lưu trên máy ở nhà',
-    cta: 'Mở Giám sát',
-    to: '/giam-sat',
-    source: 'events.cry_detected',
-  },
-  hero: {
-    biState: 'buon',
-    title: 'Bé cần bố mẹ xem ngay.',
-    subtitle: 'Bi vẫn ở cạnh bé. Số liệu học hôm nay ở bên dưới.',
-  },
-};
-
-// ── 1. Có việc cần làm — dải trên hiện, là chỗ DUY NHẤT dùng màu bão hoà ──
-export const DATA_ACTION = {
-  ...base('c1'),
-  status: 'action',
-  action: BY_CHILD.c1.action,
-  hero: {
-    biState: 'nghe',
-    title: 'Bé cần bố mẹ giúp một việc.',
-    subtitle: 'Có một cuộc gọi đang chờ bố mẹ duyệt. Bé vẫn học bình thường.',
-  },
-};
-
-// ── 2. Bình yên — dải trên biến mất, màn NGẮN LẠI. Không có gì thế chỗ. ──
-export const DATA_FULL = { ...base('c1'), status: 'full' };
-
-// Fixture riêng cho tài khoản test_parent. Giữ nguyên dữ liệu stress-test của DATA_FULL,
-// chỉ ánh xạ đúng hai hồ sơ demo đã seed trong test_family để bộ chọn bé không nói dối.
-const TEST_PARENT_PRIMARY_ID = 'demo_test_parent_minh_anh';
-const TEST_PARENT_SECONDARY_ID = 'demo_test_parent_gia_huy';
-const TEST_PARENT_BY_CHILD = {
-  [TEST_PARENT_PRIMARY_ID]: BY_CHILD.c1,
-  [TEST_PARENT_SECONDARY_ID]: BY_CHILD.c2,
-};
-
-export const DATA_TEST_PARENT = {
-  ...DATA_FULL,
-  children: [
-    { id: TEST_PARENT_PRIMARY_ID, name: 'Minh Anh' },
-    { id: TEST_PARENT_SECONDARY_ID, name: 'Gia Huy' },
+  alerts: [
+    {
+      id: 'a1',
+      text: 'Dấu hiệu tiếng khóc kéo dài gần Bi Đậu',
+      detail: 'Phòng học · đoạn ghi đã lưu trên máy ở nhà · 15:20',
+      to: '/giam-sat',
+      source: 'events.cry_detected',
+    },
   ],
-  childId: TEST_PARENT_PRIMARY_ID,
-  byChild: TEST_PARENT_BY_CHILD,
-  hero: TEST_PARENT_BY_CHILD[TEST_PARENT_PRIMARY_ID].hero,
-  stats: TEST_PARENT_BY_CHILD[TEST_PARENT_PRIMARY_ID].stats,
-  activities: TEST_PARENT_BY_CHILD[TEST_PARENT_PRIMARY_ID].activities,
+  greeting: {
+    biState: 'buon',
+    title: 'Có 1 việc cần bạn xem.',
+    subtitle: 'Bi vẫn ở cạnh bé.',
+  },
 };
 
-// ── 3. Nhà mới — chỉ số BIẾN MẤT HOÀN TOÀN (không hiện `0`), một nút, Bi minh hoạ lớn ──
+// Giữ export cũ để import không gãy — ánh xạ "cuộc gọi chờ duyệt" thành một cảnh báo mềm.
+export const DATA_ACTION = {
+  ...base(CHILDREN),
+  status: 'alert',
+  alerts: [
+    {
+      id: 'call1',
+      text: 'Dì Lan muốn gọi cho Minh Khuê',
+      detail: 'Cuộc gọi đang chờ bạn duyệt · 16:20',
+      to: '/lien-lac',
+      source: 'call.pending',
+    },
+  ],
+  greeting: {
+    biState: 'nghe',
+    title: 'Có 1 việc cần bạn xem.',
+    subtitle: 'Một cuộc gọi đang chờ duyệt. Bé vẫn học bình thường.',
+  },
+};
+
+// ── Mất mạng — thông tin CŨ ở lại, hạ màu + ghi giờ; KHÔNG giả làm "chưa có dữ liệu" (§8) ──
+export const DATA_OFFLINE = {
+  ...base(CHILDREN),
+  status: 'offline',
+  staleAt: '14:02',
+  greeting: {
+    biState: 'ngu',
+    title: 'Không kết nối được với robot.',
+    subtitle: 'Thông tin bên dưới là của 14:02.',
+  },
+};
+
+// ── Nhà mới — chưa có con nào: lời mời + Bi minh hoạ lớn, không hiện dòng con nào ──
 export const DATA_EMPTY = {
   status: 'empty',
   children: [],
-  childId: null,
-  byChild: {},
-  action: null,
-  alert: null,
-  hero: {
+  reminders: [],
+  alerts: [],
+  staleAt: null,
+  greeting: {
     biState: 'vui',
     title: 'Chào bố mẹ, hãy cho Bi gặp bé nhé.',
     subtitle: 'Khi bé bắt đầu học và trò chuyện, ngày của bé sẽ hiện ở đây.',
   },
-  stats: [],
-  activities: [],
-  robot: null,
-  shortcuts: [],
-  staleAt: null,
-};
-
-// ── 4. Mất mạng — số liệu CŨ mờ đi + ghi giờ. TUYỆT ĐỐI không giả làm "chưa có dữ liệu": ──
-//     phụ huynh sẽ tưởng con đang ngủ trong khi robot mất điện.
-export const DATA_OFFLINE = {
-  ...base('c1'),
-  status: 'offline',
-  hero: {
-    biState: 'ngu',
-    title: 'Không kết nối được với robot.',
-    subtitle: 'Số liệu bên dưới là của 14:02.',
-  },
-  robot: { ...ROBOT, state: 'ngu', text: 'Không rõ Bi đang ở đâu', detail: 'Lần cuối thấy lúc 14:02' },
-  staleAt: '14:02',
 };
 
 export const DATA_LOADING = {
   status: 'loading',
   children: [],
-  childId: null,
-  byChild: {},
-  action: null,
-  alert: null,
-  hero: null,
-  stats: [],
-  activities: [],
-  robot: null,
-  shortcuts: [],
+  reminders: [],
+  alerts: [],
   staleAt: null,
+  greeting: null,
+};
+
+// Fixture riêng cho tài khoản test_parent — ánh xạ đúng hai hồ sơ demo đã seed trong test_family.
+export const DATA_TEST_PARENT = {
+  ...base([
+    { ...CHILDREN[0], id: 'demo_test_parent_minh_anh', name: 'Minh Anh' },
+    { ...CHILDREN[1], id: 'demo_test_parent_gia_huy', name: 'Gia Huy' },
+  ]),
+  status: 'full',
 };
