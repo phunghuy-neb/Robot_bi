@@ -91,28 +91,30 @@ Robot Bi is a Python/FastAPI AI tutor robot project with a voice conversation lo
 
 | Folder | Files |
 |---|---|
-| `frontend/parent_v2/` | **Parent App chính thức (từ 2026-07-22).** Prototype UI, **mock 100%**, chưa nối API thật, chưa git-track. |
-| `frontend/parent_app/` | **DEPRECATED (2026-07-22).** React + Vite SPA. Source in `src/`; build output in `dist/`; `package.json`, `vite.config.js`, `index.html` (Vite mount shell), `manifest.json`, `sw.js`, `icon-192.png`, `icon-512.png`. |
+| `frontend/parent_v2/` | **Tham chiếu thiết kế (từ 2026-07-23).** Prototype UI, mock 100%, untracked — ~90 ảnh chụp + hướng IA. KHÔNG phát triển thêm, KHÔNG xoá. |
+| `frontend/parent_app/` | **Parent App chính thức (lại từ 2026-07-23).** React + Vite SPA. Source in `src/`; build output in `dist/`; `package.json`, `vite.config.js`, `index.html` (Vite mount shell), `manifest.json`, `sw.js`, `icon-192.png`, `icon-512.png`. |
 | `frontend/robot_display/` | `index.html`, `face.html`, `flashcard.html`, `.codex`. |
 
-### Quan hệ `parent_v2` ↔ `parent_app` (chốt 2026-07-22)
+### Quan hệ `parent_app` ↔ `parent_v2` (đảo ngược 2026-07-23)
 
-`frontend/parent_v2/` is the official Parent App; `frontend/parent_app/` is **DEPRECATED but must
-not be deleted yet**. Reason: `parent_app/src/services/api.js` holds ~150 functions already matched
-to the real contract (JWT/ticket auth, camera, WebSocket, `child_can_*` flags, family scoping),
-while `parent_v2` is currently **100% mock**. Deleting before the port finishes would destroy the
-API-binding layer — the most expensive part. `parent_app` receives **no new development**; it is
-read-only reference for porting. It may be deleted only after `parent_v2` runs against the real API.
+`frontend/parent_app/` is the official Parent App again (React + Vite). The 2026-07-22 switch to
+`parent_v2` was **reversed on 2026-07-23**. Reason: `parent_app/src/services/api.js` holds ~150
+functions already matched to the real contract (JWT/ticket auth, camera, WebSocket, `child_can_*`
+flags, family scoping); discarding that to rebuild `parent_v2` (which is 100% mock) would cost
+months. The original reason for abandoning `parent_app` — vertical overflow forcing a scroll — was
+not an architectural bug but old layout not yet following the new spec; `parent_v2` would overflow
+the same way. `parent_app` receives new development going forward; `parent_v2` is kept **read-only
+as a design reference** (~90 screenshots + IA direction), not developed, not deleted.
 
-Two behaviours in `PROJECT.md` Protected Fixes (`loadThreads()`, `showThreadDetail()`) currently
-live in `parent_app` and must be ported to `parent_v2`.
+Two behaviours in `PROJECT.md` Protected Fixes (`loadThreads()`, `showThreadDetail()`) live in
+`parent_app` — the official app — and are protected there.
 
-### Parent App (DEPRECATED bản `parent_app`) — React + Vite SPA
+### Parent App (bản `parent_app`) — React + Vite SPA
 
-> ⚠ Đoạn dưới mô tả `frontend/parent_app/`, nay **DEPRECATED**. Bản chính thức là
-> `frontend/parent_v2/`. Giữ đoạn này vì đây là bản kiểm kê những gì phải port sang `parent_v2`.
-> Luật thiết kế hiện hành (5 tab, 1 breakpoint 1024, container 1440px, `auto-fit`, FAB tròn,
-> font theo bề mặt) nằm ở `docs/DESIGN_SPEC.md` + `docs/UI_LAYOUT.md` — **không phải đoạn này**.
+> Đoạn dưới mô tả `frontend/parent_app/`, **app chính thức**. Luật thiết kế hiện hành (5 tab,
+> 1 breakpoint 1024, container 1440px, `auto-fit`, FAB tròn, font theo bề mặt) nằm ở
+> `docs/DESIGN_SPEC.md` + `docs/UI_LAYOUT.md`; code hiện tại **chưa theo hết** luật này (đó chính là
+> việc phải dựng lại), phần token bên dưới là kiểm kê hiện trạng code, không phải luật thiết kế.
 
 `frontend/parent_app/` contains a React 18 + Vite 5 SPA on the pre-2026-07-22 token set: semantic tokens only in `src/styles.css` (Tailwind v4 `@theme`, `.dark` variant, brand "Tím Bi" #6D5FE8/#8B7CF2), one Google font family (Be Vietnam Pro; `--font-display` aliases `--font-body`), 4-step type scale `--text-s/m/l/hero` (14/16/20/40, line-heights 1.5/1.6/1.4/1.2), subject-group tokens `--subj-*` + `-soft` (these moved to `docs/LEARNING_SPACE.md` on 2026-07-22), mascot tokens `--bi-eye`/`--bi-face`. Two moods remain (parent flat / kid playful `kid-surface` + clay buttons); 44px tap targets; dark mode via `.dark` class.
 

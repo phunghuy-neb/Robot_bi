@@ -1,5 +1,7 @@
 # Learning Space — Bố cục & Wireframe
 
+> Công cụ đang cân nhắc: xem `IDEA_BACKLOG.md` mục "Công cụ để dành cho Learning Space".
+
 > Trích từ `docs/UI_LAYOUT.md` §3 ngày 2026-07-22, **chưa rà lại theo luật mới**.
 >
 > Lý do tách: quyết định 2026-07-22 (`_archive/DECISIONS_2026-07-22.md` §3) đưa "Học tập" ra khỏi

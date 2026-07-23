@@ -5,7 +5,7 @@
 
 Cách đọc tài liệu này:
 
-- Parent shell = `frontend/parent_v2/`. `frontend/parent_app/` đã **DEPRECATED** (giữ làm tham chiếu API, không phát triển thêm).
+- Parent shell = `frontend/parent_app/` (React + Vite, app chính thức). `frontend/parent_v2/` là tham chiếu thiết kế (không phát triển thêm, không xoá).
 - Số đo chỉ mang tính thi công (phiên chốt chưa nêu) được đánh dấu **(đề xuất)** — được phép chỉnh khi dựng thật, miễn không phá luật đã chốt.
 - Bố cục "Học tập" **không còn ở file này** — Học tập là shell/mode độc lập, spec ở `docs/LEARNING_SPACE.md`.
 - Khung kẻ trong wireframe chỉ là **ranh giới vùng** để đọc bản vẽ.

@@ -224,18 +224,17 @@ tự chuyển sang Learning Space.
 Để so sánh — hai mục đã có nơi đến rõ ràng: "Bạn bè & tin nhắn" → tab **Liên lạc**;
 "Khám phá" → **Learning Space**.
 
-### `frontend/parent_v2/` — prototype chưa quyết (ghi nhận 2026-07-22)
+### `frontend/parent_v2/` — tham chiếu thiết kế (chốt 2026-07-23)
 
-Thư mục `frontend/parent_v2/` là **prototype UI riêng, untracked, mock 100%** ("Đèn ngủ"), **ngoài
-phạm vi** `docs/DESIGN_SPEC.md` và ngoài mọi tài liệu khác — trước ngày ghi nhận này, **không file
-docs nào biết đến sự tồn tại của nó**; toàn bộ tài liệu UI đang mô tả `frontend/parent_app/`.
+**Đã quyết (đảo ngược quyết định 2026-07-22)**: `frontend/parent_app/` quay lại làm Parent App
+chính thức; `frontend/parent_v2/` giữ làm **tham chiếu thiết kế** (~90 ảnh chụp + hướng IA).
+**KHÔNG phát triển thêm, KHÔNG xoá.** Lý do đảo ngược: `parent_app/src/services/` (~150 hàm) đã
+khớp contract thật, bỏ đi = viết lại hàng tháng; còn lỗi "tràn dọc" của `parent_app` là do bố cục
+cũ chưa theo spec, không phải bug kiến trúc — `parent_v2` dựng cùng kiểu cũng tràn y hệt.
 
-Nó **dùng font Baloo 2** — SAI theo `DESIGN_SPEC.md`: font chia theo BỀ MẶT, parent shell phải là
-Be Vietnam Pro (Baloo 2 chỉ dành cho Learning Space và robot display).
-
-**Chưa quyết**: nếu đây là hướng đi thật → cần một dòng trong `SYSTEM_MAP.md` §6 và
-`docs/STATUS_MAP.md` §2, và phải hoà giải với `DESIGN_SPEC.md`. Nếu là thử nghiệm bỏ đi → xoá thư
-mục. **Chưa ai đụng vào thư mục này** trong đợt dọn tài liệu 2026-07-22.
+`parent_v2` **dùng font Baloo 2** — nếu về sau tái dùng phần nào cho parent shell phải đổi sang
+Be Vietnam Pro theo `DESIGN_SPEC.md` (font chia theo BỀ MẶT; Baloo 2 chỉ cho Learning Space và
+robot display).
 
 ---
 
@@ -539,3 +538,36 @@ Phụ huynh có thể tùy chỉnh những gì muốn theo dõi:
 - Xem gợi ý từ Bi
 
 Giai đoạn đầu làm dashboard đơn giản. Tùy chỉnh mạnh hơn là vision sau.
+
+---
+
+## Công cụ để dành cho Learning Space (ghi 2026-07-23)
+
+### DavidHDev/react-bits — MIT + Commons Clause
+
+140+ component animation React: text animation, background, UI element.
+Mỗi component có 4 biến thể: JS-CSS, JS-TW, TS-CSS, TS-TW.
+Dùng thương mại được; chỉ cấm bán lại chính thư viện.
+
+- **KHÔNG dùng cho parent shell (`parent_app`)** — rào cản stack đã BIẾN MẤT (parent_app là
+  React + Vite, không phải vanilla JS như bản `parent_v2` cũ), nhưng vẫn không dùng vì lý do
+  **sản phẩm**: `PRODUCT_PRINCIPLES` Nguyên tắc 7 (báo cáo phụ huynh **đơn giản, dễ đọc**) +
+  "thông tin > trang trí". Animation nặng đi ngược màn phụ huynh mật độ cao, gọn gàng.
+- Learning Space hợp: React + Three.js/R3F, đối tượng trẻ em, `PRODUCT_PRINCIPLES`
+  Nguyên tắc 4 "học qua chơi".
+- ⚠ Hiệu ứng nặng (nền 3D, particle) cần test trên tablet đời thấp, không chỉ máy dev.
+
+### Google Stitch (stitch-skills) — Apache-2.0
+
+Bộ plugin sinh UI từ prompt/thiết kế, dùng qua Stitch MCP + API key Google.
+
+- **Về stack: DÙNG ĐƯỢC cho parent shell** — `stitch-build` có `react-components` và
+  `react-vite-dashboard`, khớp `parent_app` (React + Vite). Rào cản "đầu ra React không cắm vào
+  vanilla JS" (của bản `parent_v2` cũ) đã BIẾN MẤT.
+- **Giới hạn còn lại — quyết định KHÔNG dùng cho màn đã khoá design**: Stitch **chỉ thực thi token
+  dương** (màu/font/bo góc) nạp qua `.stitch/DESIGN.md`; **KHÔNG có cơ chế nạp banned-list / luật
+  cấu trúc** (1 breakpoint 1024, max-width 1440, `auto-fit`, "đúng 1 phần tử cỡ 40",
+  `--subj-*` không làm màu chữ, sàn AA, aria-label FAB) — đúng phần chiếm phần lớn spec khoá.
+- **Cân nhắc cho Learning Space** (greenfield, chấp nhận Stitch tự sinh nhiều hơn) — vẫn phải áp
+  luật thiết kế bằng tay vì Stitch không nạp được luật cấm.
+- Cài ở `~/.claude/plugins/` (user-global), `autoUpdate: true`; cần Stitch MCP + API key mới chạy.

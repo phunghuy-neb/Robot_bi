@@ -43,16 +43,16 @@
 
 ## 2. Parent App
 
-> **Đổi chủ thể 2026-07-22**: `frontend/parent_v2/` là Parent App **chính thức**;
-> `frontend/parent_app/` chuyển **DEPRECATED**.
+> **Đảo ngược 2026-07-23**: `frontend/parent_app/` quay lại làm Parent App **chính thức**;
+> `frontend/parent_v2/` thành **tham chiếu thiết kế** (không phát triển thêm, không xoá).
 
 | Bản | Status | Ghi chú |
 |---|---|---|
-| `frontend/parent_v2/` | 🔴 | Parent App **chính thức** từ 2026-07-22. Hiện **mock 100%**, chưa nối API thật, untracked. Đang dùng font Baloo 2 — SAI theo `DESIGN_SPEC` (parent shell phải là Be Vietnam Pro). |
-| `frontend/parent_app/` | ⚪ **DEPRECATED** | **KHÔNG xoá ngay** — giữ làm tham chiếu contract API (`src/services/api.js` ~150 hàm đã khớp JWT/ticket auth, camera, WebSocket, `child_can_*`, family scoping). **Không phát triển thêm**, chỉ đọc để port. Chỉ được xoá sau khi `parent_v2` chạy được trên API thật. |
+| `frontend/parent_app/` | 🟡 | Parent App **chính thức** (lại từ 2026-07-23). React + Vite SPA; `src/services/` ~150 hàm đã khớp contract thật (JWT/ticket auth, camera, WebSocket, `child_can_*`, family scoping). Code hiện tại **chưa theo hết** luật thiết kế mới (`DESIGN_SPEC`/`UI_LAYOUT`) — phải dựng lại dần, bắt đầu từ Trang chủ. |
+| `frontend/parent_v2/` | ⚪ Tham chiếu thiết kế | ~90 ảnh chụp + hướng IA. **KHÔNG phát triển thêm, KHÔNG xoá.** Dùng font Baloo 2 — nếu về sau tái dùng phần nào cho parent shell phải đổi sang Be Vietnam Pro. |
 
-**Bảng dưới đây mô tả `parent_app` (DEPRECATED)** — giữ nguyên vì đây là bản kiểm kê tính năng cần
-port sang `parent_v2`, không phải trạng thái của bản chính thức.
+**Bảng dưới đây mô tả `parent_app`** — app chính thức: vừa là kiểm kê tính năng đã chạy với backend
+thật, vừa là trạng thái của bản chính thức.
 
 | Tính năng | Status | File chính | Ghi chú |
 |---|---|---|---|

@@ -5,9 +5,10 @@
 > Wireframe + số đo từng màn: `docs/UI_LAYOUT.md`. Mô hình gọi + camera: `docs/CALL_SPEC.md`.
 > Bố cục + màu nhóm môn của khu Học tập: `docs/LEARNING_SPACE.md`.
 >
-> **Phạm vi: parent shell = `frontend/parent_v2/`.** `frontend/parent_app/` đã DEPRECATED
-> (giữ làm tham chiếu API, không phát triển thêm). Bảng token bên dưới mô tả bộ token đã chốt;
-> phần "đã có trong code" phản ánh `parent_app/src/styles.css` và phải được port sang `parent_v2`.
+> **Phạm vi: parent shell = `frontend/parent_app/`** (React + Vite, app chính thức lại từ 2026-07-23).
+> `frontend/parent_v2/` là tham chiếu thiết kế (không phát triển thêm, không xoá). Bảng token bên dưới
+> mô tả bộ token đã chốt; phần "đã có trong code" phản ánh `parent_app/src/styles.css` — code phải
+> được dựng lại dần theo bộ token này.
 
 Stack: React 18 + Vite 5 + **Tailwind CSS v4** (token khai báo trong `src/styles.css` bằng
 `:root`/`.dark` + `@theme inline`, **không có tailwind.config.js**), react-router-dom v7, lucide-react.
@@ -17,7 +18,7 @@ Cấm hex cứng trong JSX — component chỉ dùng class Tailwind map từ sem
 
 | Bề mặt | Font |
 |---|---|
-| Parent shell (`parent_v2`) | **Be Vietnam Pro** |
+| Parent shell (`parent_app`) | **Be Vietnam Pro** |
 | Learning Space (bé) | **Baloo 2** |
 | Robot display | **Baloo 2** |
 
@@ -25,8 +26,8 @@ Cấm hex cứng trong JSX — component chỉ dùng class Tailwind map từ sem
 mọi thứ, kể cả nội dung nói về con. Cấm trộn font theo từng component — đó chính là lý do luật
 cũ từng khoá một họ duy nhất.
 
-**Việc phát sinh:** `parent_v2` hiện dùng **Baloo 2** — SAI, nó là parent shell. Phải đổi sang
-Be Vietnam Pro.
+**Việc phát sinh:** không còn — `parent_app` (parent shell chính thức) đã dùng **Be Vietnam Pro**,
+đúng luật. (`parent_v2` — nay chỉ là tham chiếu thiết kế — dùng Baloo 2, không còn liên quan.)
 
 Type scale giữ nguyên: 14 / 16 / 20 / 40px. Không đổi.
 

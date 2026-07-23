@@ -332,15 +332,15 @@ Brain Server — OpenCV processing
 
 ## 4. Khối Người Dùng — Interfaces
 
-### 4.1 Parent App (`frontend/parent_v2/`)
+### 4.1 Parent App (`frontend/parent_app/`)
 
 **Stack**: React 18 + Vite 5 SPA
 
-> **Đổi chủ thể 2026-07-22**: `frontend/parent_v2/` là Parent App chính thức.
-> `frontend/parent_app/` chuyển **DEPRECATED** — giữ làm tham chiếu contract API
-> (`src/services/api.js`, ~150 hàm đã khớp JWT/ticket auth, camera, WebSocket, `child_can_*`,
-> family scoping), **không phát triển thêm**, chỉ được xoá sau khi `parent_v2` chạy trên API thật.
-> `parent_v2` hiện **mock 100%**.
+> **Đảo ngược 2026-07-23**: `frontend/parent_app/` quay lại làm Parent App chính thức.
+> `src/services/api.js` (~150 hàm) đã khớp contract thật (JWT/ticket auth, camera, WebSocket,
+> `child_can_*`, family scoping). `frontend/parent_v2/` thành **tham chiếu thiết kế** (~90 ảnh +
+> hướng IA), **không phát triển thêm, không xoá**. Code `parent_app` hiện **chưa theo hết** luật
+> thiết kế mới (`DESIGN_SPEC`/`UI_LAYOUT`) và phải dựng lại dần.
 
 **Kết nối**:
 ```

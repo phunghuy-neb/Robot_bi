@@ -1,5 +1,8 @@
 # DECISIONS_2026-07-22.md — Biên bản quyết định phiên thiết kế
 
+> ⚠ §1 (parent_v2 thay parent_app) ĐÃ BỊ ĐẢO NGƯỢC ngày 2026-07-23 — parent_app quay lại làm
+> app chính thức. Các mục còn lại vẫn hiệu lực.
+
 > ĐÃ HỢP NHẤT vào DESIGN_SPEC.md + UI_LAYOUT.md ngày 2026-07-22. Không đọc như spec hiện hành.
 >
 > Đủ 19 dòng checklist §15 đã thực hiện. Nơi nhận từng phần: `docs/DESIGN_SPEC.md` (font theo bề
