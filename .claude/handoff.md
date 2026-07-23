@@ -7,6 +7,108 @@
 
 ## In Progress / Stopped Here
 
+- ✅ **HỢP NHẤT `DECISIONS_2026-07-22.md` VÀO SPEC CHÍNH THỨC (2026-07-22, Opus 4.8, nhánh
+  `safety/hardening`)** — **CHƯA COMMIT**. Đủ **19/19 dòng checklist §15**.
+  - **Nguyên tắc áp dụng**: xoá luật cũ, **không để song song** — repo vừa mất một phiên để dọn
+    đúng vấn đề docs mâu thuẫn nhau.
+  - **4 chỗ chặn đã hỏi và được chốt trước khi sửa**: (B1) bảng nhãn FAB → `aria-label`/tooltip,
+    vì nút chỉ-icon **bắt buộc** có tên khả truy cập theo WCAG · (B2) bỏ điều kiện dừng #1/#2/#3
+    (thẻ ≤380px · khe 16px · hàng cuối không lẻ) vì **mâu thuẫn cơ học** với `auto-fit`; §4.6
+    (16 tổ hợp) là bộ nghiệm thu **BỔ SUNG**, không thay trọn · (B3) bố cục Học tập tách sang
+    `docs/LEARNING_SPACE.md` thay vì xoá (Learning Space chưa có spec riêng, xoá = mất trắng) ·
+    (B4) danh sách "Thêm" mới do user chốt.
+  - **File mới**: `docs/LEARNING_SPACE.md` (cấp SPEC) — bố cục Học tập nguyên văn từ `UI_LAYOUT`
+    §3 + nhóm token `--subj-*` chuyển từ `DESIGN_SPEC`. Có header cảnh báo "chưa rà lại theo luật
+    mới": file còn tham chiếu icon-rail 76px / container 1200px / "đúng MỘT cỡ 40" — **những luật
+    đó nay chỉ còn hiệu lực trong phạm vi file này**.
+  - **`UI_LAYOUT.md` viết lại trọn**: 1 breakpoint 1024 · container 1440px · `auto-fit` (cấm
+    `auto-fill`) · 5 tab (Trang chủ · Giám sát · **Báo cáo** · **Liên lạc** · Thêm) · Học tập
+    thành shell độc lập · FAB tròn · thêm mục trạng thái lỗi/offline + quy tắc "sắp ra mắt".
+  - **`DESIGN_SPEC.md` dọn cả §5/§6/§11/§12/§13** (ngoài 2 dòng checklist) theo Nguyên tắc số 1 —
+    nếu chỉ sửa font + `--subj-*` thì 5 mục kia vẫn giữ luật cũ, tái tạo đúng vấn đề vừa dọn.
+  - **`parent_v2` thay `parent_app`**: `STATUS_MAP` §2 · `SYSTEM_MAP` · `ARCHITECTURE` §4.1 ·
+    `PROJECT.md` (**5 chỗ**, user duyệt: Current Status · Agent Working Rules #5 `package.json` ·
+    Protected Fixes · Architecture And Key Paths · Known Current Gaps). **Protected Fix
+    `loadThreads()`/`showThreadDetail()` KHÔNG xoá** — ghi thêm rằng chúng thuộc `parent_app`
+    (deprecated) và **phải port sang `parent_v2`**. Mọi mô tả hành vi thật của `parent_app`
+    (radio/videos/games/emotions trả dữ liệu backend thật) được giữ lại nhưng gắn nhãn rõ là
+    trạng thái của bản deprecated, cần port.
+  - **`IDEA_BACKLOG`**: §14 (5 việc chưa quyết) + **4 mục chưa định vị** (Nhật ký · Nhiệm vụ & sao
+    · Cách học · Nhịp sinh hoạt) — giữ nguyên trong "Thêm" cho tới khi có quyết định.
+  - ⚠ `DECISIONS_2026-07-22.md` **chưa từng git-track** → chuyển bằng `mv`, không phải `git mv`.
+  - **Next**: `parent_v2` phải đổi font Baloo 2 → Be Vietnam Pro (việc code, chưa làm).
+
+- ✅ **VÁ 2 CHỖ DOCS MÂU THUẪN CODE (2026-07-22, Opus 4.8, nhánh `safety/hardening`)** —
+  đã commit `c59171d` (user tự commit; trước đó `e60039b` đợt gộp docs, `31f69e0` quy ước dấu
+  tiếng Việt). **Còn CHƯA COMMIT**: bản vá lần 2 của `PROJECT.md:145` (thu hẹp câu PII gate) +
+  `CLAUDE.md`/`AGENTS.md` sinh lại + file handoff này.
+  Nguyên tắc áp dụng: **code là trọng tài**, không chọn bên theo tài liệu nào mới hơn.
+  Đọc code trước, sửa docs sau.
+  - **Việc 1 — ARCHITECTURE dạy sai auth: ĐÓNG.** Code xác nhận mô hình ticket khớp
+    `API_CONTRACT.md` §1/§3 (không có lỗ hổng thật): `ops_router.py:162` TTL 45s ·
+    `:173,190,197` `issue_ticket`/`consume_ticket` (`pop` = dùng-một-lần) · `:210-230`
+    `_camera_auth` từ chối JWT → **401** · `streaming_router.py:76-83` `_ws_ticket_auth` → **close
+    1008**, cả 3 WS dùng chung · `:63-76` `POST /api/ws/ticket?channel=events|audio|mom`, kênh
+    `mom` adult-only. Đã sửa `docs/ARCHITECTURE.md` §6 (sơ đồ + khối auth + whitelist).
+    Xác minh thêm: **không có middleware auth toàn cục**, mỗi route tự khai `Depends`;
+    `/api/status` đòi JWT (`control_router.py:709`), `/api/mom/status` adult-only
+    (`streaming_router.py:253`) — docstring `streaming_router.py:7` ghi "(no auth)" là **SAI**,
+    thuộc F-02/§2.3 của audit, không sửa vì phiên này không đụng code.
+  - **Việc 2 — chuỗi LLM: ĐÓNG. Con số thật là 6, không phải 5.** Bằng chứng: `ai_engine.py:23`
+    `_PROVIDER_ORDER = (cerebras, groq, sambanova, gemini, cloudflare, deepseek)`, và
+    `_stream_deepseek` được gọi thật trong chuỗi fallback tại `ai_engine.py:395`.
+    `docs/PLAN_BACKEND_V1.md` vốn ĐÚNG; 5 file docs khác sai đã sửa. **User duyệt sửa
+    `PROJECT.md`** dòng 145/151/173 theo đúng quyết định 2026-07-03 (`PLAN_BACKEND_V1.md:352` —
+    việc này đã được giao từ 3 tuần trước, chưa ai làm): ghi rõ DeepSeek V3 **last-resort đứng
+    cuối chuỗi** + **accepted privacy risk**, giữ nguyên câu cấm reorder/remove. Đã chạy
+    `python3 sync.py`.
+  - **Sửa thêm**: 4 dòng mô tả `?token=<JWT>` như cơ chế hiện hành (`PLAN_BACKEND_V1.md:48,275` ·
+    `STATUS_MAP.md:50` · `BACKLOG_Robot_Bi_v2.md:200`). Các dòng `?token=` còn lại đều hợp lệ:
+    ghi chú legacy đã gãy, bản ghi audit gắn nhãn SAI, hoặc thiết kế tương lai
+    `/ws/device?token=<device_token>` (device token, chưa xây).
+  - **Vá `PROJECT.md:145` lần 2 (user duyệt)**: câu "the PII gate on input still runs before any
+    LLM call" là **SAI** — đã thu hẹp thành "runs on the main conversation loop (`src/main.py`)
+    only — the other LLM paths do not pass through it yet (tracked as F-02)". Bằng chứng:
+    `PIIFilter` chỉ instantiate/gọi ở `main.py:121,650,880`.
+  - **Cột `Xác minh`**: chỉ bump `SRS_Robot_Bi_v2.md` + `BACKLOG_Robot_Bi_v2.md`. **Cố ý KHÔNG
+    bump** `ARCHITECTURE.md` (còn 3 mục lỗi thời: §2.2 liệt 17 router vs 24 thật; §4.1 "5 tabs" vs
+    14 route; §3.0 Gateway trình bày như đang hiệu lực dù `PLAN_BACKEND_V1` quyết định #9 đã loại
+    khỏi V1) và `STATUS_MAP.md` (xem dưới). Ghi "đã xác minh" khi chưa đọc hết là đúng cái
+    `INDEX.md` §Quy trình bước 4 cấm.
+
+### Trạng thái 3 việc mở sau đợt dọn docs 2026-07-22
+
+| # | Việc | Trạng thái |
+|---|---|---|
+| 1 | `ARCHITECTURE.md` dạy sai cách auth | ✅ **ĐÓNG** — khớp code + `API_CONTRACT.md` §1/§3 |
+| 2 | Chuỗi LLM 5 hay 6 provider | ✅ **ĐÓNG** — thật là **6**, mọi file đã khớp `ai_engine.py:23` |
+| 3 | `CODE_REVIEW_STATE.md` **F-02** | 🔴 **CÒN MỞ** — việc sửa **code**, không phải docs |
+
+**⚠ Đọc kỹ về F-02 — dễ hiểu nhầm là vấn đề của DeepSeek:**
+
+F-02 **KHÔNG liên quan riêng DeepSeek.** 11 call-site gọi `stream_chat` trực tiếp
+(`learning_hub_router.py:828,920,1131,1557,1637` · `exam_router.py:459,950` ·
+`exam_upload_router.py:501` · `parent_chat_router.py:123` · `story_engine.py:124` ·
+`eval_router.py:49`) đi tới **bất kỳ provider nào trong chuỗi** — và vì `stream_chat` bắt đầu ở
+**Cerebras** (đầu chuỗi), thực tế gần như **luôn là Cerebras**, không phải DeepSeek.
+
+⇒ **Bỏ DeepSeek khỏi chuỗi KHÔNG làm giảm rủi ro này chút nào.** Lỗ hổng là **coverage của gate**
+(`ManipulationGuard`/`EmotionRiskDetector`/`PIIFilter` chỉ chạy trong vòng lặp `main.py`), không
+phải lựa chọn nhà cung cấp. Đừng dùng "đã bỏ/giữ DeepSeek" làm lý do coi F-02 là đã xử lý.
+
+### Việc tiếp theo (theo thứ tự)
+
+1. 🔴 **F-02** — audit 11 call-site, quyết định gate nào áp cho đường API. Là việc sửa code, cần
+   test đối kháng + review Codex.
+2. 🟡 **Rà 3 file đang DRIFT** — sau commit `c59171d`, `check_docs.py` báo
+   **orphan 0 · missing 0 · drift 3 · stale 1**. DRIFT là tool chạy **đúng**: nội dung đã đổi mà
+   chưa ai xác nhận lại cả file. Cố ý chưa bump `Xác minh` cho:
+   - `STATUS_MAP.md` — DRIFT **+ STALE 10 ngày**; cần rà 112 hạng mục (phiên riêng).
+   - `ARCHITECTURE.md` — còn 3 mục lỗi thời đã nêu ở trên.
+   - `PLAN_BACKEND_V1.md` — mới sửa 2 dòng WS auth, chưa đọc lại toàn bộ 481 dòng.
+
+   Rà xong file nào thì bump `Xác minh` file đó → `check_docs.py` sạch hoàn toàn.
+
 - ✅ **DỌN TÀI LIỆU: GỘP FILE TRÙNG + LẬP CƠ CHẾ CHỐNG TRÙNG (2026-07-22, Opus 4.8, nhánh
   `safety/hardening`)** — **CHƯA COMMIT**, user tự commit.
   - **Phase 1 khảo sát** (đọc toàn bộ 21 file `docs/` + 6 file gốc): phản bác 2/4 dòng của đề xuất
