@@ -89,3 +89,6 @@ frontend/parent_app/dist/
 
 # SSL self-signed (tự sinh khi chạy — không commit private key)
 ssl/*.pem
+
+# Claude Code local settings
+.claude/settings.local.json
