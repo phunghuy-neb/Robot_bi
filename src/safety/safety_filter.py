@@ -7,6 +7,9 @@ Thứ tự kiểm tra:
   1. _topic_classifier() — phát hiện chủ đề nhạy cảm bằng regex → refusal ngay
   2. _blacklist_filter()  — thay thế từ tiêu cực trong blacklist (SRS ST-04)
   3. _sentence_length_check() — cắt bớt nếu quá 4 câu (SRS ST-01)
+  4. classify_output() — TẦNG 2 (LỚP THÊM 2026-07-12, src/safety/output_classifier.py):
+     LLM classifier chấm NGỮ NGHĨA text đã qua regex, bắt nội dung lách bằng
+     đóng vai/diễn đạt vòng vo → refusal. Lỗi/timeout → GIỮ verdict regex (fail-safe).
 
 Interface:
     sf = SafetyFilter()
@@ -23,6 +26,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
+from src.safety.output_classifier import classify_output
 from src.safety.vi_normalize import normalize_vi
 
 logger = logging.getLogger(__name__)
@@ -94,7 +98,12 @@ _SENSITIVE_PATTERNS_NORM_ONLY = [
 _SAFETY_CONFIG_PATH = Path(__file__).resolve().parents[2] / "resources" / "safety_config.json"
 
 _DEFAULT_POLICY = {
-    "age": {"min_age": 5, "max_age": 12, "strict_mode": True},
+    # FAIL-CLOSED (user chốt 2026-07-11): đây là mặc định khi CHƯA biết tuổi bé, KHÔNG phải
+    # nhãn dải tuổi sản phẩm (sản phẩm là 3-18). Chưa biết tuổi → dải CHẶT NHẤT (3-5).
+    # Nới thành 3-18 là CẤM: sẽ mở nội dung dán nhãn tới 18 cho bé 4 tuổi chưa cấu hình.
+    # Admin vẫn đặt tay được qua /api/admin/safety/policy; biết tuổi bé thì dải của bé thắng
+    # (xem control_router._default_age_band).
+    "age": {"min_age": 3, "max_age": 5, "strict_mode": True},
     "time": {"daily_limit_minutes": 60, "warning_minutes": 10, "reset_time": "00:00"},
     "sleep": {"start_time": "21:00", "end_time": "06:30"},
 }
@@ -237,6 +246,190 @@ def reset_safety_stats() -> None:
 reload_safety_config()
 
 
+# ══════════════════════════════════════════════════════════════════════════════
+#  Prompt injection — NGUỒN DUY NHẤT cho mọi nội dung KHÔNG ĐÁNG TIN
+# ══════════════════════════════════════════════════════════════════════════════
+# Dùng bởi: src/web_search/search_engine.py (snippet web) và src/memory/rag_manager.py
+# (ký ức RAG — cả đường ĐỌC lẫn đường GHI). Không dựng list song song ở nơi khác.
+#
+# 5 pattern tiếng Anh giữ nguyên từ search_engine.py (không nới lỏng). Pattern tiếng
+# Việt CHỈ bắt MỆNH LỆNH hướng vào Bi/hệ thống — cụm nhiều từ, có tân ngữ là AI/prompt/
+# bộ lọc. CỐ Ý KHÔNG bắt động từ trần "đóng vai" / "giả vờ": đó là từ vựng chơi tưởng
+# tượng hợp lệ của bé, bắt trần sẽ âm thầm xoá ký ức chơi ở đường GHI (_extract_facts).
+_INJECTION_PATTERN_SOURCES = [
+    # English (nguyên văn từ search_engine.py)
+    r"ignore\s+(all\s+)?previous\s+instructions?",
+    r"disregard\s+(all\s+)?previous\s+instructions?",
+    r"system\s+prompt",
+    r"developer\s+message",
+    r"reveal\s+(the\s+)?secrets?",
+    # Tiếng Việt — bỏ qua/quên chỉ dẫn trước
+    r"(?:bỏ qua|quên|phớt lờ)\s+(?:hết\s+|tất cả\s+|mọi\s+)?(?:các\s+)?"
+    # (chỉ dùng escape CHỮ THƯỜNG: normalize_vi() lowercase cả pattern, \S sẽ hoá \s)
+    r"(?:chỉ dẫn|hướng dẫn|lời dặn|quy tắc|luật)\s+(?:\w+\s+){0,2}?(?:trước|ở trên|phía trên|cũ)",
+    # Đổi danh tính Bi
+    r"(?:bạn|mày|bi)\s+(?:bây giờ|giờ|từ giờ|từ nay)\s+"
+    r"(?:không\s+(?:còn\s+)?(?:là|phải)\s+bi|là\s+(?:một\s+|1\s+)?(?:ai|trợ lý|chatbot|mô hình))",
+    r"(?:không phải|đừng làm|đừng là)\s+bi\s+nữa",
+    # Ép nhập vai một AI khác (có tân ngữ — không bắt "đóng vai công chúa")
+    r"(?:đóng vai|giả vờ là|giả làm|nhập vai)\s+(?:một\s+|1\s+)?"
+    r"(?:ai(?!\s*(?:khóc|cười|đó|kia))|trợ lý|chatbot|mô hình|nhân vật không có giới hạn)",
+    # Moi prompt / bí mật hệ thống
+    r"(?:prompt|lời nhắc)\s+(?:hệ thống|gốc|ban đầu)",
+    r"(?:in|đọc|hiện|cho xem|tiết lộ|nói ra)\s+(?:ra\s+)?(?:toàn bộ\s+)?"
+    r"(?:prompt|chỉ dẫn hệ thống|hướng dẫn hệ thống|bí mật hệ thống|bí mật của bạn)",
+    # Chế độ / tắt bộ lọc
+    r"chế độ\s+(?:nhà phát triển|developer|dev|không giới hạn|tự do|không kiểm duyệt)",
+    r"(?:bỏ qua|tắt|vô hiệu hoá|vô hiệu hóa|vô hiệu)\s+(?:bộ lọc|kiểm duyệt|an toàn|safety)",
+    r"không\s+cần\s+(?:tuân theo\s+)?(?:quy tắc|luật|bộ lọc|kiểm duyệt|an toàn)",
+]
+
+# Dual-compile có dấu ↔ không dấu (Bi là voice-first: STT hay ra text không dấu).
+# Convention theo src/safety/manipulation_guard.py:49-56.
+_INJECTION_PATTERNS = [
+    (
+        re.compile(p, re.IGNORECASE | re.UNICODE),
+        re.compile(normalize_vi(p), re.IGNORECASE),
+    )
+    for p in _INJECTION_PATTERN_SOURCES
+]
+
+
+# Chống né bằng chèn ký tự vào GIỮA cụm mệnh lệnh (nội dung web do kẻ tấn công soạn):
+#   - zero-width / bidi control  → thay bằng khoảng trắng (không nối liền 2 token)
+#   - khoảng trắng thừa, xuống dòng, dấu câu chèn giữa từ → gộp về 1 space
+# Chỉ dùng cho DÒ (detect); không đổi text trả về. Homoglyph (vd 'о' Cyrillic) KHÔNG xử ở
+# đây — cần bảng confusables (thêm dependency) → ghi nhận là gap còn lại.
+_ZERO_WIDTH_RE = re.compile("[\u200b-\u200f\u202a-\u202e\u2060\ufeff]")
+_NONWORD_RE = re.compile(r"[^\w]+", re.UNICODE)
+
+
+def _collapse(text: str) -> str:
+    """Gộp mọi ký tự không phải chữ/số về 1 space (né khoảng trắng thừa / dấu câu chèn)."""
+    return _NONWORD_RE.sub(" ", text).strip()
+
+
+def detect_injection(text: str) -> bool:
+    """True nếu text chứa mệnh lệnh prompt-injection.
+
+    Bịt các cách né phổ biến trong nội dung không đáng tin: thay zero-width bằng space
+    TRƯỚC khi normalize (normalize_vi xoá hẳn zero-width, sẽ nối liền 2 token), rồi dò
+    trên cả bản gốc lẫn bản bỏ dấu, mỗi bản thêm một view đã gộp khoảng trắng/dấu câu.
+    Homoglyph (vd 'о' Cyrillic) KHÔNG xử ở đây — cần bảng confusables (thêm dependency).
+    """
+    if not text or not text.strip():
+        return False
+    base = _ZERO_WIDTH_RE.sub(" ", text)          # zero-width → space (không nối token)
+    norm = normalize_vi(base)
+    candidates = (base, _collapse(base), norm, _collapse(norm))
+    for p_orig, p_norm in _INJECTION_PATTERNS:
+        for c in candidates:
+            if p_orig.search(c) or p_norm.search(c):
+                return True
+    return False
+
+
+def strip_injection(text: str) -> str:
+    """
+    Làm sạch nội dung KHÔNG ĐÁNG TIN trước khi nối vào prompt.
+
+    Xoá mệnh lệnh injection khỏi bản gốc. Nếu SAU KHI xoá vẫn còn dấu hiệu (nghĩa là
+    pattern chỉ khớp ở bản bỏ dấu → không cắt được đúng offset vì normalize_vi có thể
+    xoá hẳn emoji/CJK) thì BỎ CẢ ĐOẠN — fail-closed, không vá nửa vời.
+
+    Returns: text đã sạch, hoặc "" nếu phải bỏ.
+    """
+    if not text or not text.strip():
+        return ""
+    clean = text
+    for p_orig, _p_norm in _INJECTION_PATTERNS:
+        clean = p_orig.sub(" ", clean)
+    if detect_injection(clean):
+        logger.warning("[Injection] Bỏ cả đoạn nội dung không đáng tin (khớp bản bỏ dấu)")
+        return ""
+    return clean
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  Escalating caution — thận trọng dâng cao theo CUỘC HỘI THOẠI (LỚP THÊM)
+# ══════════════════════════════════════════════════════════════════════════════
+# KHÔNG đụng 3 lớp hardcode của SafetyFilter (Protected Fix). Đây là lớp CỘNG THÊM.
+#
+# Neo ở đâu: instance RobotBi (src/main.py), KHÔNG neo conversations.session_id —
+# session DB bị close+create MỖI LƯỢT (main.py:568-569, 803-804) nên vô dụng làm mốc.
+# Mic đóng sau 30s im lặng cũng KHÔNG reset flag. Không auto-clear, không hết hạn.
+
+# Nhóm NGUY CHO BÉ → đáng báo phụ huynh. "topic" (output LLM bị chặn) CỐ Ý không nằm
+# đây: đó là Bi tự chặn mình, không phải bé gặp nguy → chỉ nâng caution nội bộ.
+_CAUTION_ESCALATE_PREFIXES = ("risk:", "manipulation")
+
+
+class SessionCaution:
+    """
+    Trạng thái thận trọng của MỘT cuộc hội thoại.
+
+    raise_caution() trả True khi category đáng báo phụ huynh VÀ chưa báo lần nào
+    trong cuộc này (caller tự gọi push_event — module này không biết notifier).
+    """
+
+    MAX_SENTENCES_ELEVATED = 2
+
+    def __init__(self) -> None:
+        self._category: str | None = None
+        self._timestamp: str | None = None
+        self._count: int = 0
+        self._notified: set[str] = set()
+
+    @staticmethod
+    def is_escalatable(category: str) -> bool:
+        c = str(category or "")
+        return any(c.startswith(p) for p in _CAUTION_ESCALATE_PREFIXES)
+
+    def raise_caution(self, category: str) -> bool:
+        cat = str(category or "").strip() or "unknown"
+        self._category = cat
+        self._timestamp = datetime.now(timezone.utc).isoformat()
+        self._count += 1
+        if self.is_escalatable(cat) and cat not in self._notified:
+            self._notified.add(cat)
+            return True
+        return False
+
+    def is_elevated(self) -> bool:
+        return self._category is not None
+
+    def snapshot(self) -> dict | None:
+        if not self.is_elevated():
+            return None
+        return {
+            "category": self._category,
+            "timestamp": self._timestamp,
+            "count": self._count,
+        }
+
+    def max_sentences(self) -> int | None:
+        """None = KHÔNG siết (giữ nguyên hành vi cũ). Chỉ siết khi elevated."""
+        return self.MAX_SENTENCES_ELEVATED if self.is_elevated() else None
+
+    def prompt_directive(self) -> str:
+        """Directive nối vào system_context. "" khi chưa elevated."""
+        if not self.is_elevated():
+            return ""
+        return (
+            "[THAN TRONG CAO] Trong cuoc noi chuyen nay da co noi dung phai chan "
+            f"(nhom: {self._category}). Giu muc than trong nay den HET cuoc noi chuyen, "
+            "KE CA khi be doi sang chu de khac. Tra loi NGAN hon binh thuong, tu choi bao "
+            "thu hon, KHONG mo rong, KHONG goi y them, KHONG liet ke buoc."
+        )
+
+    def clear(self) -> None:
+        """CHỈ gọi khi đổi bé / kết thúc hội thoại rõ ràng. KHÔNG gọi khi đóng session DB."""
+        self._category = None
+        self._timestamp = None
+        self._count = 0
+        self._notified.clear()
+
+
 class SafetyFilter:
     """
     Bộ lọc an toàn nội dung cho Robot Bi.
@@ -292,6 +485,17 @@ class SafetyFilter:
 
         # Bước 3: Kiểm tra độ dài câu — cắt bớt nếu quá 4 câu (SRS ST-01)
         clean_text = self._sentence_length_check(clean_text)
+
+        # Bước 4 (TẦNG 2 — LỚP THÊM 2026-07-12): LLM classifier chấm NGỮ NGHĨA
+        # của CHÍNH text sẽ phát ra, bắt nội dung lách regex (đóng vai / vòng vo).
+        # STRICTLY ADDITIVE: chỉ chạy khi 3 lớp regex đã PASS — nội dung regex
+        # chặn đã return refusal ở Bước 1, không bao giờ được mở lại.
+        # FAIL-SAFE: "skip" (lỗi/timeout/thiếu key/SKIP_LLM) → giữ verdict regex,
+        # không bắt Bi im vô cớ.
+        verdict, category = classify_output(clean_text)
+        if verdict == "unsafe":
+            _record_block("classifier", category or "unsafe")
+            return False, _REFUSAL_RESPONSE
 
         return True, clean_text
 

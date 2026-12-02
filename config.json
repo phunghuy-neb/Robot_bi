@@ -10,5 +10,7 @@
   "gemini_model": "gemini-2.0-flash",
   "groq_cooldown_seconds": 60,
   "daily_limit_warning": 13000,
-  "deepseek_model": "deepseek-chat"
+  "deepseek_model": "deepseek-chat",
+  "safety_classifier_model": "gemini-2.0-flash",
+  "safety_classifier_timeout_seconds": 1.5
 }

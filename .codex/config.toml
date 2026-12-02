@@ -1,3 +1,9 @@
-# Project-level Codex defaults. Codex loads this file after the repository is trusted.
 approval_policy = "never"
 sandbox_mode = "danger-full-access"
+
+[mcp_servers.codegraph]
+command = "codegraph"
+args = [
+    "serve",
+    "--mcp",
+]

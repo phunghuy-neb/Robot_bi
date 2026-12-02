@@ -7,6 +7,80 @@
 
 ## In Progress / Stopped Here
 
+- ✅ **SỬA CẢNH BÁO CODEX ROLE `subagent` (2026-08-15, Codex 0.147.0)** — machine config only;
+  không sửa code nghiệp vụ hay cấu hình 9Router. Đã migrate cú pháp cũ `[agents.subagent]` trong
+  `~/.codex/config.toml` sang standalone agent `~/.codex/agents/subagent.toml`, giữ model
+  `cx/gpt-5.6-sol`, thêm `description` + `developer_instructions` bắt buộc. Backup:
+  `~/.codex/config.toml.bak-20260815-120922`. Xác minh: TOML + `--strict-config` hợp lệ,
+  `codex doctor` 0 warning/0 fail, phiên mới không còn malformed-role warning, `/status` vẫn hiện
+  `Model provider: 9Router - http://127.0.0.1:20128/v1`, smoke chính và custom role đều trả OK.
+  **Next**: tiếp tục việc Parent App đang dừng chờ user review ở mục kế tiếp.
+
+- 🔄 **ĐẢO NGƯỢC parent_v2→parent_app + DỰNG LẠI TRANG CHỦ (2026-07-23, Opus 4.8, nhánh
+  `safety/hardening`)** — **PHASE 1 (docs) XONG, CHƯA COMMIT. Đang DỪNG chờ user duyệt sang Phase 2.**
+  - **Quyết định**: đảo ngược 2026-07-22 — `parent_app` (React+Vite, `src/services/` ~150 hàm khớp
+    contract) **quay lại làm app chính thức**; `parent_v2` thành **tham chiếu thiết kế** (~90 ảnh + IA),
+    không phát triển thêm, không xoá. Lý do: bỏ `parent_app` = viết lại hàng tháng; "tràn dọc" là bố cục
+    cũ chưa theo spec, không phải bug kiến trúc.
+  - **Đã sửa (docs-only, không đụng code)**: `PROJECT.md` (5 chỗ: Current Status · Agent Rules #5
+    package.json · Protected Fix loadThreads · Key Paths · Known Gaps) · `SYSTEM_MAP.md` §6 (đảo bảng +
+    khối quan hệ + header) · `docs/STATUS_MAP.md` §2 · `docs/ARCHITECTURE.md` §4.1 (còn sửa được lỗi cũ:
+    §4.1 từng ghi parent_v2 là "React 18+Vite 5" — sai, parent_v2 là vanilla JS) · `docs/IDEA_BACKLOG.md`
+    (lý do react-bits đổi "sai stack"→Nguyên tắc 7 "thông tin>trang trí"; thêm kết luận Stitch theo stack
+    React; mục prototype parent_v2 → "đã quyết") · `docs/UI_DESIGN_CONTEXT.md` header · archive header
+    `DECISIONS_2026-07-22.md` + `_archive/README.md` (chỉ THÊM dòng, không sửa nội dung archive). `sync.py`
+    chạy, CLAUDE/AGENTS khớp.
+  - **✅ 2 file spec: user DUYỆT sửa dòng ownership** (2026-07-23): `docs/DESIGN_SPEC.md` (dòng Phạm vi +
+    bảng font "Parent shell (`parent_app`)" + "Việc phát sinh") + `docs/UI_LAYOUT.md:8` — đảo ownership
+    sang `parent_app`, **KHÔNG đụng luật thiết kế** (luật "parent shell = Be Vietnam Pro" giữ nguyên).
+    Bump `Xác minh` 2026-07-23 (2 file verified 07-22 hôm qua, chỉ sửa ownership nhỏ). Không còn dòng nào
+    ngoài `_archive/` nói parent_v2 chính thức / parent_app DEPRECATED.
+  - **INDEX Xác minh**: bump 2026-07-23 cho `PROJECT.md` + `UI_DESIGN_CONTEXT.md` (edit là toàn bộ mối
+    quan tâm hiện trạng). **CỐ Ý KHÔNG bump** `STATUS_MAP.md` (STALE 11n, 112 mục chờ rà riêng) +
+    `ARCHITECTURE.md` (3 mục lỗi thời khác) — bump = giả vờ đã rà hết, phạm INDEX §Quy trình bước 4.
+  - `check_docs.py`: **ORPHAN 0 · MISSING 0** (drift 3 + stale 1 là nợ cũ). Không file `parent_v2`/frontend
+    nào bị đụng.
+  - **✅ PHASE 2 XONG (2026-07-23) — DỰNG LẠI TRANG CHỦ theo `UI_LAYOUT.md` §1, CHƯA COMMIT.**
+    Chỉ sửa 2 file: `frontend/parent_app/src/pages/TrangChuPage.jsx` (viết lại) +
+    `.../trangchu/mockData.js` (shape mới: mỗi con có `row` = badge/activity/location/duration/battery +
+    `reminders`). **KHÔNG đụng** `src/services/`, AppShell, hay màn khác.
+    - Bố cục thường ngày: lời chào (BiFace + cỡ 40 + phụ cỡ 20) → **mỗi con MỘT dòng ngang** (avatar chữ
+      cái · tên + badge · dòng gộp hoạt động·vị trí·thời lượng·pin · mũi tên) qua `auto-fit
+      minmax(300px,1fr)` → **Vị trí robot** (viền đứt, "Sắp có") + **Nhắc nhở hôm nay** (4 dòng cố định +
+      "Xem tất cả") cạnh nhau. **Gỡ 3 nút nhanh** cũ. Khối cảnh báo giữ (iPhone-stack) cho state có cảnh báo.
+    - Tuân thủ: nhịp dọc `clamp(12px,2vw,24px)` · MỘT breakpoint `lg` (1024) · KHÔNG `100vh`/`overflow:hidden`/
+      `auto-fill`/font-size clamp · type scale 14/16/20/40 cố định.
+    - **Đo thật (Chrome headless CDP, harness tạm đã xoá)**: nội dung **511px** cho cả 1 con và 3 con
+      (auto-fit → 3 thẻ nằm 1 hàng). Ở 1366×768 có bookmark bar (dùng được ~648–660px) → **dư ~21–23%**,
+      vượt xa mốc 5–10%. `npm run build` exit 0.
+    - **⚠ Route đích chưa dựng** (ngoài scope, sẽ 404 nếu bấm): thẻ con → `/con/:id` (Chi tiết từng con §6) ·
+      "Xem tất cả" → `/nhac-nho` · nút cảnh báo → `/giam-sat`. Chờ các màn đó được dựng.
+  - **Next**: user review `git diff` (docs Phase 1 + 2 file Trang chủ) → tự commit. Màn khác (Giám sát/Báo
+    cáo/Liên lạc/Thêm/Chi tiết từng con) là phiên sau.
+
+- ✅ **GHI react-bits VÀO BACKLOG + CÀI STITCH + TRẢ LỜI CÂU CHẶN (2026-07-23, Opus 4.8, nhánh
+  `safety/hardening`)** — **CHƯA COMMIT**. Docs + install, không đụng code.
+  - **Việc 1 (docs)**: thêm mục "Công cụ để dành cho Learning Space" → `docs/IDEA_BACKLOG.md` (react-bits,
+    giữ cảnh báo "KHÔNG dùng cho parent_v2"); con trỏ ở đầu `docs/LEARNING_SPACE.md`; bump `Xác minh`
+    2026-07-23 cho 2 file trong `INDEX.md`. `check_docs.py`: **ORPHAN 0 · MISSING 0** (DRIFT 3 + STALE 1
+    là nợ cũ của `ARCHITECTURE/STATUS_MAP/PLAN_BACKEND_V1`, không phải 2 file này).
+  - **Việc 2 (Stitch)**: `npx plugins add google-labs-code/stitch-skills --scope project --target claude-code`.
+    ⚠ **2 lệch với đề bài**: (a) CLI cài **cả 3 plugin kể cả `stitch-build`** (đề bài dặn KHÔNG cài) — lệnh
+    một-phát không lọc được; (b) marketplace + cache ghi ở **`~/.claude/plugins/` (user-global)** +
+    `known_marketplaces.json` bật **`autoUpdate: true`**, KHÔNG có file nào vào repo (đây là cách Claude Code
+    luôn cache plugin; `--scope project` chỉ quyết định nơi *bật*, và lần này không tạo file project nào).
+    Chưa bật/dùng, chưa sinh màn.
+  - **Câu chặn — KẾT LUẬN: Stitch KHÔNG DÙNG cho parent shell (màn đã khoá design).** Nó **CÓ** nhận
+    design system sẵn làm ràng buộc (không phải luôn tự sinh) — `manage-design-system` upload `.stitch/DESIGN.md`
+    → `create_design_system_from_design_md`/`apply_design_system`, giữ token ở cấp project; `enhance-prompt`
+    Step 2 chèn `DESIGN.md` sẵn thành khối "REQUIRED". NHƯNG (1) chỉ thực thi **token dương** (màu/font/bo góc),
+    KHÔNG có cơ chế nạp **banned-list / luật cấu trúc** (1 bp 1024, max-width 1440, auto-fit, "đúng 1 phần tử
+    cỡ 40", `--subj-*` không làm màu chữ, AA, aria-label FAB) — đúng phần chiếm phần lớn spec khoá; (2) đầu ra là
+    **màn React/HTML/Tailwind sinh mới**, không cắm vào **vanilla JS** của `parent_v2` (cùng vấn đề react-bits).
+    Cân nhắc cho **Learning Space** (greenfield React, playful). Chi tiết trích dẫn trong tin nhắn phiên này.
+  - **Next**: user quyết có gỡ `stitch-build` (`~/.claude/plugins`) + tắt `autoUpdate` không; nếu muốn thử Stitch
+    cho Learning Space thì cần setup Stitch MCP + API key (chưa cài).
+
 - ✅ **HỢP NHẤT `DECISIONS_2026-07-22.md` VÀO SPEC CHÍNH THỨC (2026-07-22, Opus 4.8, nhánh
   `safety/hardening`)** — **CHƯA COMMIT**. Đủ **19/19 dòng checklist §15**.
   - **Nguyên tắc áp dụng**: xoá luật cũ, **không để song song** — repo vừa mất một phiên để dọn

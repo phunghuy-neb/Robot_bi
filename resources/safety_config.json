@@ -3,7 +3,7 @@
   "blocklist_words": [],
   "blocked_topics": [],
   "policy": {
-    "age": { "min_age": 5, "max_age": 12, "strict_mode": true },
+    "age": { "min_age": 3, "max_age": 5, "strict_mode": true },
     "time": { "daily_limit_minutes": 60, "warning_minutes": 10, "reset_time": "00:00" },
     "sleep": { "start_time": "21:00", "end_time": "06:30" }
   }

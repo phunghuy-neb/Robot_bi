@@ -233,7 +233,7 @@ class PersonaManager:
             return base
         except Exception:
             logger.exception("[PersonaManager] Khong the tao prompt modifier")
-            return "Hay tra loi than thien, an toan, ngan gon va phu hop tre em 5-12 tuoi."
+            return "Hay tra loi than thien, an toan, ngan gon va phu hop tre em 3-18 tuoi."
 
     def detect_context(
         self,

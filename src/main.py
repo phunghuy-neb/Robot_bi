@@ -32,7 +32,7 @@ from src.audio.input.microphone_utils import parse_optional_device_index
 from src.audio.output.mouth_tts import MouthTTS
 from src.ai.ai_engine import BiAI
 from src.memory.rag_manager import RAGManager
-from src.safety.safety_filter import SafetyFilter
+from src.safety.safety_filter import SafetyFilter, SessionCaution
 from src.safety.pii_filter import PIIFilter
 from src.safety.emotion_risk_detector import EmotionRiskDetector
 from src.safety.manipulation_guard import ManipulationGuard
@@ -121,6 +121,9 @@ class RobotBiApp:
         self._pii = PIIFilter()
         self._risk = EmotionRiskDetector()
         self._manip = ManipulationGuard()
+        # Thận trọng dâng cao — neo vào INSTANCE này, KHÔNG neo session_id (session DB
+        # bị close+create mỗi lượt) và KHÔNG reset khi mic đóng sau 30s im lặng.
+        self._caution = SessionCaution()
 
         # Notifier (Sprint 5: WebSocket thật)
         self.notifier = get_notifier()
@@ -349,6 +352,25 @@ class RobotBiApp:
             logger.warning("[Bi - Session] Loi dong session: %s", e)
         finally:
             self._current_session_id = None
+
+    def _notify_caution(self, family_id: str) -> None:
+        """Báo phụ huynh khi caution lên vì nhóm NGUY CHO BÉ (hiện: manipulation).
+        Nhóm `risk:*` KHÔNG đi qua đây — EmotionRiskDetector đã tự push_event.
+        Nhóm `topic` KHÔNG báo — đó là Bi tự chặn output của mình."""
+        snap = self._caution.snapshot()
+        if not snap:
+            return
+        threading.Thread(
+            target=self.notifier.push_event,
+            args=(
+                "system",
+                f"Safety caution [{snap['category']}]: Bi chuyển sang chế độ thận trọng cao",
+                None,
+                snap,
+                family_id,
+            ),
+            daemon=True,
+        ).start()
 
     def _mark_homework_if_needed(self, session_id: str | None, user_text: str) -> None:
         if not session_id:
@@ -616,6 +638,10 @@ class RobotBiApp:
                         args=("system", _risk_msg, None, _risk_meta, FAMILY_ID),
                         daemon=True
                     ).start()
+                if _risk["level"] in ("high", "medium"):
+                    # Nâng caution cho cả cuộc. KHÔNG push_event ở đây: _risk["log_event"]
+                    # phía trên đã push rồi → push nữa là double-notify.
+                    self._caution.raise_caution(f"risk:{(_risk['triggers'] or ['unknown'])[0]}")
                 if _risk["should_override"] and _risk["response"]:
                     print(f"Bi: {_risk['response']}\n")
                     add_turn(self._current_session_id, "assistant", _risk["response"])
@@ -629,6 +655,8 @@ class RobotBiApp:
                     continue
                 _manip_input, _manip_input_resp = self._manip.check_user_input(user_text_goc)
                 if _manip_input and _manip_input_resp:
+                    if self._caution.raise_caution("manipulation"):
+                        self._notify_caution(FAMILY_ID)
                     print(f"Bi: {_manip_input_resp}\n")
                     add_turn(self._current_session_id, "assistant", _manip_input_resp)
                     self._complete_direct_response_turn()
@@ -642,7 +670,9 @@ class RobotBiApp:
                     user_text = "\n\n".join(_ctx_parts) + f"\n\nBé hỏi: {user_text}"
 
                 living_context = self._living_thinking_context()
-                system_ctx = "\n".join(filter(None, [persona_system_ctx, living_context])) or None
+                system_ctx = "\n".join(filter(None, [
+                    persona_system_ctx, living_context, self._caution.prompt_directive(),
+                ])) or None
 
                 # ── Role transition ───────────────────────────────────────────
                 from src.ai.role_manager import TRANSITION_LINES, TEACHER_HOLD, TEACHER_HOLD_FINAL
@@ -665,10 +695,15 @@ class RobotBiApp:
                 if _role_pre_line:
                     sanitized_reply_parts.append(_role_pre_line)
 
+                _sent_out = 0  # số câu đã phát — dùng cho cap khi elevated
                 for token in self.brain.stream_chat(user_text, system_context=system_ctx):
                     buffer += token
                     full_reply_parts.append(token)
                     while True:
+                        _cap = self._caution.max_sentences()  # None = không siết
+                        if _cap is not None and _sent_out >= _cap:
+                            buffer = ""
+                            break
                         match = re.search(r"[.?!\n]", buffer)
                         if not match:
                             break
@@ -680,16 +715,22 @@ class RobotBiApp:
                                 _m_hit, _m_safe = self._manip.check_llm_output(clean)
                                 if _m_hit and _m_safe:
                                     clean = _m_safe
+                            else:
+                                self._caution.raise_caution("topic")
                             if clean.strip():
                                 sanitized_reply_parts.append(clean)
                                 print(clean, end=" ", flush=True)
+                                _sent_out += 1
 
-                if buffer.strip():
+                _cap = self._caution.max_sentences()
+                if buffer.strip() and (_cap is None or _sent_out < _cap):
                     is_safe, clean = self.safety.check(buffer.strip())
                     if is_safe:
                         _m_hit, _m_safe = self._manip.check_llm_output(clean)
                         if _m_hit and _m_safe:
                             clean = _m_safe
+                    else:
+                        self._caution.raise_caution("topic")
                     if clean.strip():
                         sanitized_reply_parts.append(clean)
                         print(clean, end="", flush=True)
@@ -822,6 +863,10 @@ class RobotBiApp:
                             args=("system", _risk_msg, None, _risk_meta, self._family_id),
                             daemon=True
                         ).start()
+                    if _risk["level"] in ("high", "medium"):
+                        # Nâng caution cho cả cuộc. KHÔNG push_event ở đây: _risk["log_event"]
+                        # phía trên đã push rồi → push nữa là double-notify.
+                        self._caution.raise_caution(f"risk:{(_risk['triggers'] or ['unknown'])[0]}")
                     if _risk["should_override"] and _risk["response"]:
                         add_turn(self._current_session_id, "assistant", _risk["response"])
                         _af = self._loop.run_until_complete(
@@ -845,6 +890,8 @@ class RobotBiApp:
                         continue
                     _manip_input, _manip_input_resp = self._manip.check_user_input(user_text_goc)
                     if _manip_input and _manip_input_resp:
+                        if self._caution.raise_caution("manipulation"):
+                            self._notify_caution(self._family_id)
                         add_turn(self._current_session_id, "assistant", _manip_input_resp)
                         _af = self._loop.run_until_complete(
                             self.mouth._generate_audio(_manip_input_resp, chunk_index=self._next_chunk_idx())
@@ -905,7 +952,9 @@ class RobotBiApp:
                             logger.debug("[Persona] Error: %s", e)
 
                     living_context = self._living_thinking_context()
-                    system_ctx = "\n".join(filter(None, [persona_system_ctx, living_context])) or None
+                    system_ctx = "\n".join(filter(None, [
+                        persona_system_ctx, living_context, self._caution.prompt_directive(),
+                    ])) or None
 
                     # ── Role transition ───────────────────────────────────────
                     from src.ai.role_manager import TRANSITION_LINES, TEACHER_HOLD, TEACHER_HOLD_FINAL
@@ -937,10 +986,15 @@ class RobotBiApp:
                             self.audio_queue.put(_af)
 
                     # Stream tokens từ LLM, tách câu theo . ? ! \n
+                    _sent_out = 0  # số câu đã phát — dùng cho cap khi elevated
                     for token in self.brain.stream_chat(user_text, system_context=system_ctx):
                         buffer += token
                         full_reply_parts.append(token)
                         while True:
+                            _cap = self._caution.max_sentences()  # None = không siết
+                            if _cap is not None and _sent_out >= _cap:
+                                buffer = ""
+                                break
                             match = re.search(r'[.?!\n]', buffer)
                             if not match:
                                 break
@@ -953,9 +1007,12 @@ class RobotBiApp:
                                     _m_hit, _m_safe = self._manip.check_llm_output(clean_sentence)
                                     if _m_hit and _m_safe:
                                         clean_sentence = _m_safe
+                                else:
+                                    self._caution.raise_caution("topic")
                                 if not clean_sentence.strip():
                                     continue  # bỏ qua câu rỗng sau khi lọc
                                 sanitized_reply_parts.append(clean_sentence)
+                                _sent_out += 1
                                 _idx = self._next_chunk_idx()
                                 audio_file = self._loop.run_until_complete(
                                     self.mouth._generate_audio(
@@ -968,12 +1025,15 @@ class RobotBiApp:
                                 logger.debug("[Bi - Miệng] Chunk %d len=%d", _idx, len(clean_sentence))
 
                     # Phần còn lại trong buffer (câu chưa kết thúc bằng dấu câu)
-                    if buffer.strip():
+                    _cap = self._caution.max_sentences()
+                    if buffer.strip() and (_cap is None or _sent_out < _cap):
                         is_safe, clean_buffer = self.safety.check(buffer.strip())
                         if is_safe:
                             _m_hit, _m_safe = self._manip.check_llm_output(clean_buffer)
                             if _m_hit and _m_safe:
                                 clean_buffer = _m_safe
+                        else:
+                            self._caution.raise_caution("topic")
                         if clean_buffer.strip():
                             sanitized_reply_parts.append(clean_buffer)
                             _idx = self._next_chunk_idx()
